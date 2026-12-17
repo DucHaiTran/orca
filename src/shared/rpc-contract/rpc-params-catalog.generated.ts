@@ -987,6 +987,7 @@ import {
   GitSubmoduleStatus,
   WorktreeSelector as WorktreeSelectorOfGitCoreParams
 } from './source-control/git-core-params'
+import { GitGraphOperationParams, GitGraphQueryParams } from './source-control/git-graph-params'
 import {
   GitBulkDiscard,
   GitBulkPaths,
@@ -1952,6 +1953,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'git.forkSync': GitForkSync,
   'git.generateCommitMessage': GitGenerateCommitMessage,
   'git.generatePullRequestFields': GitGeneratePullRequestFields,
+  'git.graphOperation': GitGraphOperationParams,
+  'git.graphQuery': GitGraphQueryParams,
   'git.history': GitHistory,
   'git.localBaseBranchSyncStatus': GitLocalBaseBranchSyncOperation,
   'git.localBranches': WorktreeSelectorOfGitCoreParams,

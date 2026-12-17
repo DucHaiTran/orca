@@ -23,6 +23,7 @@ import { MobileSourceControlModals } from './panel/MobileSourceControlModals'
 import { useMobileSourceControlChangesMenu } from './panel/use-mobile-source-control-changes-menu'
 import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
 import { MobileSourceControlHubCommitsPage } from './panel/MobileSourceControlHubCommitsPage'
+import { MobileGitGraphScreen } from './graph/MobileGitGraphScreen'
 import { MobileSourceControlNextStepBar } from './panel/MobileSourceControlNextStepBar'
 import { useMobileSourceControlNextStep } from './panel/use-mobile-source-control-next-step'
 import { OptionPager } from '../components/bottom-drawer/BottomDrawer'
@@ -80,6 +81,7 @@ export function MobileSourceControlPanel({
   const [barHeight, setBarHeight] = useState(0)
   const openHubScreen = hubScreens.open
   const openCommitsScreen = useCallback(() => openHubScreen('commits'), [openHubScreen])
+  const openGraphScreen = useCallback(() => openHubScreen('graph'), [openHubScreen])
   // The PR tab owns the Create PR and Merge sheets; the bar and Changes reach them through this.
   const prOpeners = useRef<MobilePrTabOpeners>({ createPr: () => {}, merge: () => {} })
   const openCreatePr = useCallback(() => prOpeners.current.createPr(), [])
@@ -333,6 +335,7 @@ export function MobileSourceControlPanel({
             visible={activeTab === 'changes'}
             bottomInset={barInset}
             onOpenCommits={openCommitsScreen}
+            onOpenGraph={openGraphScreen}
           />
         </View>
       ) : activeTab === 'changes' ? (
@@ -386,6 +389,19 @@ export function MobileSourceControlPanel({
               embedded={embedded}
               review={review}
               statusHead={statusHead}
+              onBack={hubScreens.close}
+            />
+          ) : hubScreens.page === 'graph' ? (
+            <MobileGitGraphScreen
+              client={client}
+              connState={connState}
+              hostId={hostId}
+              worktreeId={worktreeId}
+              branchName={state.branchLabel}
+              embedded={embedded}
+              bottomInset={insets.bottom}
+              openDiffForFile={state.openDiffForFile}
+              onChanged={() => void loadStatus()}
               onBack={hubScreens.close}
             />
           ) : hubScreens.page ? (

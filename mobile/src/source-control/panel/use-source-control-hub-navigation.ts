@@ -5,7 +5,7 @@ import type { SourceControlHubRouteTab, SourceControlHubTab } from './mobile-sou
 import type { PrTabScreen } from '../review/pull-request/use-mobile-pr-tab'
 
 // Screens pushed over the hub: Commits, and the PR tab's Checks and Comments.
-export type SourceControlHubScreen = 'commits' | PrTabScreen
+export type SourceControlHubScreen = 'commits' | 'graph' | PrTabScreen
 
 function hubTabFor(tab: SourceControlHubRouteTab): SourceControlHubTab {
   return tab === 'history' ? 'changes' : tab

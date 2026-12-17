@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import {
+  GitGraph,
   ArrowDown,
   ArrowUp,
   ChevronDown,
@@ -86,10 +87,12 @@ function syncMeta(
 /** Above the Changes list: the branch and its sync state (or a paused merge's), and the Commits row. */
 export function MobileSourceControlChangesHeader({
   state,
-  onOpenCommits
+  onOpenCommits,
+  onOpenGraph
 }: {
   state: HeaderState
   onOpenCommits: () => void
+  onOpenGraph?: () => void
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -172,6 +175,19 @@ export function MobileSourceControlChangesHeader({
               : t('sourceControl.changesHeader.commits_other', '{{count}} commits', {
                   count: commits
                 })}
+          </Text>
+          <ChevronRight size={16} color={colors.textMuted} strokeWidth={2.2} />
+        </Pressable>
+      ) : null}
+      {onOpenGraph ? (
+        <Pressable
+          style={({ pressed }) => [styles.commitsRow, pressed && styles.commitsRowPressed]}
+          onPress={onOpenGraph}
+          accessibilityRole="button"
+        >
+          <GitGraph size={16} color={colors.textSecondary} strokeWidth={2.1} />
+          <Text style={styles.commitsRowText}>
+            {t('sourceControl.gitGraph.title', 'Git Graph')}
           </Text>
           <ChevronRight size={16} color={colors.textMuted} strokeWidth={2.2} />
         </Pressable>

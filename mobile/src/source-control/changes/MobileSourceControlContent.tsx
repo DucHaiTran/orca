@@ -55,6 +55,7 @@ type Props = {
   /** Clears the next-step bar the panel floats over the list. */
   bottomInset: number
   onOpenCommits: () => void
+  onOpenGraph?: () => void
 }
 
 export function MobileSourceControlContent({
@@ -62,7 +63,8 @@ export function MobileSourceControlContent({
   stageAllInBar,
   visible,
   bottomInset,
-  onOpenCommits
+  onOpenCommits,
+  onOpenGraph
 }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -110,9 +112,18 @@ export function MobileSourceControlContent({
           openBranchPicker
         }}
         onOpenCommits={onOpenCommits}
+        onOpenGraph={onOpenGraph}
       />
     ),
-    [branchCompareResult, branchLabel, busyAction, onOpenCommits, openBranchPicker, status]
+    [
+      branchCompareResult,
+      branchLabel,
+      busyAction,
+      onOpenCommits,
+      onOpenGraph,
+      openBranchPicker,
+      status
+    ]
   )
   const list = useMemo(
     () => (

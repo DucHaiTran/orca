@@ -1,6 +1,7 @@
 import { MOBILE_AGENT_SESSION_RPC_METHODS } from './runtime-rpc-mobile-agent-session-methods'
 import { PAIRED_DESKTOP_METHODS } from './runtime-rpc-mobile-paired-desktop-methods'
 import { MOBILE_BOT_RPC_METHODS } from './runtime-rpc-mobile-bot-methods'
+import { MOBILE_GIT_GRAPH_RPC_METHODS } from './runtime-rpc-mobile-git-graph-methods'
 import { MOBILE_HOST_UPDATE_RPC_METHODS } from './runtime-rpc-mobile-host-update-methods'
 import { MOBILE_MCP_SERVER_RPC_METHODS } from './runtime-rpc-mobile-mcp-server-methods'
 import { MOBILE_ORCA_ACCOUNT_RPC_METHODS } from './runtime-rpc-mobile-orca-account-methods'
@@ -153,6 +154,7 @@ export const EXECUTION_HOST_METHODS = [
   'git.generateCommitMessage',
   'git.generatePullRequestFields',
   'git.history',
+  ...MOBILE_GIT_GRAPH_RPC_METHODS,
   'git.localBranches',
   'git.pull',
   'git.push',

@@ -3,6 +3,7 @@ import type { RuntimeGitGenerationCommands } from './runtime-git-generation-comm
 import type { RuntimeGitStagingCommands } from './runtime-git-staging-commands'
 import type { RuntimeGitStatusCommands } from './runtime-git-status-commands'
 import type { RuntimeGitSyncCommands } from './runtime-git-sync-commands'
+import type { RuntimeGitGraphCommands } from './runtime-git-graph-commands'
 import type { RuntimeGitCommandHost } from './runtime-git-command-target'
 
 function lazyInstance<T>(factory: () => Promise<T>): () => Promise<T> {
@@ -56,6 +57,8 @@ export class RuntimeGitCommands {
   readonly createRuntimeGitBranch: RuntimeGitSyncCommands['createRuntimeGitBranch']
   readonly cherryPickRuntimeGit: RuntimeGitSyncCommands['cherryPickRuntimeGit']
   readonly revertRuntimeGit: RuntimeGitSyncCommands['revertRuntimeGit']
+  readonly runRuntimeGitGraphOperation: RuntimeGitGraphCommands['runRuntimeGitGraphOperation']
+  readonly runRuntimeGitGraphQuery: RuntimeGitGraphCommands['runRuntimeGitGraphQuery']
   readonly sequencerAbortRuntimeGit: RuntimeGitSyncCommands['sequencerAbortRuntimeGit']
   readonly sequencerContinueRuntimeGit: RuntimeGitSyncCommands['sequencerContinueRuntimeGit']
   readonly completeRuntimeGitMerge: RuntimeGitSyncCommands['completeRuntimeGitMerge']
@@ -86,6 +89,11 @@ export class RuntimeGitCommands {
     const getSync = lazyInstance(() =>
       import('./runtime-git-sync-commands').then(
         ({ RuntimeGitSyncCommands: Ctor }) => new Ctor(host)
+      )
+    )
+    const getGraph = lazyInstance(() =>
+      import('./runtime-git-graph-commands').then(
+        ({ RuntimeGitGraphCommands: Ctor }) => new Ctor(host)
       )
     )
     const getGeneration = lazyInstance(() =>
@@ -161,6 +169,10 @@ export class RuntimeGitCommands {
       (await getSync()).createRuntimeGitBranch(...args)
     this.cherryPickRuntimeGit = async (...args) => (await getSync()).cherryPickRuntimeGit(...args)
     this.revertRuntimeGit = async (...args) => (await getSync()).revertRuntimeGit(...args)
+    this.runRuntimeGitGraphOperation = async (...args) =>
+      (await getGraph()).runRuntimeGitGraphOperation(...args)
+    this.runRuntimeGitGraphQuery = async (...args) =>
+      (await getGraph()).runRuntimeGitGraphQuery(...args)
     this.sequencerAbortRuntimeGit = async (...args) =>
       (await getSync()).sequencerAbortRuntimeGit(...args)
     this.sequencerContinueRuntimeGit = async (...args) =>

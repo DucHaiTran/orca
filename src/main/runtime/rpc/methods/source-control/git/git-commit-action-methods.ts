@@ -4,6 +4,10 @@ import {
   GitSequencer,
   GitCreateBranch
 } from '../../../../../../shared/rpc-contract/source-control/git-params'
+import {
+  GitGraphOperationParams,
+  GitGraphQueryParams
+} from '../../../../../../shared/rpc-contract/source-control/git-graph-params'
 
 export const GIT_COMMIT_ACTION_METHODS = [
   defineMethod({
@@ -47,5 +51,22 @@ export const GIT_COMMIT_ACTION_METHODS = [
     params: GitCommitAction,
     handler: async (params, { runtime }) =>
       runtime.revertRuntimeGit(params.worktree, params.commitId)
+  }),
+  // Git Graph actions beyond cherry-pick/revert: reset, merge, rebase, tags, branches and remotes.
+  defineMethod({
+    name: 'git.graphOperation',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: GitGraphOperationParams,
+    handler: async (params, { runtime }) =>
+      runtime.runRuntimeGitGraphOperation(params.worktree, params.operation)
+  }),
+  defineMethod({
+    name: 'git.graphQuery',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: GitGraphQueryParams,
+    handler: async (params, { runtime }) =>
+      runtime.runRuntimeGitGraphQuery(params.worktree, params.query)
   })
 ]

@@ -35,6 +35,8 @@ type RuntimeGitCommandName =
   | 'createRuntimeGitBranch'
   | 'cherryPickRuntimeGit'
   | 'revertRuntimeGit'
+  | 'runRuntimeGitGraphOperation'
+  | 'runRuntimeGitGraphQuery'
   | 'sequencerAbortRuntimeGit'
   | 'sequencerContinueRuntimeGit'
   | 'completeRuntimeGitMerge'
@@ -97,6 +99,8 @@ export function installRuntimeGitCommandSurface(
     createRuntimeGitBranch: commands.createRuntimeGitBranch.bind(commands),
     cherryPickRuntimeGit: commands.cherryPickRuntimeGit.bind(commands),
     revertRuntimeGit: commands.revertRuntimeGit.bind(commands),
+    runRuntimeGitGraphOperation: commands.runRuntimeGitGraphOperation.bind(commands),
+    runRuntimeGitGraphQuery: commands.runRuntimeGitGraphQuery.bind(commands),
     sequencerAbortRuntimeGit: commands.sequencerAbortRuntimeGit.bind(commands),
     sequencerContinueRuntimeGit: commands.sequencerContinueRuntimeGit.bind(commands),
     completeRuntimeGitMerge: commands.completeRuntimeGitMerge.bind(commands),
