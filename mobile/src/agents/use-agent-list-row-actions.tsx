@@ -1,4 +1,5 @@
 import { ArrowUpRight, Copy, Eye, EyeOff, Folder, X } from 'lucide-react-native'
+import { useCopyPathAction } from '../platform/clipboard/use-copy-path-action'
 import { useCallback, useMemo, useState } from 'react'
 import { Alert } from 'react-native'
 import { ActionSheetModal, type ActionSheetAction } from '../components/sheets/ActionSheetModal'
@@ -93,6 +94,7 @@ export function useAgentListRowActions(
   const offlineHint = target?.offline
     ? t('agents.actions.offlineHint', 'Its desktop is offline.')
     : undefined
+  const copyPath = useCopyPathAction()
   const actions = (row: AgentListRow): ActionSheetAction[] => [
     {
       id: 'open',
@@ -136,6 +138,7 @@ export function useAgentListRowActions(
         )
       }
     },
+    ...copyPath(row.entry.worktreePath, { closeBeforePress: true }),
     ...(row.clearable
       ? [
           {

@@ -165,5 +165,33 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
     marginLeft: 'auto',
     fontSize: typography.metaSize,
     color: colors.textMuted
+  },
+  // The name gives way first; the quick buttons and counts keep their room.
+  rowTrailing: {
+    marginLeft: 'auto',
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2
+  },
+  quickButton: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 14
+  },
+  quickButtonPressed: { backgroundColor: colors.bgRaised },
+  terminalLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 28,
+    marginTop: 1
+  },
+  terminalLineText: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.textPrimary
   }
 }))

@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { useCopyPathAction } from '../platform/clipboard/use-copy-path-action'
 import { useHostUpdateToast } from '../host-update-notice/HostUpdateNotice'
 import type { HostInstance } from 'react-native'
 import {
@@ -47,6 +48,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
   const colors = useMobileColors()
   const t = useMobileTranslation()
   const hostUpdateLine = useHostUpdateToast().message
+  const copyPath = useCopyPathAction()
   const {
     hostId,
     worktreeId,
@@ -112,6 +114,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       : null
   // Files, Source control and Checks live in the tabs sidebar.
   const workspace: ActionSheetAction[] = [
+    ...copyPath(controller.worktreePath),
     ...(showAgentSessionHistoryAction
       ? [
           {

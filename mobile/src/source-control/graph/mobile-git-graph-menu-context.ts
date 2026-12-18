@@ -50,6 +50,8 @@ export type GitGraphMenuContext = {
   copy: (text: string) => void
   toast: (message: string) => void
   currentRefId?: string
+  /** The worktree folder a branch is checked out in, if any. */
+  worktreePathOf?: (refId: string) => string | undefined
   openCommit: (item: GitHistoryItem) => void
   openCommitMenu: (commit: GitHistoryItem) => void
   openRefMenu: (commit: GitHistoryItem, ref: GitHistoryItemRef) => void

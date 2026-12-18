@@ -41,12 +41,14 @@ import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
 import { HostContextPill } from './HostContextPill'
 import { HostKindIcon } from '../../components/icons/HostKindIcon'
 import { MobileRepoIcon } from '../../components/icons/MobileRepoIcon'
-import { WorktreeAgentList } from '../agent-lineage/presentation/WorktreeAgentList'
 import { WorktreeMetaGlyphs, prStateColor } from './WorktreeMetaGlyphs'
 import { worktreeListRowStylesSheet } from './worktree-list-row-styles'
 import { PrStateIcon } from '../../source-control/review/status/PrStateIcon'
 import { WorktreeUnsavedName } from './WorktreeUnsavedName'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'
+import type { WorkspaceTerminalTab } from '../../host-screen/workspace-list/use-workspace-terminal-tabs'
+import { WorktreeOpenSessions, WorktreeRowQuickButtons } from './WorktreeRowTrailing'
+import type { WorktreeQuickScreen } from '../../host-screen/workspace-actions/use-open-worktree-screen'
 
 type Props = {
   item: Worktree
@@ -58,6 +60,7 @@ type Props = {
   hideRepo?: boolean
   /** What the desktop's shared Card layout and properties show, and where identity goes. */
   cardDetails: WorktreeCardDetails
+  /** Kept for callers; the phone lists every agent as its own line. */
   agentActivityDisplayMode: AgentActivityDisplayMode
   /** Null until a live read says (rows from the phone's store carry no agent state). */
   status: WorktreeStatus | null
@@ -76,6 +79,11 @@ type Props = {
   /** Swipe left pins or unpins it. */
   pinned?: boolean
   onTogglePin?: (item: Worktree) => void
+  /** Quick buttons between the name and the counts; each is offered only where its screen works. */
+  quickScreens?: readonly WorktreeQuickScreen[]
+  onQuickOpen?: (item: Worktree, screen: WorktreeQuickScreen) => void
+  /** Open plain terminals by title; absent on hosts that can't list them, which keep a count. */
+  terminalTabs?: readonly WorkspaceTerminalTab[]
 }
 
 function WorktreeListRowComponent({
@@ -86,7 +94,6 @@ function WorktreeListRowComponent({
   repoIcon,
   hideRepo = false,
   cardDetails,
-  agentActivityDisplayMode,
   status: rowStatus,
   onPress,
   onAgentPress,
@@ -97,7 +104,10 @@ function WorktreeListRowComponent({
   pairedHostId = null,
   onToggleRead,
   pinned = false,
-  onTogglePin
+  onTogglePin,
+  quickScreens,
+  onQuickOpen,
+  terminalTabs
 }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(worktreeListRowStylesSheet)
@@ -323,9 +333,10 @@ function WorktreeListRowComponent({
                   ...(view.botWorkspace ? { gitLabMR: false } : {})
                 }}
               />
-              {item.liveTerminalCount > 0 ? (
-                <Text style={styles.terminalCount}>{item.liveTerminalCount}</Text>
-              ) : null}
+              <WorktreeRowQuickButtons
+                quickScreens={onQuickOpen && !isReadOnly ? quickScreens : undefined}
+                onQuickOpen={(screen) => guardPress(() => onQuickOpen?.(item, screen))()}
+              />
             </View>
             {showMetaRow && (
               <View style={styles.worktreeMetaRow}>
@@ -362,24 +373,19 @@ function WorktreeListRowComponent({
             )}
             {unsavedName ? <WorktreeUnsavedName name={unsavedName} /> : null}
             {/* Match desktop agent activity only; plain terminal shell-output tails stay hidden. */}
-            {!view.botWorkspace &&
-            cardDetails.inlineAgents &&
-            item.agents &&
-            item.agents.length > 0 ? (
-              <WorktreeAgentList
-                agents={item.agents}
-                unvisited={item.unread}
+            {view.botWorkspace ? null : (
+              <WorktreeOpenSessions
+                item={item}
                 statusLive={statusLive}
                 isReadOnly={isReadOnly}
                 onAgentPress={
-                  onAgentPress
-                    ? (paneKey) => guardPress(() => onAgentPress(item, paneKey))()
-                    : undefined
+                  onAgentPress && ((key) => guardPress(() => onAgentPress(item, key))())
                 }
                 onAgentLongPress={openActions}
-                fullList={agentActivityDisplayMode === 'full'}
+                terminalTabs={terminalTabs}
+                onTerminalPress={guardPress(() => onPress(item))}
               />
-            ) : null}
+            )}
             {count > 0 && onToggleLineage ? (
               <Pressable
                 style={({ pressed }) => [

@@ -1,6 +1,7 @@
 import {
   ArrowUpFromLine,
   Copy,
+  FolderInput,
   GitBranch,
   GitCommitHorizontal,
   Pencil,
@@ -209,6 +210,20 @@ export function openGitGraphRefMenu(
         closeBeforePress: false,
         onPress: () => copy(ref.name)
       }),
+      // The folder of the worktree that has this branch checked out.
+      ...(ctx.worktreePathOf?.(ref.id)
+        ? [
+            item({
+              id: 'copyPath',
+              label: t('common.copyPath', 'Copy path'),
+              icon: FolderInput,
+              hint: ctx.worktreePathOf(ref.id),
+              hintLines: 2,
+              closeBeforePress: false,
+              onPress: () => copy(ctx.worktreePathOf!(ref.id)!)
+            })
+          ]
+        : []),
       item({
         id: 'commit',
         label: t('sourceControl.gitGraph.commitActions', 'Commit actions…'),

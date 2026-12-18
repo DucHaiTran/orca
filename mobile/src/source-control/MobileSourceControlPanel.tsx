@@ -398,6 +398,7 @@ export function MobileSourceControlPanel({
               hostId={hostId}
               worktreeId={worktreeId}
               branchName={state.branchLabel}
+              workspaceName={name}
               embedded={embedded}
               bottomInset={insets.bottom}
               openDiffForFile={state.openDiffForFile}

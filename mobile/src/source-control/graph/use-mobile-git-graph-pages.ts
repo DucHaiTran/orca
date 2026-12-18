@@ -4,7 +4,11 @@ import type { GitHistoryItemViewModel } from '../../../../src/shared/git/history
 import type { Translate } from '../../i18n/mobile-i18n'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { fetchMobileGitGraphPage, type MobileGitGraphPages } from './mobile-git-graph-model'
+import {
+  fetchMobileGitGraphPage,
+  type MobileGitGraphPages,
+  type MobileGitGraphRefs
+} from './mobile-git-graph-model'
 
 // Revealing an old commit pages through history; stop before a huge repo makes the phone hang.
 const MAX_REVEAL_PAGES = 40
@@ -16,7 +20,8 @@ export function useMobileGitGraphPages({
   worktreeId,
   showToast,
   t,
-  listRef
+  listRef,
+  refs
 }: {
   client: RpcClient | null
   connState: ConnectionState
@@ -24,6 +29,8 @@ export function useMobileGitGraphPages({
   showToast: (message: string) => void
   t: Translate
   listRef: RefObject<FlatList<GitHistoryItemViewModel> | null>
+  /** Null while the branch list that picks the refs is still loading. */
+  refs: MobileGitGraphRefs | null
 }) {
   const [pages, setPages] = useState<MobileGitGraphPages | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -35,6 +42,10 @@ export function useMobileGitGraphPages({
   const pagesRef = useRef<MobileGitGraphPages | null>(null)
   const loading = useRef<Promise<MobileGitGraphPages | null> | null>(null)
   const generation = useRef(0)
+  const refsRef = useRef(refs)
+  refsRef.current = refs
+  const refsKey = refs === null ? null : refs === 'all' ? 'all' : refs.join('\n')
+  const loadedRefsKey = useRef(refsKey)
 
   const setLoaded = useCallback((next: MobileGitGraphPages | null) => {
     pagesRef.current = next
@@ -43,12 +54,17 @@ export function useMobileGitGraphPages({
 
   // First page; reloads keep rows visible until the fresh page lands.
   useEffect(() => {
-    if (!client || connState !== 'connected') {
+    if (!client || connState !== 'connected' || refsRef.current === null) {
       return
     }
     const current = ++generation.current
     loading.current = null
-    void fetchMobileGitGraphPage(client, worktreeId, null).then(
+    // Another branch filter is another history: drop the old rows rather than page onto them.
+    if (loadedRefsKey.current !== refsKey) {
+      loadedRefsKey.current = refsKey
+      setLoaded(null)
+    }
+    void fetchMobileGitGraphPage(client, worktreeId, null, refsRef.current).then(
       (first) => {
         if (generation.current !== current) {
           return
@@ -67,11 +83,11 @@ export function useMobileGitGraphPages({
         }
       }
     )
-  }, [client, connState, reloadNonce, setLoaded, worktreeId])
+  }, [client, connState, refsKey, reloadNonce, setLoaded, worktreeId])
 
   const loadMore = useCallback((): Promise<MobileGitGraphPages | null> => {
     const previous = pagesRef.current
-    if (!client || connState !== 'connected' || !previous?.hasMore) {
+    if (!client || connState !== 'connected' || !previous?.hasMore || refsRef.current === null) {
       return Promise.resolve(previous)
     }
     if (loading.current) {
@@ -79,7 +95,7 @@ export function useMobileGitGraphPages({
     }
     const current = generation.current
     setMoreState('loading')
-    const pending = fetchMobileGitGraphPage(client, worktreeId, previous).then(
+    const pending = fetchMobileGitGraphPage(client, worktreeId, previous, refsRef.current).then(
       (next) => {
         if (generation.current !== current) {
           return pagesRef.current

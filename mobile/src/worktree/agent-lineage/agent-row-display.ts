@@ -131,3 +131,12 @@ export function formatTimeAgo(ts: number, now: number, t: Translate): string {
     ? t('worktree.agentRowDisplay.days_one', '{{count}}d', { count })
     : t('worktree.agentRowDisplay.days_other', '{{count}}d', { count })
 }
+
+/** A session's own name (rename, chat or task title), as a tab shows it; null when it has none. */
+export function agentSessionTitle(
+  agent: Pick<RuntimeWorktreeAgentRow, 'conversationName' | 'taskTitle' | 'displayName'>
+): string | null {
+  return (
+    agent.conversationName?.trim() || agent.taskTitle?.trim() || agent.displayName?.trim() || null
+  )
+}

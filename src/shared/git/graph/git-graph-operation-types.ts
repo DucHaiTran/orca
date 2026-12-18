@@ -9,8 +9,27 @@ export type GitGraphOperationResult = {
   message?: string
 }
 
+/** A branch the graph can show; `worktreePath` is set when a git worktree has it checked out. */
+export type GitGraphBranch = {
+  /** Full ref name, e.g. `refs/heads/main` or `refs/remotes/origin/main`. */
+  id: string
+  name: string
+  revision: string
+  remote: boolean
+  worktreePath?: string
+}
+
+export type GitGraphWorktree = {
+  path: string
+  /** Full branch ref; absent for a detached HEAD. */
+  branch?: string
+  head?: string
+  current: boolean
+}
+
 export type GitGraphQueryResult =
   | { kind: 'remotes'; remotes: GitGraphRemote[] }
+  | { kind: 'branches'; branches: GitGraphBranch[]; worktrees: GitGraphWorktree[] }
   | { kind: 'forkPoint'; commitId: string | null }
 
 /** A fork point is a commit on HEAD's first-parent chain with another child than its chain successor. */

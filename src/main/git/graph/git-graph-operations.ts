@@ -4,6 +4,7 @@ import type {
 } from '../../../shared/rpc-contract/source-control/git-graph-params'
 import {
   findGitForkPoint,
+  type GitGraphBranch,
   type GitGraphOperationResult,
   type GitGraphQueryResult,
   type GitGraphRemote
@@ -18,6 +19,8 @@ import {
 import { gitEnvWithoutYesNoPrompt } from '../command-runner/git-environment/git-no-prompt-env'
 import { runWithGitReadCacheInvalidation } from '../source-control/git-read-cache-invalidation'
 import { withCheckoutLock } from '../worktrees/checkout/branch-switch'
+import { readWorktreeList } from '../worktrees/catalog/worktree-list-reader'
+import { areWorktreePathsEqual } from '../worktrees/catalog/worktree-path-comparison'
 
 type Run = (args: string[]) => Promise<{ stdout: string; stderr?: string }>
 
@@ -149,6 +152,54 @@ async function readRemotes(run: Run): Promise<GitGraphRemote[]> {
   return [...byName.values()]
 }
 
+async function readBranches(
+  run: Run,
+  worktreePath: string,
+  options: GitRuntimeOptions
+): Promise<GitGraphQueryResult> {
+  const [refs, worktrees] = await Promise.all([
+    run([
+      'for-each-ref',
+      '--format=%(refname)%00%(objectname)%00%(symref)',
+      'refs/heads',
+      'refs/remotes'
+    ]),
+    // A repo without linked worktrees (or a git that cannot list them) still has branches.
+    readWorktreeList(worktreePath, { wslDistro: options.wslDistro }).catch(() => [])
+  ])
+  const checkedOut = new Map<string, string>()
+  const listed = worktrees
+    .filter((worktree) => !worktree.isBare && worktree.path)
+    .map((worktree) => {
+      if (worktree.branch) {
+        checkedOut.set(worktree.branch, worktree.path)
+      }
+      return {
+        path: worktree.path,
+        ...(worktree.branch ? { branch: worktree.branch } : {}),
+        ...(worktree.head ? { head: worktree.head } : {}),
+        current: areWorktreePathsEqual(worktree.path, worktreePath)
+      }
+    })
+  const branches: GitGraphBranch[] = []
+  for (const line of refs.stdout.split(/\r?\n/)) {
+    const [id, revision, symref] = line.split('\0')
+    if (!id || !revision || symref) {
+      continue
+    }
+    const remote = id.startsWith('refs/remotes/')
+    const worktree = checkedOut.get(id)
+    branches.push({
+      id,
+      name: id.slice(remote ? 'refs/remotes/'.length : 'refs/heads/'.length),
+      revision,
+      remote,
+      ...(worktree ? { worktreePath: worktree } : {})
+    })
+  }
+  return { kind: 'branches', branches, worktrees: listed }
+}
+
 export async function runGitGraphQuery(
   worktreePath: string,
   query: GitGraphQuery,
@@ -161,6 +212,9 @@ export async function runGitGraphQuery(
     })
   if (query.kind === 'remotes') {
     return { kind: 'remotes', remotes: await readRemotes(run) }
+  }
+  if (query.kind === 'branches') {
+    return readBranches(run, worktreePath, options)
   }
   const lines = (stdout: string) => stdout.split(/\r?\n/).filter((line) => line !== '')
   const [chain, graph] = await Promise.all([

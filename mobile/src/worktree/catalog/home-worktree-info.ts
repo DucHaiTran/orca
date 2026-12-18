@@ -11,6 +11,8 @@ export type HomeWorktreeSummary = {
   repo: string
   branch: string
   displayName: string
+  /** The workspace folder; the host's row carries it though Home's counts never read it. */
+  path?: string
   liveTerminalCount: number
   status?: 'working' | 'active' | 'permission' | 'done' | 'inactive'
   hasHostSidebarActivity?: boolean
@@ -29,6 +31,8 @@ export type HomeAgentEntry = Readonly<{
   workspaceName: string
   repo: string
   branch: string
+  /** The workspace folder on its computer, for Copy path. */
+  worktreePath?: string
   agent: RuntimeWorktreeAgentRow
   /** Set when the agent is a bot's chat in its home: the row names and pictures the bot. */
   bot?: HomeAgentBot
@@ -64,7 +68,7 @@ export function homeAgentEntries(
   // A WSL host's rows carry these too, so its agents list as the desktop's own do.
   worktrees: readonly Pick<
     HomeWorktreeSummary,
-    'worktreeId' | 'displayName' | 'repo' | 'branch' | 'agents'
+    'worktreeId' | 'displayName' | 'repo' | 'branch' | 'agents' | 'path'
   >[],
   botByHomeId: ReadonlyMap<string, HomeAgentBot> = new Map()
 ): HomeAgentEntry[] {
@@ -78,6 +82,9 @@ export function homeAgentEntries(
       workspaceName: bot?.name || worktree.displayName || worktree.repo,
       repo: worktree.repo,
       branch: worktree.branch,
+      ...(typeof worktree.path === 'string' && worktree.path
+        ? { worktreePath: worktree.path }
+        : {}),
       agent,
       ...(bot ? { bot } : {})
     }))

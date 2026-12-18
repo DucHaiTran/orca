@@ -128,6 +128,7 @@ export function WorktreeAgentList({
           isReadOnly={isReadOnly}
           onPress={onAgentPress}
           onLongPress={onAgentLongPress}
+          prominent={fullList}
           trailing={
             children.length > 0 ? (
               <WorktreeAgentChildToggle

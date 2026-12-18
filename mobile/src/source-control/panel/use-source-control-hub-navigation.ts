@@ -8,7 +8,7 @@ import type { PrTabScreen } from '../review/pull-request/use-mobile-pr-tab'
 export type SourceControlHubScreen = 'commits' | 'graph' | PrTabScreen
 
 function hubTabFor(tab: SourceControlHubRouteTab): SourceControlHubTab {
-  return tab === 'history' ? 'changes' : tab
+  return tab === 'history' || tab === 'graph' ? 'changes' : tab
 }
 
 /** The hub's segment and the screen pushed over it; `history` links open Commits over Changes. */
@@ -32,8 +32,8 @@ export function useSourceControlHubNavigation(initialTab: SourceControlHubRouteT
   useEffect(() => {
     selectTab(hubTabFor(initialTab))
     // An explicit tab from outside (e.g. the session dock) must not stay hidden under a pushed page.
-    if (initialTab === 'history') {
-      screensRef.current.open('commits')
+    if (initialTab === 'history' || initialTab === 'graph') {
+      screensRef.current.open(initialTab === 'graph' ? 'graph' : 'commits')
     } else if (screensRef.current.page !== null) {
       // Slide it away: dropping the page alone would leave the hub shifted under it.
       screensRef.current.close()

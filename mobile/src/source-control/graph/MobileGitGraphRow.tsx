@@ -1,5 +1,6 @@
-import { memo } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { memo, useEffect, useRef } from 'react'
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { FolderGit2 } from 'lucide-react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import type { GitHistoryItemViewModel } from '../../../../src/shared/git/history/git-history-graph'
 import {
@@ -25,6 +26,15 @@ export const MOBILE_GIT_GRAPH_GEOMETRY: GitHistoryGraphGeometry = {
 
 const MAX_INLINE_REFS = 2
 
+/** A git worktree whose HEAD is this commit. */
+export type MobileGitGraphRowWorktree = { name: string; current: boolean }
+
+// Three blinks in about 1.2 s, after the scroll that brought the row into view settles.
+const FLASH_DELAY_MS = 250
+const FLASH_IN_MS = 110
+const FLASH_OUT_MS = 200
+const FLASH_PEAK = 0.45
+
 type Props = {
   viewModel: GitHistoryItemViewModel
   selected: boolean
@@ -38,6 +48,9 @@ type Props = {
   onPress: (id: string) => void
   onLongPress: (id: string) => void
   onLongPressRef: (id: string, ref: GitHistoryItemRef) => void
+  worktrees?: readonly MobileGitGraphRowWorktree[]
+  /** Changes to replay the go-to-HEAD flash on this row. */
+  flashToken?: number
 }
 
 export const MobileGitGraphRow = memo(function MobileGitGraphRow({
@@ -50,7 +63,9 @@ export const MobileGitGraphRow = memo(function MobileGitGraphRow({
   subtitle,
   onPress,
   onLongPress,
-  onLongPressRef
+  onLongPressRef,
+  worktrees,
+  flashToken
 }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -66,6 +81,26 @@ export const MobileGitGraphRow = memo(function MobileGitGraphRow({
   const refs = item.references ?? []
   const inline = refs.slice(0, MAX_INLINE_REFS)
   const hidden = refs.length - inline.length
+  const shownWorktree = worktrees?.[0]
+  const flash = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    if (!flashToken) {
+      return
+    }
+    // The page has no native animation driver.
+    const useNativeDriver = Platform.OS !== 'web'
+    const blink = Animated.sequence([
+      Animated.timing(flash, { toValue: FLASH_PEAK, duration: FLASH_IN_MS, useNativeDriver }),
+      Animated.timing(flash, { toValue: 0, duration: FLASH_OUT_MS, useNativeDriver })
+    ])
+    const run = Animated.sequence([Animated.delay(FLASH_DELAY_MS), blink, blink, blink])
+    flash.setValue(0)
+    run.start()
+    return () => {
+      run.stop()
+      flash.setValue(0)
+    }
+  }, [flash, flashToken])
 
   return (
     <Pressable
@@ -152,6 +187,26 @@ export const MobileGitGraphRow = memo(function MobileGitGraphRow({
               <Text style={styles.moreText}>+{hidden}</Text>
             </Pressable>
           ) : null}
+          {shownWorktree ? (
+            <View
+              style={[styles.worktree, shownWorktree.current && styles.worktreeCurrent]}
+              accessibilityLabel={shownWorktree.name}
+            >
+              <FolderGit2
+                size={10}
+                strokeWidth={2.4}
+                color={shownWorktree.current ? colors.onAccent : colors.textSecondary}
+              />
+              <Text
+                numberOfLines={1}
+                style={[styles.worktreeText, shownWorktree.current && styles.worktreeTextCurrent]}
+              >
+                {worktrees!.length > 1
+                  ? `${shownWorktree.name} +${worktrees!.length - 1}`
+                  : shownWorktree.name}
+              </Text>
+            </View>
+          ) : null}
           <Text numberOfLines={1} style={styles.subject}>
             {item.subject}
           </Text>
@@ -160,6 +215,12 @@ export const MobileGitGraphRow = memo(function MobileGitGraphRow({
           {subtitle}
         </Text>
       </View>
+      {flashToken ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.flash, { opacity: flash }]}
+        />
+      ) : null}
     </Pressable>
   )
 })
@@ -188,6 +249,20 @@ const stylesSheet = themedStyleSheet((colors) => ({
   badgeText: { fontSize: 11, fontWeight: '600' },
   tagText: { fontStyle: 'italic' },
   more: { paddingHorizontal: 2 },
+  worktree: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    flexShrink: 1,
+    maxWidth: 110,
+    paddingHorizontal: 5,
+    borderRadius: radii.pill,
+    backgroundColor: colors.bgRaised
+  },
+  worktreeCurrent: { backgroundColor: colors.accentBlue },
+  worktreeText: { fontSize: 10.5, fontWeight: '600', color: colors.textSecondary },
+  worktreeTextCurrent: { color: colors.onAccent },
+  flash: { backgroundColor: colors.accentBlue },
   moreText: { fontSize: 11, color: colors.textMuted },
   subject: {
     flexShrink: 2,

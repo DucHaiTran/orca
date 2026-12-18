@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { usePublishRecentLiveSessions } from './use-publish-recent-live-sessions'
+import { useWorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform, RefreshControl, SectionList, View } from 'react-native'
 import { isBotsListRow, useMobileBotsListParts } from '../../bots/use-mobile-bots-list-parts'
 import type { MobileBotGroupEditor } from '../../bots/use-mobile-bot-group-editor'
@@ -37,6 +39,14 @@ import type { HostScreenController } from '../use-host-screen-controller'
 import { isWorktreePinned } from '../../worktree/workspace-list/workspace-list-sections'
 import { folderIdOfSelector } from '../../../../src/shared/workspace/identity/workspace-scope'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { ActionSheetModal } from '../../components/sheets/ActionSheetModal'
+import { useCopyPathAction } from '../../platform/clipboard/use-copy-path-action'
+import { MOBILE_AI_VAULT_CAPABILITY } from '../../agent-history/agent-history-capability'
+import { isRemoteExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
+import {
+  useOpenWorktreeScreen,
+  type WorktreeQuickScreen
+} from '../workspace-actions/use-open-worktree-screen'
 
 export function HostWorkspaceList({
   controller,
@@ -61,6 +71,7 @@ export function HostWorkspaceList({
     displayWorktrees,
     embedded,
     forceReconnectHost,
+    hostCapabilities,
     hostId,
     insets,
     isReadOnly,
@@ -110,6 +121,36 @@ export function HostWorkspaceList({
   const toggleCollapsed = folds.toggle
   const { setActionTarget } = state
   const { openWorktreeSession, setWorktreeUnread, togglePin } = actions
+  const terminalTabs = useWorkspaceTerminalTabs({
+    client: controller.client,
+    connState,
+    worktrees: displayWorktrees
+  })
+  usePublishRecentLiveSessions(hostId, displayWorktrees, terminalTabs)
+  const openWorktreeScreen = useOpenWorktreeScreen({
+    client: controller.client,
+    hostCapabilities,
+    hostId,
+    navigateFromHostList: actions.navigateFromHostList
+  })
+  const hasAgentHistory = hostCapabilities.includes(MOBILE_AI_VAULT_CAPABILITY)
+  // A server's row may run an older Orca, so only the paired computer's rows offer the newer screens.
+  const quickScreensOf = useCallback(
+    (row: Worktree): WorktreeQuickScreen[] => {
+      if (row.botHome === true) {
+        return []
+      }
+      const onServer = isRemoteExecutionHostId(row.hostId ?? '')
+      const isFolder =
+        row.workspaceKind === 'folder-workspace' || folderIdOfSelector(row.worktreeId) !== undefined
+      return [
+        ...(hasAgentHistory && !onServer ? (['agentHistory'] as const) : []),
+        ...(!isFolder && !onServer ? (['gitGraph'] as const) : []),
+        'files' as const
+      ]
+    },
+    [hasAgentHistory]
+  )
   const canCreate = connState === 'connected' && !isReadOnly
   const { pinnedIds } = state
   // The writes change identity with every catalog read; rows keep one callback so a poll that
@@ -124,6 +165,13 @@ export function HostWorkspaceList({
   )
   const toggleRowPin = useCallback((row: Worktree) => rowWrites.current.togglePin(row), [])
   const statusLive = connState === 'connected'
+
+  const [projectMenu, setProjectMenu] = useState<{ title: string; path: string } | null>(null)
+  const openProjectMenu = useCallback(
+    (title: string, path: string) => setProjectMenu({ title, path }),
+    []
+  )
+  const copyPath = useCopyPathAction()
 
   const renderSectionHeader = useCallback(
     ({ section }: { section: Section }) => {
@@ -143,6 +191,8 @@ export function HostWorkspaceList({
             groupByRepo={groupBy === 'repo'}
             repoLook={groupBy === 'repo' && section.repo ? repoLookById.get(section.repo.id) : null}
             onToggle={isSearching ? ignoreSearchToggle : toggleCollapsed}
+            path={section.repo?.path}
+            onOpenMenu={openProjectMenu}
           />
         )
       )
@@ -155,7 +205,8 @@ export function HostWorkspaceList({
       groupBy,
       repoLookById,
       toggleCollapsed,
-      bots
+      bots,
+      openProjectMenu
     ]
   )
 
@@ -189,6 +240,9 @@ export function HostWorkspaceList({
               agentActivityDisplayMode={agentActivityDisplayMode}
               onPress={openWorktreeSession}
               onAgentPress={openWorktreeSession}
+              quickScreens={quickScreensOf(item)}
+              terminalTabs={terminalTabs?.get(item.worktreeId)}
+              onQuickOpen={openWorktreeScreen}
               statusLive={statusLive && !view.hostContextHealthLabel}
               // A bot's home goes through the bot's own delete, not the workspace menu.
               onLongPress={item.botHome === true || view.botFacts ? undefined : setActionTarget}
@@ -232,6 +286,9 @@ export function HostWorkspaceList({
       groupBy,
       agentActivityDisplayMode,
       openWorktreeSession,
+      terminalTabs,
+      openWorktreeScreen,
+      quickScreensOf,
       statusLive,
       setActionTarget,
       isSearching,
@@ -330,6 +387,13 @@ export function HostWorkspaceList({
           renderItem={renderItem}
         />
       )}
+      <ActionSheetModal
+        visible={projectMenu !== null}
+        title={projectMenu?.title}
+        centeredTitle
+        actions={copyPath(projectMenu?.path, { onPress: () => setProjectMenu(null) })}
+        onClose={() => setProjectMenu(null)}
+      />
     </>
   )
 }

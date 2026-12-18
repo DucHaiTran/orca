@@ -1,4 +1,5 @@
-import { useCallback, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { recordRecentScreen } from '../navigation/recent/recent-screens'
 import { View } from 'react-native'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { ChevronLeft } from 'lucide-react-native'
@@ -131,6 +132,16 @@ export function MobileBotGroupChat() {
         t
       )
     : null
+  const groupTitle = keptName ?? t('bots.groups.group', 'Group')
+  useEffect(() => {
+    recordRecentScreen({
+      kind: 'group',
+      title: groupTitle,
+      hostId: params.hostId,
+      targetId: params.groupId,
+      ...(executionHost ? { executionHost } : {})
+    })
+  }, [params.hostId, params.groupId, groupTitle])
   if (invalidExecutionHost) {
     return <PageRouteUnavailableScreen hostId={params.hostId} reason="unreachable-server" />
   }

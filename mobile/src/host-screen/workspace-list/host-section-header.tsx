@@ -23,6 +23,9 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
   groupByRepo: boolean
   repoLook: RepoLook | null | undefined
   onToggle: (collapseKey: string) => void
+  /** The project's folder; holding the header offers Copy path. */
+  path?: string
+  onOpenMenu?: (title: string, path: string) => void
 }) {
   const colors = useMobileColors()
   const pendingCreations = props.pendingCreations?.map((creation) => (
@@ -57,6 +60,11 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
           }
           expanded={!props.collapsed}
           onToggle={() => props.onToggle(props.collapseKey)}
+          onLongPress={
+            props.path && props.onOpenMenu
+              ? () => props.onOpenMenu?.(props.title, props.path!)
+              : undefined
+          }
         />
       </View>
       {pendingCreations}

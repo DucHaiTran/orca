@@ -1,4 +1,14 @@
-import { useCallback, useContext, useMemo, useRef, type ReactNode } from 'react'
+import {
+  Children,
+  Fragment,
+  isValidElement,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  type ReactNode
+} from 'react'
+import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
 import {
   Animated,
   Platform,
@@ -96,6 +106,20 @@ type NavBarProps = {
   dividerOpacity?: Animated.AnimatedInterpolation<number>
   /** From useRefreshHint: shown data is refreshing in the background. */
   refreshing?: boolean
+  /** Every screen's bar offers Recent; off for sheets and the pairing flow. */
+  recent?: boolean
+}
+
+/** Buttons a slot renders, looking through fragments. */
+function slotButtonCount(node: ReactNode): number {
+  return Children.toArray(node).reduce<number>(
+    (count, child) =>
+      count +
+      (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+        ? slotButtonCount(child.props.children)
+        : 1),
+    0
+  )
 }
 
 // The one top bar: leading button, a centred compact title, and up to two trailing buttons.
@@ -111,10 +135,14 @@ export function NavBar({
   style,
   grouped = false,
   dividerOpacity,
-  refreshing = false
+  refreshing = false,
+  recent = true
 }: NavBarProps) {
   const styles = useThemedStyles(stylesSheet)
   const onSheet = useContext(NavBarButtonOnSheetContext)
+  const showsRecent = recent && !onSheet
+  // A full trailing side keeps its two buttons; Recent then sits after Back.
+  const recentLeads = showsRecent && slotButtonCount(trailing) >= 2
   return (
     <NavBarButtonOnSheetContext value={grouped || onSheet}>
       <View
@@ -126,7 +154,10 @@ export function NavBar({
         ]}
       >
         <View style={styles.bar}>
-          <View style={[styles.side, styles.leading]}>{leading}</View>
+          <View style={[styles.side, styles.leading]}>
+            {leading}
+            {recentLeads ? <RecentScreensButton /> : null}
+          </View>
           <View style={styles.center}>
             {center ?? (
               <>
@@ -160,7 +191,10 @@ export function NavBar({
               </>
             )}
           </View>
-          <View style={[styles.side, styles.trailing]}>{trailing}</View>
+          <View style={[styles.side, styles.trailing]}>
+            {showsRecent && !recentLeads ? <RecentScreensButton /> : null}
+            {trailing}
+          </View>
         </View>
         {accessory !== undefined && accessory !== null ? (
           <View style={styles.accessory}>{accessory}</View>

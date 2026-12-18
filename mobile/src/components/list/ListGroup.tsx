@@ -91,6 +91,8 @@ type SectionHeaderProps = {
   /** Makes the header a disclosure button whose chevron turns with the state. */
   expanded?: boolean
   onToggle?: () => void
+  /** Holding the toggle opens the section's menu, e.g. a project's Copy path. */
+  onLongPress?: () => void
   /** Less space above, for the first section under a header. */
   first?: boolean
   /** Cut a long title in the middle, for a path whose end is the part that differs. */
@@ -111,6 +113,7 @@ export function SectionHeader({
   action,
   expanded,
   onToggle,
+  onLongPress,
   first = false,
   clipMiddle = false,
   variant = 'default'
@@ -159,6 +162,8 @@ export function SectionHeader({
     <View style={[s.header, s.row]}>
       <Pressable
         onPress={onToggle}
+        onLongPress={onLongPress}
+        delayLongPress={400}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? title}
         accessibilityState={{ expanded: open }}

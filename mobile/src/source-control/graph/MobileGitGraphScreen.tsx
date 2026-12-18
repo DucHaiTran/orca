@@ -1,14 +1,6 @@
-import { useCallback, useMemo, useRef } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  Text,
-  useWindowDimensions,
-  View
-} from 'react-native'
-import { ChevronLeft, GitGraph, Server } from 'lucide-react-native'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { FlatList, RefreshControl, useWindowDimensions, View } from 'react-native'
+import { ChevronLeft, GitGraph, MoreHorizontal } from 'lucide-react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { GitHistoryItemViewModel } from '../../../../src/shared/git/history/git-history-graph'
 import type {
@@ -24,7 +16,7 @@ import { TransientToast, useTransientToast } from '../../components/feedback/Tra
 import { NavBar } from '../../components/nav-bar/NavBar'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
+import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColorScheme, useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { ConnectionState } from '../../transport/connection/connection-state'
@@ -33,12 +25,8 @@ import { formatCommitTime } from '../history/mobile-commit-time'
 import { MobileCommitPageHost } from '../history/MobileCommitsScreen'
 import type { MobileGitHistoryItem } from '../history/git-history-reply-schema'
 import type { MobileDiffFileTarget } from '../panel/use-mobile-source-control-openers'
-import {
-  buildMobileGitGraphRows,
-  mobileGitGraphMaxLanes,
-  nextCommitOnBranch,
-  previousCommitOnBranch
-} from './mobile-git-graph-model'
+import { buildMobileGitGraphRows, mobileGitGraphMaxLanes } from './mobile-git-graph-model'
+import { useMobileGitGraphSteps } from './use-mobile-git-graph-steps'
 import {
   MOBILE_GIT_GRAPH_GEOMETRY,
   MOBILE_GIT_GRAPH_ROW_HEIGHT,
@@ -46,7 +34,9 @@ import {
 } from './MobileGitGraphRow'
 import { useMobileGitGraphActions } from './use-mobile-git-graph-actions'
 import { useMobileGitGraphPages } from './use-mobile-git-graph-pages'
-import { MobileGitGraphToolbar } from './MobileGitGraphToolbar'
+import { MobileGitGraphListFooter, MobileGitGraphToolbar } from './MobileGitGraphToolbar'
+import { MobileGitGraphBranchPicker } from './MobileGitGraphBranchPicker'
+import { gitGraphOptionsMenu, useMobileGitGraphView } from './use-mobile-git-graph-view'
 
 type Props = {
   client: RpcClient | null
@@ -54,6 +44,8 @@ type Props = {
   hostId: string
   worktreeId: string
   branchName?: string
+  /** The workspace's name, for the Recent list. */
+  workspaceName?: string
   bottomInset: number
   embedded?: boolean
   onBack: () => void
@@ -90,8 +82,10 @@ export function MobileGitGraphScreen(props: Props) {
 function GitGraphBody({
   client,
   connState,
+  hostId,
   worktreeId,
   branchName,
+  workspaceName,
   bottomInset,
   onBack,
   onChanged,
@@ -104,6 +98,16 @@ function GitGraphBody({
   const { width: screenWidth } = useWindowDimensions()
   const { message: toastMessage, showToast } = useTransientToast()
   const listRef = useRef<FlatList<GitHistoryItemViewModel>>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const view = useMobileGitGraphView({
+    client,
+    connState,
+    hostId,
+    worktreeId,
+    title: t('sourceControl.gitGraph.title', 'Git Graph'),
+    place: workspaceName || branchName
+  })
+  const { options, branches, filter, setFilter, refs, reloadBranches } = view
   const {
     pages,
     error,
@@ -118,11 +122,14 @@ function GitGraphBody({
     loadMore,
     reveal,
     reloadPages
-  } = useMobileGitGraphPages({ client, connState, worktreeId, showToast, t, listRef })
-  const forkCursor = useRef<string | null>(null)
+  } = useMobileGitGraphPages({ client, connState, worktreeId, showToast, t, listRef, refs })
   const connected = client !== null && connState === 'connected'
 
-  const rows = useMemo(() => (pages ? buildMobileGitGraphRows(pages) : []), [pages])
+  const rows = useMemo(
+    () => (pages ? buildMobileGitGraphRows(pages, { showRemotes: options.showRemotes }) : []),
+    [options.showRemotes, pages]
+  )
+  const { currentWorktreePath, worktreesByCommit } = view
   const indexById = useMemo(() => {
     const map = new Map<string, number>()
     rows.forEach((row, index) => map.set(row.historyItem.id, index))
@@ -142,6 +149,7 @@ function GitGraphBody({
 
   const reload = useCallback(() => {
     reloadPages()
+    reloadBranches()
     onChanged?.()
   }, [onChanged])
 
@@ -156,6 +164,8 @@ function GitGraphBody({
     worktreeId,
     t,
     currentRefId: pages?.currentRef?.id,
+    worktreePathOf: (refId) =>
+      branches?.branches.find((branch) => branch.id === refId)?.worktreePath,
     toast: showToast,
     reload,
     openCommit: (item) => openCommit(item as MobileGitHistoryItem)
@@ -196,39 +206,16 @@ function GitGraphBody({
     [findItem, openRefMenu]
   )
 
-  const selectedIndex = selectedId ? (indexById.get(selectedId) ?? -1) : -1
-  const goHead = () => void reveal(pages?.currentRef?.revision ?? rows[0]?.historyItem.id)
-  const goOlder = () => {
-    const parent = previousCommitOnBranch(rows, selectedIndex)
-    if (!parent) {
-      showToast(t('sourceControl.gitGraph.noOlder', 'No older commit on this branch.'))
-      return
-    }
-    void reveal(parent)
-  }
-  const goNewer = () => {
-    const index = nextCommitOnBranch(rows, selectedIndex)
-    if (index === -1) {
-      showToast(t('sourceControl.gitGraph.noNewer', 'No newer commit on this branch.'))
-      return
-    }
-    void reveal(rows[index]!.historyItem.id)
-  }
-  const goForkPoint = async (older: boolean) => {
-    const after =
-      forkCursor.current && forkCursor.current === selectedId ? forkCursor.current : null
-    const commitId = await actions.findForkPoint(after, older)
-    if (commitId === undefined) {
-      return
-    }
-    if (commitId === null) {
-      showToast(t('sourceControl.gitGraph.noForkPoint', 'This branch has no fork point.'))
-      return
-    }
-    if (await reveal(commitId)) {
-      forkCursor.current = commitId
-    }
-  }
+  const { selectedIndex, flash, goHead, goOlder, goNewer, goForkPoint } = useMobileGitGraphSteps({
+    rows,
+    indexById,
+    selectedId,
+    headId: pages?.currentRef?.revision,
+    reveal,
+    findForkPoint: actions.findForkPoint,
+    showToast,
+    t
+  })
 
   const renderItem = useCallback(
     ({ item }: { item: GitHistoryItemViewModel }) => {
@@ -252,11 +239,15 @@ function GitGraphBody({
           onPress={onPressRow}
           onLongPress={onLongPressRow}
           onLongPressRef={onLongPressRef}
+          worktrees={worktreesByCommit.get(commit.id)}
+          flashToken={flash?.id === commit.id ? flash.token : undefined}
         />
       )
     },
     [
       columnWidth,
+      flash,
+      worktreesByCommit,
       nowMs,
       onLongPressRef,
       onLongPressRow,
@@ -282,10 +273,20 @@ function GitGraphBody({
       subtitle={pages?.currentRef?.name ?? branchName}
       trailing={
         <NavBarButton
-          icon={Server}
-          onPress={() => void actions.openRemotes()}
-          disabled={!connected || actions.busy}
-          accessibilityLabel={t('sourceControl.gitGraph.remotes', 'Remotes')}
+          icon={MoreHorizontal}
+          onPress={() =>
+            actions.showMenu(
+              t('sourceControl.gitGraph.title', 'Git Graph'),
+              gitGraphOptionsMenu({
+                t,
+                options,
+                canFetch: connected && !actions.busy,
+                fetchAll: actions.fetchAll,
+                openRemotes: () => void actions.openRemotes()
+              })
+            )
+          }
+          accessibilityLabel={t('sourceControl.gitGraph.options', 'Git Graph options')}
         />
       }
     />
@@ -293,6 +294,9 @@ function GitGraphBody({
 
   const toolbar = (
     <MobileGitGraphToolbar
+      filter={filter}
+      commits={pages ? { count: rows.length, more: pages.hasMore } : null}
+      onOpenFilter={() => setPickerOpen(true)}
       busy={actions.busy}
       canHead={pages !== null}
       canStep={selectedIndex !== -1}
@@ -362,6 +366,7 @@ function GitGraphBody({
               if (connected) {
                 setPulling(true)
                 reloadPages()
+                reloadBranches()
               }
             }}
             tintColor={colors.textSecondary}
@@ -369,22 +374,13 @@ function GitGraphBody({
           />
         }
         ListFooterComponent={
-          moreState === 'loading' ? (
-            <ActivityIndicator style={styles.footer} size="small" color={colors.textSecondary} />
-          ) : moreState === 'error' ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setMoreState('idle')
-                void loadMore()
-              }}
-              style={({ pressed }) => [styles.footer, pressed && pressedStyle]}
-            >
-              <Text style={styles.footerText}>
-                {t('sourceControl.commits.loadMoreFailed', 'Retry loading commits')}
-              </Text>
-            </Pressable>
-          ) : undefined
+          <MobileGitGraphListFooter
+            state={moreState}
+            onRetry={() => {
+              setMoreState('idle')
+              void loadMore()
+            }}
+          />
         }
         contentContainerStyle={{ paddingBottom: spacing.lg + bottomInset }}
       />
@@ -397,6 +393,17 @@ function GitGraphBody({
       {toolbar}
       {body}
       {actions.dialogs}
+      <MobileGitGraphBranchPicker
+        visible={pickerOpen}
+        branches={branches}
+        currentRefId={pages?.currentRef?.id}
+        currentWorktreePath={currentWorktreePath}
+        filter={filter}
+        showRemotes={options.showRemotes}
+        showWorktrees={options.showWorktrees}
+        onSelect={setFilter}
+        onClose={() => setPickerOpen(false)}
+      />
       <TransientToast message={toastMessage} bottomInset={bottomInset} />
     </View>
   )
@@ -404,7 +411,5 @@ function GitGraphBody({
 
 const stylesSheet = themedStyleSheet((colors) => ({
   fill: { flex: 1, backgroundColor: colors.bgBase },
-  screen: { flex: 1, backgroundColor: colors.bgBase },
-  footer: { paddingVertical: spacing.lg, alignItems: 'center' },
-  footerText: { color: colors.textSecondary, fontSize: typography.metaSize }
+  screen: { flex: 1, backgroundColor: colors.bgBase }
 }))

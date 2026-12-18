@@ -16,6 +16,7 @@ import {
   agentDisplayLabel,
   agentDotState,
   agentRowTimeAt,
+  agentSessionTitle,
   formatTimeAgo
 } from '../agent-row-display'
 import { AgentStateDot } from '../../../agents/presentation/AgentStateDot'
@@ -36,6 +37,8 @@ type Props = {
   onPress?: (paneKey: string) => void
   onLongPress?: () => void
   trailing?: ReactNode
+  /** Workspace-list session line: the session's name in a larger font, like a tab title. */
+  prominent?: boolean
 }
 
 // Match compact desktop DashboardAgentRow: state→identity→message/prompt→age.
@@ -48,7 +51,8 @@ function WorktreeAgentRowComponent({
   isReadOnly,
   onPress,
   onLongPress,
-  trailing
+  trailing,
+  prominent = false
 }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -63,7 +67,8 @@ function WorktreeAgentRowComponent({
     now,
     t
   )
-  const forkedLead = agentDisplayForkedLead(agent, label)
+  const sessionTitle = prominent && !childRow ? agentSessionTitle(agent) : null
+  const forkedLead = sessionTitle ? null : agentDisplayForkedLead(agent, label)
   const childText = childRow ? mobileAgentChildRowText(childRow, now, t) : null
   const timeAt = childRow ? childRow.firstObservedAt : agentRowTimeAt(agent)
   // Like desktop, a silent row reports how long since its last update, not when its turn began.
@@ -79,10 +84,14 @@ function WorktreeAgentRowComponent({
       <AgentStateDot state={dotState} />
       {/* Use desktop-style agent identity logo instead of two-letter code. */}
       {!childRow && agent.agentType ? (
-        <MobileAgentIcon agentId={agent.agentType} size={13} />
+        <MobileAgentIcon agentId={agent.agentType} size={prominent ? 16 : 13} />
       ) : null}
       <Text
-        style={[styles.label, unvisited && styles.labelUnvisited]}
+        style={[
+          styles.label,
+          prominent && !childRow && styles.labelProminent,
+          unvisited && styles.labelUnvisited
+        ]}
         numberOfLines={1}
         accessibilityLabel={
           !childText && forkedLead
@@ -101,7 +110,7 @@ function WorktreeAgentRowComponent({
             {forkedLead.rest}
           </>
         ) : (
-          label
+          (sessionTitle ?? label)
         )}
       </Text>
       {!childRow && listedAgentVerdict(agent)?.unread ? (
@@ -138,16 +147,22 @@ function WorktreeAgentRowComponent({
 export const WorktreeAgentRow = memo(WorktreeAgentRowComponent)
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  // Tall enough to tap: each agent opens its own pane from the workspace list.
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    marginTop: 3
+    minHeight: 28,
+    marginTop: 1
   },
   label: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textMuted
+  },
+  labelProminent: {
+    fontSize: 14,
+    color: colors.textPrimary
   },
   labelUnvisited: {
     color: colors.textPrimary,

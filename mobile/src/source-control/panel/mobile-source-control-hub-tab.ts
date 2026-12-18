@@ -2,8 +2,8 @@ import type { Translate } from '../../i18n/mobile-i18n'
 
 export type SourceControlHubTab = 'changes' | 'pr'
 
-// `history` predates the Commits screen; links carrying it open Commits over Changes.
-export type SourceControlHubRouteTab = SourceControlHubTab | 'history'
+// `history` predates the Commits screen; links carrying it open Commits over Changes, `graph` the Git Graph.
+export type SourceControlHubRouteTab = SourceControlHubTab | 'history' | 'graph'
 
 export const SOURCE_CONTROL_HUB_TABS: readonly SourceControlHubTab[] = ['changes', 'pr'] as const
 
@@ -24,5 +24,5 @@ export function parseSourceControlHubTab(
   value: string | string[] | undefined | null
 ): SourceControlHubRouteTab {
   const first = Array.isArray(value) ? value[0] : value
-  return first === 'pr' || first === 'history' ? first : 'changes'
+  return first === 'pr' || first === 'history' || first === 'graph' ? first : 'changes'
 }

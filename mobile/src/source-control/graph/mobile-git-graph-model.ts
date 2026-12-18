@@ -73,14 +73,21 @@ function toItem(item: z.output<typeof itemSchema>): GitHistoryItem {
 
 export class MobileGitGraphHistoryChangedError extends Error {}
 
+/** Which refs the graph walks: every ref, or the named branches. */
+export type MobileGitGraphRefs = 'all' | readonly string[]
+
+// git.history caps a ref list at 1000 names.
+const MAX_GRAPH_REFS = 1000
+
 export async function fetchMobileGitGraphPage(
   client: UnvalidatedRpcRequestPort,
   worktreeId: string,
-  previous: MobileGitGraphPages | null
+  previous: MobileGitGraphPages | null,
+  refs: MobileGitGraphRefs = 'all'
 ): Promise<MobileGitGraphPages> {
   const response = await client.sendRequest('git.history', {
     worktree: `id:${worktreeId}`,
-    refs: 'all',
+    refs: refs === 'all' ? 'all' : refs.slice(0, MAX_GRAPH_REFS),
     limit: MOBILE_GIT_GRAPH_PAGE_SIZE,
     skip: previous?.items.length ?? 0,
     ...(previous?.historyToken ? { historyToken: previous.historyToken } : {})
@@ -106,9 +113,23 @@ export async function fetchMobileGitGraphPage(
   }
 }
 
-export function buildMobileGitGraphRows(pages: MobileGitGraphPages): GitHistoryItemViewModel[] {
+export function buildMobileGitGraphRows(
+  pages: MobileGitGraphPages,
+  { showRemotes = true }: { showRemotes?: boolean } = {}
+): GitHistoryItemViewModel[] {
+  // Remote branches off: their badges go too, though the upstream still colours its lane.
+  const items = showRemotes
+    ? pages.items
+    : pages.items.map((item) =>
+        item.references?.some((ref) => ref.id.startsWith('refs/remotes/'))
+          ? {
+              ...item,
+              references: item.references.filter((ref) => !ref.id.startsWith('refs/remotes/'))
+            }
+          : item
+      )
   return buildGitHistoryViewModels(
-    pages.items,
+    items,
     buildDefaultGitHistoryColorMap(pages),
     pages.currentRef,
     pages.remoteRef,

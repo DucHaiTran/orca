@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
 import { Animated, StyleSheet, Text, View } from 'react-native'
 import { NAV_BAR_HEIGHT, useNavBarScrollDivider } from '../../components/nav-bar/NavBar'
 import {
@@ -36,7 +37,10 @@ export function MobileHomeTabHeader(props: {
           <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
             {props.title}
           </Text>
-          {props.trailing ? <View style={styles.trailing}>{props.trailing}</View> : null}
+          <View style={styles.trailing}>
+            <RecentScreensButton />
+            {props.trailing}
+          </View>
         </View>
         {props.computer ? (
           <View style={styles.subtitleRow}>

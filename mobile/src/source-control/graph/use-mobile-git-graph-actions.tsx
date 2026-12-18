@@ -27,6 +27,7 @@ type Params = {
   worktreeId: string
   t: Translate
   currentRefId?: string
+  worktreePathOf?: (refId: string) => string | undefined
   toast: (message: string) => void
   reload: () => void
   openCommit: (item: GitHistoryItem) => void
@@ -37,6 +38,7 @@ export function useMobileGitGraphActions({
   worktreeId,
   t,
   currentRefId,
+  worktreePathOf,
   toast,
   reload,
   openCommit
@@ -155,6 +157,7 @@ export function useMobileGitGraphActions({
     copy,
     toast,
     currentRefId,
+    worktreePathOf,
     openCommit,
     openCommitMenu: (commit) => openGitGraphCommitMenu(ctx, commit),
     openRefMenu: (commit, ref) => openGitGraphRefMenu(ctx, commit, ref)
@@ -228,6 +231,10 @@ export function useMobileGitGraphActions({
     openCommitMenu: ctx.openCommitMenu,
     openRefMenu: ctx.openRefMenu,
     openRemotes: () => openGitGraphRemotes(ctx),
+    showMenu: (title: string, menu: ActionSheetAction[]) =>
+      show({ kind: 'menu', title, actions: menu }),
+    fetchAll: () =>
+      void operation(t('sourceControl.gitGraph.fetched', 'Fetched'), { kind: 'fetchAll' }),
     findForkPoint
   }
 }

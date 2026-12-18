@@ -79,7 +79,11 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   /** Explicit per-page Desktop site / Mobile view choices in the browser pane. */
   'orca:browserViewModes',
   /** Recently `@`-mentioned bots on this device, shared by chat and item comment boxes. */
-  'orca:nativeChat:recentMentions'
+  'orca:nativeChat:recentMentions',
+  /** The top bar's Recent list: screens opened on this device, newest first. */
+  'orca:recentScreens',
+  /** Git Graph's Show remote branches and Show worktrees choices. */
+  'orca:gitGraphOptions'
 ] as const
 
 /**
@@ -100,6 +104,8 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:terminalPredictiveEchoStyle',
   'orca:browserViewModes',
   'orca:nativeChat:recentMentions',
+  'orca:recentScreens',
+  'orca:gitGraphOptions',
   CLOSED_BOT_GROUP_THREADS_PREFIX
 ] as const
 

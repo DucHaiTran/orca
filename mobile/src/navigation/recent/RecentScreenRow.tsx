@@ -1,0 +1,298 @@
+import { Pressable, Text, View } from 'react-native'
+import {
+  Bot,
+  Copy,
+  EyeOff,
+  Folder,
+  FolderInput,
+  GitGraph,
+  History,
+  LayoutGrid,
+  MessagesSquare,
+  MoreHorizontal,
+  SquareArrowOutUpRight,
+  Sparkles,
+  SquareTerminal,
+  type LucideIcon
+} from 'lucide-react-native'
+import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
+import { AgentStateDot } from '../../agents/presentation/AgentStateDot'
+import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
+import { useHostProfile } from '../../host-catalog/use-host-profile'
+import { useHostDisplay } from '../../host-descriptors/use-host-display'
+import type { Translate } from '../../i18n/mobile-i18n'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { useClipboardWriter } from '../../platform/clipboard/clipboard'
+import { formatCommitTime } from '../../source-control/history/mobile-commit-time'
+import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { showToast } from '../../ui/components/Toast'
+import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
+import type { RecentLiveSession } from './recent-live-sessions'
+import type { RecentScreen, RecentScreenKind } from './recent-screens'
+
+const KIND_ICON: Record<RecentScreenKind, LucideIcon> = {
+  agent: Sparkles,
+  terminal: SquareTerminal,
+  bot: Bot,
+  workspace: LayoutGrid,
+  files: Folder,
+  agentHistory: History,
+  gitGraph: GitGraph,
+  group: MessagesSquare
+}
+
+function kindLabel(kind: RecentScreenKind, t: Translate): string {
+  switch (kind) {
+    case 'agent':
+      return t('recent.kind.agent', 'Agent')
+    case 'terminal':
+      return t('recent.kind.terminal', 'Terminal')
+    case 'bot':
+      return t('recent.kind.bot', 'Bot chat')
+    case 'workspace':
+      return t('recent.kind.workspace', 'Workspace')
+    case 'files':
+      return t('recent.kind.files', 'Files')
+    case 'agentHistory':
+      return t('recent.kind.agentHistory', 'Agent history')
+    case 'gitGraph':
+      return t('recent.kind.gitGraph', 'Git Graph')
+    case 'group':
+      return t('recent.kind.group', 'Bot group')
+  }
+}
+
+/** A row of the Recent list: what was opened here, or a session open on a host now. */
+export type RecentItem = {
+  entry: RecentScreen
+  /** Opened on this device, so it can be removed from the list. */
+  recorded: boolean
+  live?: RecentLiveSession
+}
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+function stampText(at: number): string {
+  const d = new Date(at)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+}
+
+function sessionIdOf(item: RecentItem): string | null {
+  const paneKey = item.entry.paneKey
+  if (!paneKey) {
+    return null
+  }
+  return chatPaneKeySessionId(paneKey) ?? item.live?.agent?.orcaSessionId ?? paneKey
+}
+
+export function RecentScreenRow({
+  item,
+  nowMs,
+  expanded,
+  onToggleMenu,
+  onOpen,
+  onRemove
+}: {
+  item: RecentItem
+  nowMs: number
+  expanded: boolean
+  onToggleMenu: () => void
+  onOpen: () => void
+  onRemove: () => void
+}) {
+  const t = useMobileTranslation()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
+  const clipboard = useClipboardWriter()
+  const hostName = useHostDisplay(useHostProfile(item.entry.hostId)).title
+  const { entry, live } = item
+  const agentType = live?.agent?.agentType
+  const Icon = KIND_ICON[entry.kind]
+  const path = live?.path ?? entry.path
+  const sessionId = sessionIdOf(item)
+  const place = [entry.subtitle, hostName].filter(Boolean).join(' · ')
+  const copy = (text: string, done: string) => {
+    void clipboard.writeText(text).then(
+      () => showToast({ message: done, tone: 'success' }),
+      () => showToast({ message: t('common.copyFailed', 'Could not copy') })
+    )
+  }
+  const actions: { key: string; icon: LucideIcon; label: string; onPress: () => void }[] = [
+    { key: 'open', icon: SquareArrowOutUpRight, label: t('recent.open', 'Open'), onPress: onOpen },
+    ...(path
+      ? [
+          {
+            key: 'path',
+            icon: FolderInput,
+            label: t('common.copyPath', 'Copy path'),
+            onPress: () => copy(path, t('common.pathCopied', 'Path copied'))
+          }
+        ]
+      : []),
+    ...(sessionId
+      ? [
+          {
+            key: 'id',
+            icon: Copy,
+            label: t('recent.copySessionId', 'Copy session ID'),
+            onPress: () => copy(sessionId, t('recent.sessionIdCopied', 'Session ID copied'))
+          }
+        ]
+      : []),
+    ...(item.recorded
+      ? [
+          {
+            key: 'remove',
+            icon: EyeOff,
+            label: t('recent.remove', 'Remove from recent'),
+            onPress: onRemove
+          }
+        ]
+      : [])
+  ]
+  return (
+    <View style={[styles.card, expanded && styles.cardExpanded]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${kindLabel(entry.kind, t)}: ${entry.title}${place ? `, ${place}` : ''}`}
+        onPress={onOpen}
+        onLongPress={onToggleMenu}
+        delayLongPress={400}
+        style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+      >
+        <View style={styles.dotSlot}>
+          {live?.agent ? (
+            <AgentStateDot state={agentDotState(live.agent, nowMs)} />
+          ) : live ? (
+            <View style={[styles.liveDot, { backgroundColor: colors.statusGreen }]} />
+          ) : null}
+        </View>
+        <View style={styles.iconSlot}>
+          {agentType ? (
+            <MobileAgentIcon agentId={agentType} size={20} />
+          ) : (
+            <Icon
+              size={20}
+              color={entry.kind === 'files' ? colors.statusAmber : colors.textSecondary}
+              strokeWidth={2}
+            />
+          )}
+        </View>
+        <View style={styles.body}>
+          <Text style={styles.title} numberOfLines={1}>
+            {entry.title}
+          </Text>
+          {place ? (
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {place}
+            </Text>
+          ) : null}
+          {entry.at > 0 ? (
+            <Text style={styles.stamp} numberOfLines={1}>
+              {`${stampText(entry.at)} · ${formatCommitTime(entry.at, nowMs, t)}`}
+            </Text>
+          ) : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('recent.more', 'More actions')}
+          hitSlop={8}
+          onPress={onToggleMenu}
+          style={({ pressed }) => [
+            styles.more,
+            expanded && styles.moreOpen,
+            pressed && pressedStyle
+          ]}
+        >
+          <MoreHorizontal size={18} color={colors.textSecondary} />
+        </Pressable>
+      </Pressable>
+      {expanded ? (
+        <View style={styles.menu}>
+          {path || sessionId ? (
+            <View style={styles.info}>
+              {path ? (
+                <Text style={styles.infoText} numberOfLines={2}>
+                  {path}
+                </Text>
+              ) : null}
+              {sessionId ? (
+                <Text style={styles.infoText} numberOfLines={1}>
+                  {sessionId}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          <View style={styles.actions}>
+            {actions.map(({ key, icon: ActionIcon, label, onPress }) => (
+              <Pressable
+                key={key}
+                accessibilityRole="button"
+                onPress={onPress}
+                style={({ pressed }) => [styles.action, pressed && pressedStyle]}
+              >
+                <ActionIcon size={16} color={colors.textPrimary} />
+                <Text style={styles.actionText} numberOfLines={2}>
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+const stylesSheet = themedStyleSheet((colors) => ({
+  card: { borderRadius: 12, marginBottom: 2 },
+  cardExpanded: { backgroundColor: colors.sheetGroup },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    paddingRight: spacing.xs,
+    minHeight: 56
+  },
+  dotSlot: { width: 20, alignItems: 'center' },
+  liveDot: { width: 8, height: 8, borderRadius: 4 },
+  iconSlot: { width: 30, alignItems: 'center', marginRight: spacing.sm },
+  body: { flex: 1, minWidth: 0 },
+  title: { fontSize: 16, color: colors.textPrimary, fontWeight: '500' },
+  subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
+  stamp: {
+    fontSize: 12,
+    color: colors.textMuted,
+    fontFamily: typography.monoFamily,
+    marginTop: 2
+  },
+  more: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  moreOpen: { backgroundColor: colors.bgRaised },
+  menu: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
+  info: {
+    borderRadius: 8,
+    backgroundColor: colors.bgPanel,
+    padding: spacing.sm,
+    gap: 4,
+    marginBottom: spacing.xs
+  },
+  infoText: { fontSize: 12, color: colors.textSecondary, fontFamily: typography.monoFamily },
+  actions: { flexDirection: 'row', flexWrap: 'wrap' },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    flexBasis: '50%'
+  },
+  actionText: { fontSize: 14, color: colors.textPrimary, flexShrink: 1 }
+}))

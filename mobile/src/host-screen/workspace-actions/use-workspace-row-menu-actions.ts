@@ -13,6 +13,7 @@ import {
 } from 'lucide-react-native'
 import { DELEGATED_PHONE_SERVER_OFFER_RUNTIME_CAPABILITY } from '../../../../src/shared/remote-runtime/pairing/delegated-phone-server-offer-contract'
 import { useServerOwnPairingRequest } from './server-own-pairing'
+import { useCopyPathAction } from '../../platform/clipboard/use-copy-path-action'
 import { BRIDGE_MAX_ROUTE_HREF_CHARS } from '../../mobile-web-shell/bridge/protocol/bridge-caps'
 import { buildWorktreeNavigationActions } from '../../agent-history/worktree-navigation-actions'
 import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal'
@@ -53,6 +54,7 @@ export function useWorkspaceRowMenuActions(args: {
     menuOpen: row !== null
   })
   const ownPairingRequest = useServerOwnPairingRequest(row?.worktreeId ?? null)
+  const copyPath = useCopyPathAction()
   if (!row) {
     return []
   }
@@ -176,6 +178,7 @@ export function useWorkspaceRowMenuActions(args: {
           }
         ]
       : []),
+    ...copyPath(row.path, { group: 'copy', onPress: close }),
     {
       id: 'rename',
       group: 'change',

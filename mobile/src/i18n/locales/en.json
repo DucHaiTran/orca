@@ -300,7 +300,10 @@
     },
     "waitingForHost": "Waiting for host…",
     "connectingToHost": "Connecting to host…",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "copyPath": "Copy path",
+    "pathCopied": "Path copied",
+    "copyFailed": "Could not copy"
   },
   "host": {
     "edit": {
@@ -1880,7 +1883,12 @@
       "child": "Child",
       "children_one": "{{count}} child",
       "children_other": "{{count}} children",
-      "unsavedName": "Unsaved name: {{name}}"
+      "unsavedName": "Unsaved name: {{name}}",
+      "openFiles": "Files",
+      "openGitGraph": "Git Graph",
+      "openAgentHistory": "Agent history",
+      "terminal": "Terminal",
+      "terminals": "{{count}} terminals"
     },
     "accountsSnapshot": {
       "invalidSnapshot": "Invalid accounts snapshot from host"
@@ -5991,7 +5999,21 @@
       "nothingToApply": "Nothing to apply; already there.",
       "copied": "Copied",
       "copyFailed": "Could not copy",
-      "notLoaded": "That commit is not in the loaded history."
+      "notLoaded": "That commit is not in the loaded history.",
+      "showRemotes": "Show remote branches",
+      "showWorktrees": "Show worktrees",
+      "remotesEllipsis": "Remotes…",
+      "options": "Git Graph options",
+      "allBranches": "All branches",
+      "commitCountMore": "{{count}}+ commits",
+      "commitCount": "{{count}} commits",
+      "branchFilterLabel": "Branch filter: {{name}}",
+      "currentBranch": "● Current branch",
+      "thisWorktree": "This worktree",
+      "inWorktree": "Worktree: {{name}}",
+      "localBranches": "Local branches",
+      "remoteBranches": "Remote branches",
+      "branchFilter": "Show branch"
     }
   },
   "newWorkspace": {
@@ -10364,5 +10386,24 @@
     "expired": "Link expired",
     "offline": "Computer disconnected",
     "reconnect": "Reconnect your computer to see its artifacts."
+  },
+  "recent": {
+    "kind": {
+      "agentHistory": "Agent history",
+      "files": "Files",
+      "agent": "Agent",
+      "terminal": "Terminal",
+      "bot": "Bot chat",
+      "workspace": "Workspace",
+      "gitGraph": "Git Graph",
+      "group": "Bot group"
+    },
+    "title": "Recent",
+    "empty": "Screens you open show up here.",
+    "open": "Open",
+    "copySessionId": "Copy session ID",
+    "sessionIdCopied": "Session ID copied",
+    "remove": "Remove from recent",
+    "more": "More actions"
   }
 }

@@ -384,6 +384,7 @@ export default function PairScanScreen() {
   return (
     <View ref={setPairScanRootRef} style={[styles.container, { paddingTop: insets.top }]}>
       <NavBar
+        recent={false}
         leading={
           <NavBarButton
             icon={ChevronLeft}
