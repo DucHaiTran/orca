@@ -29,6 +29,8 @@ export type RecentScreen = {
   targetId: string
   paneKey?: string
   executionHost?: string
+  /** The agent's id, for its logo once the session is gone. */
+  agentType?: string
   /** The workspace folder on its computer, for Copy path. */
   path?: string
   at: number
@@ -74,6 +76,7 @@ function readEntry(value: unknown): RecentScreen | null {
   const paneKey = text('paneKey')
   const executionHost = text('executionHost')
   const path = text('path')
+  const agentType = text('agentType')
   return {
     kind: kind as RecentScreenKind,
     title,
@@ -83,7 +86,8 @@ function readEntry(value: unknown): RecentScreen | null {
     ...(subtitle ? { subtitle } : {}),
     ...(paneKey ? { paneKey } : {}),
     ...(executionHost ? { executionHost } : {}),
-    ...(path ? { path } : {})
+    ...(path ? { path } : {}),
+    ...(agentType ? { agentType } : {})
   }
 }
 

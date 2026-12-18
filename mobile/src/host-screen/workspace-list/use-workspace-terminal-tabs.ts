@@ -75,7 +75,7 @@ export function useWorkspaceTerminalTabs({
       return
     }
     let live = true
-    void client.sendRequest('session.tabs.listAll', null).then(
+    void client.sendRequest('session.tabs.listAll').then(
       (response) => {
         if (!live) {
           return

@@ -108,7 +108,7 @@ export function RecentScreenRow({
   const clipboard = useClipboardWriter()
   const hostName = useHostDisplay(useHostProfile(item.entry.hostId)).title
   const { entry, live } = item
-  const agentType = live?.agent?.agentType
+  const agentType = live?.agent?.agentType ?? entry.agentType
   const Icon = KIND_ICON[entry.kind]
   const path = live?.path ?? entry.path
   const sessionId = sessionIdOf(item)

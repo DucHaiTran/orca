@@ -134,6 +134,12 @@ export function MobileSessionHeader({
             ? 'terminal'
             : 'workspace'
     const paneKey = recentPaneKey(recentTab)
+    const agentType =
+      recentTab?.type === 'agent-session'
+        ? recentTab.agent
+        : recentTab?.type === 'terminal'
+          ? (recentTab.agentStatus?.agentType ?? recentTab.launchAgent ?? undefined)
+          : undefined
     recordRecentScreen({
       kind,
       title: recentTitle,
@@ -141,6 +147,7 @@ export function MobileSessionHeader({
       hostId,
       targetId: worktreeId,
       ...(paneKey ? { paneKey } : {}),
+      ...(agentType ? { agentType } : {}),
       ...(controller.worktreePath ? { path: controller.worktreePath } : {}),
       ...(executionHost ? { executionHost } : {})
     })
