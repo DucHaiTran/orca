@@ -5,10 +5,12 @@ import { memo, type ReactNode } from 'react'
 import { Bell } from 'lucide-react-native'
 import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
+import { formatAgentTypeLabel } from '../../../../../src/shared/agent-status/presentation/agent-type-label'
+import { SessionLinePressable } from '../../session-lines/SessionLinePressable'
 import type { RuntimeWorktreeAgentRow } from '../../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import { withoutNativeChatVisualDirectiveLines } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
-import { spacing, pressedStyle } from '../../../theme/mobile-theme'
+import { spacing } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import {
@@ -67,7 +69,11 @@ function WorktreeAgentRowComponent({
     now,
     t
   )
-  const sessionTitle = prominent && !childRow ? agentSessionTitle(agent) : null
+  // A session line names the session, else its agent; never its status.
+  const sessionTitle =
+    prominent && !childRow
+      ? (agentSessionTitle(agent) ?? formatAgentTypeLabel(agent.agentType))
+      : null
   const forkedLead = sessionTitle ? null : agentDisplayForkedLead(agent, label)
   const childText = childRow ? mobileAgentChildRowText(childRow, now, t) : null
   const timeAt = childRow ? childRow.firstObservedAt : agentRowTimeAt(agent)
@@ -126,19 +132,13 @@ function WorktreeAgentRowComponent({
     </View>
   )
   return onPress ? (
-    <Pressable
-      style={({ pressed }) => pressed && pressedStyle}
+    <SessionLinePressable
       disabled={isReadOnly}
-      accessibilityRole="button"
-      onPress={(event) => {
-        event.stopPropagation()
-        onPress(agent.paneKey)
-      }}
+      onPress={() => onPress(agent.paneKey)}
       onLongPress={onLongPress}
-      delayLongPress={400}
     >
       {content}
-    </Pressable>
+    </SessionLinePressable>
   ) : (
     content
   )

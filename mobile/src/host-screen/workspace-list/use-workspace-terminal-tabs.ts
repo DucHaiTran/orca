@@ -1,14 +1,29 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as z from 'zod'
-import { makePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
+import { makePaneKey, parsePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
+import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { salvagingArray } from '../../../../src/shared/validation/zod-salvage'
 import { resolveMobileTerminalTabAgentId } from '../../session/tabs/mobile-terminal-tab-agent'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 
-export type WorkspaceTerminalTab = { paneKey: string; title: string }
+export type WorkspaceTerminalTab = {
+  paneKey: string
+  title: string
+  /** The agent CLI it launched or reports, for its logo. */
+  agentType?: string
+}
 
-/** Plain terminals per worktree id; null on a host without `session.tabs.listAll`. */
+/** A workspace's terminals that no live agent row already lists. */
+export function unlistedTerminalTabs(
+  item: { agents?: readonly { paneKey: string }[] },
+  tabs: readonly WorkspaceTerminalTab[]
+): WorkspaceTerminalTab[] {
+  const agentPanes = new Set((item.agents ?? []).map((agent) => agent.paneKey))
+  return tabs.filter((tab) => !agentPanes.has(tab.paneKey))
+}
+
+/** Terminals per worktree id; null on a host without `session.tabs.listAll`. */
 export type WorkspaceTerminalTabs = ReadonlyMap<string, readonly WorkspaceTerminalTab[]> | null
 
 const tabSchema = z.looseObject({
@@ -22,7 +37,8 @@ const tabSchema = z.looseObject({
     .looseObject({ agentType: z.string().nullish(), state: z.string().optional() })
     .nullish()
     .catch(null),
-  launchAgent: z.string().nullish().catch(null)
+  launchAgent: z.string().nullish().catch(null),
+  sessionId: z.string().optional().catch(undefined)
 })
 
 const inventorySchema = z.looseObject({
@@ -31,28 +47,54 @@ const inventorySchema = z.looseObject({
   )
 })
 
-function plainTerminals(tabs: readonly z.infer<typeof tabSchema>[]): WorkspaceTerminalTab[] {
+// makePaneKey throws on a leaf id that is not a UUID; one odd tab must not drop the whole list.
+function paneKeyOf(tab: { id: string; parentTabId?: string; leafId?: string }): string | null {
+  try {
+    return tab.leafId ? makePaneKey(tab.parentTabId ?? tab.id, tab.leafId) : null
+  } catch {
+    return null
+  }
+}
+
+function terminalTabsOf(tabs: readonly z.infer<typeof tabSchema>[]): WorkspaceTerminalTab[] {
   return tabs.flatMap((tab) => {
-    if (tab.type !== 'terminal' || !tab.leafId) {
+    const paneKey = tab.type === 'terminal' ? paneKeyOf(tab) : null
+    if (!paneKey) {
       return []
     }
-    const identity = {
+    const agentType = resolveMobileTerminalTabAgentId({
       title: tab.title,
       customTitle: tab.customTitle,
       agentStatus: tab.agentStatus as never,
       launchAgent: tab.launchAgent as never
-    }
-    // Agent CLIs already have their own line with the agent's logo.
-    if (resolveMobileTerminalTabAgentId(identity)) {
-      return []
-    }
+    })
     return [
       {
-        paneKey: makePaneKey(tab.parentTabId ?? tab.id, tab.leafId),
-        title: tab.customTitle?.trim() || tab.title.trim()
+        paneKey,
+        title: tab.customTitle?.trim() || tab.title.trim(),
+        ...(agentType ? { agentType } : {})
       }
     ]
   })
+}
+
+// Which tab shows each pane, from the last read: a chat's pane key names its conversation, not its tab.
+const tabIdByPane = new Map<string, string>()
+
+function rememberTabs(tabs: readonly z.infer<typeof tabSchema>[]): void {
+  for (const tab of tabs) {
+    const paneKey = tab.type === 'terminal' ? paneKeyOf(tab) : null
+    if (paneKey) {
+      tabIdByPane.set(paneKey, tab.parentTabId ?? tab.id)
+    } else if (tab.sessionId) {
+      tabIdByPane.set(chatPaneKey(tab.sessionId), tab.id)
+    }
+  }
+}
+
+/** The tab to close for a session line's pane. */
+export function workspaceTabIdForPane(paneKey: string): string | null {
+  return tabIdByPane.get(paneKey) ?? parsePaneKey(paneKey)?.tabId ?? null
 }
 
 /** Each workspace's open terminals by title, reread whenever the host's terminal counts move. */
@@ -90,7 +132,8 @@ export function useWorkspaceTerminalTabs({
         }
         const byWorktree = new Map<string, WorkspaceTerminalTab[]>()
         for (const snapshot of parsed.data.snapshots) {
-          byWorktree.set(snapshot.worktree, plainTerminals(snapshot.tabs))
+          rememberTabs(snapshot.tabs)
+          byWorktree.set(snapshot.worktree, terminalTabsOf(snapshot.tabs))
         }
         setTabs(byWorktree)
       },

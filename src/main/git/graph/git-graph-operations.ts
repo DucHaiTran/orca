@@ -1,3 +1,4 @@
+import { resolve as resolvePath } from 'node:path'
 import type {
   GitGraphOperation,
   GitGraphQuery
@@ -200,6 +201,21 @@ async function readBranches(
   return { kind: 'branches', branches, worktrees: listed }
 }
 
+// --path-format=absolute needs git 2.31, so a relative answer is resolved against the worktree.
+async function readRepoIdentity(run: Run, worktreePath: string): Promise<GitGraphQueryResult> {
+  const commonDir = await run(['rev-parse', '--git-common-dir'])
+    .then(({ stdout }) => stdout.trim())
+    .catch(() => '')
+  if (!commonDir) {
+    return { kind: 'repoIdentity', commonDir: null }
+  }
+  const absolute = commonDir.startsWith('/') || /^[a-z]:[\\/]|^\\\\/i.test(commonDir)
+  return {
+    kind: 'repoIdentity',
+    commonDir: absolute ? commonDir : resolvePath(worktreePath, commonDir)
+  }
+}
+
 export async function runGitGraphQuery(
   worktreePath: string,
   query: GitGraphQuery,
@@ -215,6 +231,9 @@ export async function runGitGraphQuery(
   }
   if (query.kind === 'branches') {
     return readBranches(run, worktreePath, options)
+  }
+  if (query.kind === 'repoIdentity') {
+    return readRepoIdentity(run, worktreePath)
   }
   const lines = (stdout: string) => stdout.split(/\r?\n/).filter((line) => line !== '')
   const [chain, graph] = await Promise.all([

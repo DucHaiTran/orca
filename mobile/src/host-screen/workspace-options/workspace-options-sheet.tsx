@@ -28,13 +28,40 @@ import { withServerHosts } from '../../worktree/execution-hosts/server-workspace
 import { hostScreenStylesSheet as stylesSheet } from '../host-screen-styles'
 import type { HostScreenController } from '../use-host-screen-controller'
 import { ListGroup, ListRow, SectionHeader } from '../../components/list/ListGroup'
-import { DrillRow } from './workspace-option-rows'
 import {
   WORKSPACE_OPTION_CONTROLS,
   type WorkspaceOptionHost,
   type WorkspaceOptionProps
 } from './workspace-option-controls'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { DrillRow, SwitchRow } from './workspace-option-rows'
+import {
+  setWorkspaceListPhoneOptions,
+  useWorkspaceListPhoneOptions
+} from '../repo-groups/workspace-list-phone-options'
+
+// Saved on this phone only, so they sit after the host's shared options.
+function PhoneOnlyOptions() {
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  const { groupByGitRepo } = useWorkspaceListPhoneOptions()
+  return (
+    <View testID="workspace-option-section-phone">
+      <SectionHeader title={t('hostScreen.workspaceOptionsSheet.thisPhone', 'This phone')} />
+      <ListGroup style={styles.optionGroup}>
+        <SwitchRow
+          label={t('hostScreen.workspaceOptionsSheet.groupByGitRepo', 'Group branches by repo')}
+          detail={t(
+            'hostScreen.workspaceOptionsSheet.groupByGitRepoDetail',
+            'Worktrees of one git repo, yours or a bot’s, list under one project'
+          )}
+          value={groupByGitRepo}
+          onChange={(next) => setWorkspaceListPhoneOptions({ groupByGitRepo: next })}
+        />
+      </ListGroup>
+    </View>
+  )
+}
 
 function workspaceOptionLabels(t: Translate): Record<WorkspaceViewOptionKey, string> {
   return {
@@ -290,6 +317,7 @@ function WorkspaceOptionsContent({
           </View>
         )
       })}
+      <PhoneOnlyOptions />
     </>
   )
 

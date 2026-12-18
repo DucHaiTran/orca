@@ -1,5 +1,4 @@
-import { usePublishRecentLiveSessions } from './use-publish-recent-live-sessions'
-import { useWorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
+import { useWorkspaceSessionLines } from './use-workspace-session-actions'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Platform, RefreshControl, SectionList, View } from 'react-native'
 import { isBotsListRow, useMobileBotsListParts } from '../../bots/use-mobile-bots-list-parts'
@@ -121,12 +120,7 @@ export function HostWorkspaceList({
   const toggleCollapsed = folds.toggle
   const { setActionTarget } = state
   const { openWorktreeSession, setWorktreeUnread, togglePin } = actions
-  const terminalTabs = useWorkspaceTerminalTabs({
-    client: controller.client,
-    connState,
-    worktrees: displayWorktrees
-  })
-  usePublishRecentLiveSessions(hostId, displayWorktrees, terminalTabs)
+  const { terminalTabs, onSessionAction, sessionMenus } = useWorkspaceSessionLines(controller)
   const openWorktreeScreen = useOpenWorktreeScreen({
     client: controller.client,
     hostCapabilities,
@@ -242,6 +236,7 @@ export function HostWorkspaceList({
               onAgentPress={openWorktreeSession}
               quickScreens={quickScreensOf(item)}
               terminalTabs={terminalTabs?.get(item.worktreeId)}
+              onSessionAction={onSessionAction}
               onQuickOpen={openWorktreeScreen}
               statusLive={statusLive && !view.hostContextHealthLabel}
               // A bot's home goes through the bot's own delete, not the workspace menu.
@@ -287,6 +282,7 @@ export function HostWorkspaceList({
       agentActivityDisplayMode,
       openWorktreeSession,
       terminalTabs,
+      onSessionAction,
       openWorktreeScreen,
       quickScreensOf,
       statusLive,
@@ -338,6 +334,7 @@ export function HostWorkspaceList({
 
   return (
     <>
+      {sessionMenus}
       {hasRows ? null : listHeader}
 
       {controller.feed?.kind === 'reopen' ? (

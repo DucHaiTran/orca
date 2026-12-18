@@ -1252,7 +1252,10 @@
       "showNoBranch": "No branch",
       "saving": "Saving…",
       "stillSaving": "Still saving…",
-      "clearProjectFilter": "Clear project filter"
+      "clearProjectFilter": "Clear project filter",
+      "thisPhone": "This phone",
+      "groupByGitRepo": "Group branches by repo",
+      "groupByGitRepoDetail": "Worktrees of one git repo, yours or a bot’s, list under one project"
     },
     "hostBottomBar": {
       "workspaceOptions": "Workspace options",
@@ -1888,7 +1891,15 @@
       "openGitGraph": "Git Graph",
       "openAgentHistory": "Agent history",
       "terminal": "Terminal",
-      "terminals": "{{count}} terminals"
+      "terminals": "{{count}} terminals",
+      "closeSession": "Close {{title}}",
+      "closeFailed": "Could not close it",
+      "workspaceActions": "Workspace actions…",
+      "closeSessionAction": "Close session",
+      "closeSessionTitle": "Close {{title}}?",
+      "closeAgentMessage": "This closes the tab and stops the agent session.",
+      "closeTerminalMessage": "This closes the terminal and ends what runs in it.",
+      "botWorkspace": "Bot workspace"
     },
     "accountsSnapshot": {
       "invalidSnapshot": "Invalid accounts snapshot from host"

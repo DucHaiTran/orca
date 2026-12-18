@@ -1,15 +1,34 @@
 import { Pressable, Text, View } from 'react-native'
-import { Folder, GitGraph, History, SquareTerminal, type LucideIcon } from 'lucide-react-native'
+import {
+  Bot,
+  Folder,
+  GitGraph,
+  History,
+  SquareTerminal,
+  type LucideIcon
+} from 'lucide-react-native'
 import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import type { WorktreeQuickScreen } from '../../host-screen/workspace-actions/use-open-worktree-screen'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { pressedStyle } from '../../theme/mobile-theme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { Worktree } from '../workspace-list/workspace-list-types'
 import { WorktreeAgentList } from '../agent-lineage/presentation/WorktreeAgentList'
-import type { WorkspaceTerminalTab } from '../../host-screen/workspace-list/use-workspace-terminal-tabs'
+import {
+  unlistedTerminalTabs,
+  type WorkspaceTerminalTab
+} from '../../host-screen/workspace-list/use-workspace-terminal-tabs'
+import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { worktreeListRowStylesSheet } from './worktree-list-row-styles'
+import { SessionLinePressable } from '../session-lines/SessionLinePressable'
+import { SessionCloseButton } from '../session-lines/SessionCloseButton'
+import type {
+  OnWorkspaceSessionAction,
+  WorkspaceSessionAction,
+  WorkspaceSessionRef
+} from '../session-lines/workspace-session-ref'
+import { agentSessionTitle } from '../agent-lineage/agent-row-display'
+import { formatAgentTypeLabel } from '../../../../src/shared/agent-status/presentation/agent-type-label'
 
 // Agent history, Git Graph, Files: one fixed order, so each button keeps its place on every row.
 const QUICK_ORDER: readonly WorktreeQuickScreen[] = ['agentHistory', 'gitGraph', 'files']
@@ -26,17 +45,21 @@ const QUICK_HIT_SLOP = { top: 8, bottom: 8, left: 2, right: 2 } as const
 /** The row's quick buttons, pinned to its right edge; the name gives way before they do. */
 export function WorktreeRowQuickButtons({
   quickScreens,
-  onQuickOpen
+  onQuickOpen,
+  botOwned
 }: {
   quickScreens?: readonly WorktreeQuickScreen[]
   onQuickOpen: (screen: WorktreeQuickScreen) => void
+  /** The row, when a bot that still owns it should be marked before the buttons. */
+  botOwned?: Worktree
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(worktreeListRowStylesSheet)
   const t = useMobileTranslation()
   const offered = QUICK_ORDER.filter((screen) => quickScreens?.includes(screen))
+  const badge = botOwned ? <WorktreeBotBadge item={botOwned} /> : null
   if (offered.length === 0) {
-    return null
+    return badge
   }
   const quickLabel = (screen: WorktreeQuickScreen) =>
     screen === 'files'
@@ -46,6 +69,7 @@ export function WorktreeRowQuickButtons({
         : t('components.worktreeListRow.openAgentHistory', 'Agent history')
   return (
     <View style={styles.rowTrailing}>
+      {badge}
       {offered.map((screen) => {
         const Icon = QUICK_ICON[screen]
         return (
@@ -68,6 +92,24 @@ export function WorktreeRowQuickButtons({
   )
 }
 
+/** Marks a workspace a bot created or was handed, while that bot still owns it. */
+export function WorktreeBotBadge({ item }: { item: Worktree }) {
+  const colors = useMobileColors()
+  const styles = useThemedStyles(worktreeListRowStylesSheet)
+  const t = useMobileTranslation()
+  if (!item.botOwner || item.botOwner.released) {
+    return null
+  }
+  return (
+    <View
+      style={styles.botBadge}
+      accessibilityLabel={t('components.worktreeListRow.botWorkspace', 'Bot workspace')}
+    >
+      <Bot size={11} color={colors.skillToken} strokeWidth={2.2} />
+    </View>
+  )
+}
+
 /** Plain terminals open in the workspace, one line under its agents; agent CLIs count as agents. */
 export function plainTerminalCount(item: Worktree): number {
   const agentTerminals = (item.agents ?? []).filter(
@@ -81,13 +123,20 @@ export function WorktreeTerminalLine({
   count,
   title,
   disabled,
-  onPress
+  onPress,
+  onLongPress,
+  onClose,
+  agentType
 }: {
   count: number
+  /** The agent CLI it runs, drawn with that agent's logo. */
+  agentType?: string
   /** A single terminal's own title, shown in place of the count. */
   title?: string
   disabled?: boolean
   onPress: () => void
+  onLongPress?: () => void
+  onClose?: () => void
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(worktreeListRowStylesSheet)
@@ -98,22 +147,28 @@ export function WorktreeTerminalLine({
       ? t('components.worktreeListRow.terminal', 'Terminal')
       : t('components.worktreeListRow.terminals', '{{count}} terminals', { count }))
   return (
-    <Pressable
-      accessibilityRole="button"
+    <SessionLinePressable
       accessibilityLabel={label}
       disabled={disabled}
-      onPress={(event) => {
-        event.stopPropagation()
-        onPress()
-      }}
-      style={({ pressed }) => [styles.terminalLine, pressed && pressedStyle]}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={styles.terminalLine}
     >
-      <SquareTerminal size={16} color={colors.textSecondary} strokeWidth={2} />
+      {agentType ? (
+        <MobileAgentIcon agentId={agentType} size={16} />
+      ) : (
+        <SquareTerminal size={16} color={colors.textSecondary} strokeWidth={2} />
+      )}
       <Text style={styles.terminalLineText} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+      {onClose ? <SessionCloseButton title={label} onPress={onClose} /> : null}
+    </SessionLinePressable>
   )
+}
+
+function terminalRef(tab: WorkspaceTerminalTab): WorkspaceSessionRef {
+  return { kind: 'terminal', paneKey: tab.paneKey, title: tab.title, agentType: tab.agentType }
 }
 
 /** What is open in the workspace, one tappable line each: every agent with its logo, then terminals. */
@@ -124,7 +179,8 @@ export function WorktreeOpenSessions({
   onAgentPress,
   onAgentLongPress,
   onTerminalPress,
-  terminalTabs
+  terminalTabs,
+  onSessionAction
 }: {
   item: Worktree
   statusLive?: boolean
@@ -133,9 +189,16 @@ export function WorktreeOpenSessions({
   onAgentLongPress?: () => void
   onTerminalPress: () => void
   terminalTabs?: readonly WorkspaceTerminalTab[]
+  onSessionAction?: OnWorkspaceSessionAction
 }) {
+  const sessionAction =
+    isReadOnly || !onSessionAction
+      ? undefined
+      : (session: WorkspaceSessionRef, action: WorkspaceSessionAction) =>
+          onSessionAction(item, session, action)
   const terminals = plainTerminalCount(item)
-  const listed = terminalTabs && terminalTabs.length > 0 && onAgentPress ? terminalTabs : null
+  // The host's own tab list, when it has one, says exactly which terminals are open.
+  const listed = terminalTabs && onAgentPress ? unlistedTerminalTabs(item, terminalTabs) : null
   return (
     <>
       {item.agents && item.agents.length > 0 ? (
@@ -147,6 +210,20 @@ export function WorktreeOpenSessions({
           onAgentPress={onAgentPress}
           onAgentLongPress={onAgentLongPress}
           fullList={true}
+          onSessionAction={
+            sessionAction &&
+            ((agent, action) =>
+              sessionAction(
+                {
+                  kind: 'agent',
+                  paneKey: agent.paneKey,
+                  title: agentSessionTitle(agent) ?? formatAgentTypeLabel(agent.agentType),
+                  agentType: agent.agentType,
+                  ...(agent.orcaSessionId ? { orcaSessionId: agent.orcaSessionId } : {})
+                },
+                action
+              ))
+          }
         />
       ) : null}
       {listed ? (
@@ -155,8 +232,15 @@ export function WorktreeOpenSessions({
             key={tab.paneKey}
             count={1}
             title={tab.title}
+            agentType={tab.agentType}
             disabled={isReadOnly}
             onPress={() => onAgentPress?.(tab.paneKey)}
+            {...(sessionAction
+              ? {
+                  onLongPress: () => sessionAction(terminalRef(tab), 'menu'),
+                  onClose: () => sessionAction(terminalRef(tab), 'close')
+                }
+              : {})}
           />
         ))
       ) : terminals > 0 ? (

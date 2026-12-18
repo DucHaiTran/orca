@@ -76,6 +76,7 @@ export const GitGraphQuerySchema = lazyZodSchema(() =>
   z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('remotes') }),
     z.object({ kind: z.literal('branches') }),
+    z.object({ kind: z.literal('repoIdentity') }),
     z.object({
       kind: z.literal('forkPoint'),
       after: FullGitObjectId.nullable().optional(),

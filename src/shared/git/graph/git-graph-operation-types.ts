@@ -31,6 +31,8 @@ export type GitGraphQueryResult =
   | { kind: 'remotes'; remotes: GitGraphRemote[] }
   | { kind: 'branches'; branches: GitGraphBranch[]; worktrees: GitGraphWorktree[] }
   | { kind: 'forkPoint'; commitId: string | null }
+  /** The repo's common git dir, shared by every worktree of one repo; null outside a repo. */
+  | { kind: 'repoIdentity'; commonDir: string | null }
 
 /** A fork point is a commit on HEAD's first-parent chain with another child than its chain successor. */
 export function findGitForkPoint(

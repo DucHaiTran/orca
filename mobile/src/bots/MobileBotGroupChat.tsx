@@ -163,6 +163,7 @@ export function MobileBotGroupChat() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <NavBar
+        recentLeading
         leading={
           <NavBarButton
             icon={ChevronLeft}

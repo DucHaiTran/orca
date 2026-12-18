@@ -14,13 +14,17 @@ import {
   partitionIdleChildren,
   toggleDisclosure
 } from '../agent-child-disclosure'
-import { agentDotState } from '../agent-row-display'
+import { agentDotState, agentSessionTitle } from '../agent-row-display'
 import type { AgentListStatus as AgentDotState } from '../../../../../src/shared/agent-status/presentation/agent-list-status'
 import { WorktreeAgentChildToggle, WorktreeAgentIdleGroupRow } from './WorktreeAgentChildDisclosure'
 import { WorktreeAgentRow } from './WorktreeAgentRow'
 import { WorktreeAgentSummary } from './WorktreeAgentSummary'
 import { useSharedNow } from '../../../hooks/use-now'
 import { worktreeAgentChildRows } from '../worktree-agent-child-rows'
+
+import type { WorkspaceSessionAction } from '../../session-lines/workspace-session-ref'
+import { SessionCloseButton } from '../../session-lines/SessionCloseButton'
+import { formatAgentTypeLabel } from '../../../../../src/shared/agent-status/presentation/agent-type-label'
 
 type Props = {
   agents: RuntimeWorktreeAgentRow[]
@@ -31,6 +35,8 @@ type Props = {
   onAgentLongPress?: () => void
   /** The desktop's "Full list" agent activity layout: every row, no summary. */
   fullList?: boolean
+  /** A session line's own menu (long press) and close button. */
+  onSessionAction?: (agent: RuntimeWorktreeAgentRow, action: WorkspaceSessionAction) => void
 }
 
 // A parent's direct children: its sub-agent rows, then its spawned lineage agents.
@@ -50,7 +56,8 @@ export function WorktreeAgentList({
   isReadOnly = false,
   onAgentPress,
   onAgentLongPress,
-  fullList = false
+  fullList = false,
+  onSessionAction
 }: Props) {
   // Only lists that draw agent times tick, so the rest of the host list skips the 30 s clock.
   const now = useSharedNow(30_000)
@@ -127,20 +134,32 @@ export function WorktreeAgentList({
           unvisited={unvisited}
           isReadOnly={isReadOnly}
           onPress={onAgentPress}
-          onLongPress={onAgentLongPress}
+          onLongPress={
+            onSessionAction && !isReadOnly
+              ? () => onSessionAction(node.row, 'menu')
+              : onAgentLongPress
+          }
           prominent={fullList}
           trailing={
-            children.length > 0 ? (
-              <WorktreeAgentChildToggle
-                count={children.length}
-                expanded={childrenExpanded}
-                signalState={
-                  hiddenDescendants ? collapsedChildrenSignalState(hiddenDescendants) : undefined
-                }
-                unread={hiddenDescendants ? hidesUnread(hiddenDescendants) : false}
-                onToggle={() => toggle(parentDisclosureKey(parentKey))}
-              />
-            ) : undefined
+            <>
+              {children.length > 0 ? (
+                <WorktreeAgentChildToggle
+                  count={children.length}
+                  expanded={childrenExpanded}
+                  signalState={
+                    hiddenDescendants ? collapsedChildrenSignalState(hiddenDescendants) : undefined
+                  }
+                  unread={hiddenDescendants ? hidesUnread(hiddenDescendants) : false}
+                  onToggle={() => toggle(parentDisclosureKey(parentKey))}
+                />
+              ) : null}
+              {onSessionAction && !isReadOnly && node.depth === 0 ? (
+                <SessionCloseButton
+                  title={agentSessionTitle(node.row) ?? formatAgentTypeLabel(node.row.agentType)}
+                  onPress={() => onSessionAction(node.row, 'close')}
+                />
+              ) : null}
+            </>
           }
         />
         {childrenExpanded ? (

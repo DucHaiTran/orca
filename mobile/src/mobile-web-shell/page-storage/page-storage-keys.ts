@@ -83,7 +83,9 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   /** The top bar's Recent list: screens opened on this device, newest first. */
   'orca:recentScreens',
   /** Git Graph's Show remote branches and Show worktrees choices. */
-  'orca:gitGraphOptions'
+  'orca:gitGraphOptions',
+  /** The workspace list's phone-only choices, like grouping a repo's worktrees. */
+  'orca:workspaceListPhoneOptions'
 ] as const
 
 /**
@@ -106,6 +108,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:nativeChat:recentMentions',
   'orca:recentScreens',
   'orca:gitGraphOptions',
+  'orca:workspaceListPhoneOptions',
   CLOSED_BOT_GROUP_THREADS_PREFIX
 ] as const
 

@@ -35,6 +35,7 @@ import type { LastVisitedWorktreeOnHost } from '../../worktree/row-presentation/
 import { indexHiddenProjects } from '../../../../src/shared/project/catalog/hidden-projects'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { useGitRepoGroupedSections } from '../repo-groups/use-git-repo-grouped-sections'
 
 export type HostListSectionsInputs = {
   client: RpcClient | null
@@ -311,7 +312,7 @@ export function useHostListSections(inputs: HostListSectionsInputs): HostListSec
     botListedIdentities: botSections.listedIdentities,
     lastVisited
   })
-  return useMemo(() => {
+  const grouped = useMemo(() => {
     const paused = botSections.pausedMatches
       ? { pausedBotMatches: botSections.pausedMatches, showPausedBots }
       : {}
@@ -327,4 +328,5 @@ export function useHostListSections(inputs: HostListSectionsInputs): HostListSec
       rawSections: [...botSections.sections, ...base.rawSections]
     }
   }, [base, botSections, showPausedBots, inputs.capBots, shownAll])
+  return useGitRepoGroupedSections(grouped, inputs.client, inputs.hostId, displayWorktrees)
 }

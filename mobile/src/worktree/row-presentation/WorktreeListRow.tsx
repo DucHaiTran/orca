@@ -10,6 +10,7 @@ import {
   PinOff
 } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
+import type { OnWorkspaceSessionAction } from '../session-lines/workspace-session-ref'
 import type { MobileRenderableRepoIcon } from '../../host-screen/host-screen-reply-schema'
 import { triggerMediumImpact } from '../../platform/haptics/haptics'
 import { spacing } from '../../theme/mobile-theme'
@@ -84,6 +85,8 @@ type Props = {
   onQuickOpen?: (item: Worktree, screen: WorktreeQuickScreen) => void
   /** Open plain terminals by title; absent on hosts that can't list them, which keep a count. */
   terminalTabs?: readonly WorkspaceTerminalTab[]
+  /** A session line's menu and close, by the list that can act on them. */
+  onSessionAction?: OnWorkspaceSessionAction
 }
 
 function WorktreeListRowComponent({
@@ -107,7 +110,8 @@ function WorktreeListRowComponent({
   onTogglePin,
   quickScreens,
   onQuickOpen,
-  terminalTabs
+  terminalTabs,
+  onSessionAction
 }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(worktreeListRowStylesSheet)
@@ -334,6 +338,7 @@ function WorktreeListRowComponent({
                 }}
               />
               <WorktreeRowQuickButtons
+                botOwned={view.botWorkspace ? undefined : item}
                 quickScreens={onQuickOpen && !isReadOnly ? quickScreens : undefined}
                 onQuickOpen={(screen) => guardPress(() => onQuickOpen?.(item, screen))()}
               />
@@ -383,6 +388,7 @@ function WorktreeListRowComponent({
                 }
                 onAgentLongPress={openActions}
                 terminalTabs={terminalTabs}
+                onSessionAction={onSessionAction}
                 onTerminalPress={guardPress(() => onPress(item))}
               />
             )}

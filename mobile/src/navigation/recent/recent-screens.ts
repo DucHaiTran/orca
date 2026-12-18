@@ -139,14 +139,23 @@ function notify(): void {
   }
 }
 
-function load(): void {
-  loading ??= readMirroredKeyOrStore(RECENT_SCREENS_STORAGE_KEY)
+function load(): Promise<void> {
+  return (loading ??= readMirroredKeyOrStore(RECENT_SCREENS_STORAGE_KEY)
     .then((raw) => {
       const merged = mergeRecentScreens(recent, parseRecentScreens(raw))
       recent = merged
       notify()
     })
-    .catch(() => {})
+    .catch(() => {}))
+}
+
+// A write before the stored list is read would replace it, so every write waits for that read.
+function persistRecent(): void {
+  void load().then(() =>
+    persistMirrored(RECENT_SCREENS_STORAGE_KEY, JSON.stringify(recent)).catch(() => {
+      // Storage full or blocked: the list still holds in memory for this session.
+    })
+  )
 }
 
 // The page and the app write the same key; adopt the other side's list, removals included.
@@ -156,7 +165,7 @@ subscribeMirroredKey(RECENT_SCREENS_STORAGE_KEY, (raw) => {
 })
 
 function subscribe(listener: () => void): () => void {
-  load()
+  void load()
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
@@ -169,7 +178,6 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
   if (!entry.title || !entry.hostId || !entry.targetId) {
     return
   }
-  load()
   const stamped: RecentScreen = { ...entry, at: entry.at ?? Date.now() }
   const top = recent[0]
   // Re-opening what is already on top only refreshes its time; a renamed tab takes the new title.
@@ -180,16 +188,14 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
   }
   recent = mergeRecentScreens([stamped], recent)
   notify()
-  void persistMirrored(RECENT_SCREENS_STORAGE_KEY, JSON.stringify(recent)).catch(() => {
-    // Storage full or blocked: the list still holds in memory for this session.
-  })
+  persistRecent()
 }
 
 export function removeRecentScreen(entry: RecentScreen): void {
   const key = recentScreenKey(entry)
   recent = recent.filter((row) => recentScreenKey(row) !== key)
   notify()
-  void persistMirrored(RECENT_SCREENS_STORAGE_KEY, JSON.stringify(recent)).catch(() => {})
+  persistRecent()
 }
 
 export function useRecentScreens(): readonly RecentScreen[] {

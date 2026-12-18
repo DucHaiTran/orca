@@ -6,7 +6,7 @@ import {
 } from '../../navigation/recent/recent-live-sessions'
 import { agentRowTimeAt, agentSessionTitle } from '../../worktree/agent-lineage/agent-row-display'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
-import type { WorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
+import { unlistedTerminalTabs, type WorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
 
 /** Hands the host's open agents and terminals to the Recent list, which lists them beside what was opened here. */
 export function usePublishRecentLiveSessions(
@@ -31,13 +31,15 @@ export function usePublishRecentLiveSessions(
           agent,
           at: agentRowTimeAt(agent) || agent.updatedAt
         }))
-      const terminals = (terminalTabs?.get(row.worktreeId) ?? []).map((tab): RecentLiveSession => ({
-        ...base,
-        kind: 'terminal',
-        paneKey: tab.paneKey,
-        title: tab.title || 'Terminal',
-        at: 0
-      }))
+      const terminals = unlistedTerminalTabs(row, terminalTabs?.get(row.worktreeId) ?? []).map(
+        (tab): RecentLiveSession => ({
+          ...base,
+          kind: 'terminal',
+          paneKey: tab.paneKey,
+          title: tab.title || 'Terminal',
+          at: 0
+        })
+      )
       return [...agents, ...terminals]
     })
     publishRecentLiveSessions(hostId, sessions)

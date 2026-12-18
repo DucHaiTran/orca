@@ -182,6 +182,14 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
     borderRadius: 14
   },
   quickButtonPressed: { backgroundColor: colors.bgRaised },
+  botBadge: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.skillTokenSurface
+  },
   terminalLine: {
     flexDirection: 'row',
     alignItems: 'center',

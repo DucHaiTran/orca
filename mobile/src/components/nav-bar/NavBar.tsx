@@ -108,6 +108,8 @@ type NavBarProps = {
   refreshing?: boolean
   /** Every screen's bar offers Recent; off for sheets and the pairing flow. */
   recent?: boolean
+  /** Recent sits right after Back whatever the trailing side holds, as on a chat's bar. */
+  recentLeading?: boolean
 }
 
 /** Buttons a slot renders, looking through fragments. */
@@ -136,13 +138,14 @@ export function NavBar({
   grouped = false,
   dividerOpacity,
   refreshing = false,
-  recent = true
+  recent = true,
+  recentLeading = false
 }: NavBarProps) {
   const styles = useThemedStyles(stylesSheet)
   const onSheet = useContext(NavBarButtonOnSheetContext)
   const showsRecent = recent && !onSheet
   // A full trailing side keeps its two buttons; Recent then sits after Back.
-  const recentLeads = showsRecent && slotButtonCount(trailing) >= 2
+  const recentLeads = showsRecent && (recentLeading || slotButtonCount(trailing) >= 2)
   return (
     <NavBarButtonOnSheetContext value={grouped || onSheet}>
       <View

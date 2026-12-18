@@ -257,6 +257,7 @@ export function MobileSessionHeader({
               leading={leading}
               center={title}
               trailing={trailing}
+              recentLeading
               style={barStyles.inChrome}
             />
             {showRefreshLine ? <NavBarRefreshLine /> : null}
