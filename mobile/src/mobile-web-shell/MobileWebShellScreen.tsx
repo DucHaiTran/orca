@@ -420,7 +420,11 @@ export function MobileWebShellScreen({
       />
       {overlay ? null : <ShellPageCover visible={pageFrame === 'unpainted'} />}
       {overlay || isWideLayout || noticeShown || pageFrame !== 'painted' ? null : (
-        <ShellRecentButton pathname={route.pathname} insets={pageInsets} covered={backClaimed} />
+        <ShellRecentButton
+          pathname={openTarget.location ?? route.pathname}
+          insets={pageInsets}
+          covered={backClaimed}
+        />
       )}
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />
     </View>

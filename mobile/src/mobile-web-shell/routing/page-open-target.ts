@@ -37,6 +37,8 @@ export function usePageOpenTarget(args: {
   onRouteParamClear?: (param: BridgeClearableRouteParam, value: string) => void
 }): {
   pageRoute: BridgeInitRoute
+  /** Where the page last said it is, e.g. a chat inside the host list's document. */
+  location: string | null
   recordLocation: (href: string) => void
   onRouteParamClear: (param: BridgeClearableRouteParam, value: string) => void
 } {
@@ -106,6 +108,7 @@ export function usePageOpenTarget(args: {
 
   return {
     pageRoute,
+    location: located?.href ?? null,
     recordLocation: (rawHref) => {
       const href = stripOpenIntentParam(rawHref)
       if (sessionId !== null) {

@@ -11,7 +11,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { BridgeSafeAreaInsets } from '../bridge/page-geometry/bridge-safe-area-insets'
 
 // Chat screens: a session's or a bot room's bar has Back then an empty slot, on old pages too.
-const CHAT_ROUTE = /^\/h\/[^/]+\/(?:session|group)\/[^/]+$/
+const CHAT_ROUTE = /^\/h\/[^/]+\/(?:session|group)\/[^/]+\/?$/
 // The page's bar: Back sits at xs, then a gap; see NavBar's leading side.
 const AFTER_BACK_LEFT = spacing.xs + NAV_BAR_BUTTON_SIZE + spacing.sm
 // MobileImageViewer's round buttons: Close, then the image's Share, then this.
@@ -34,7 +34,7 @@ export function ShellRecentButton({
   const colors = useMobileColors()
   const t = useMobileTranslation()
   // Pages that hold shellRecent leave this slot empty; see useShellDrawsRecent.
-  if (!CHAT_ROUTE.test(pathname)) {
+  if (!CHAT_ROUTE.test(pathname.split(/[?#]/)[0] ?? '')) {
     return null
   }
   if (covered) {
