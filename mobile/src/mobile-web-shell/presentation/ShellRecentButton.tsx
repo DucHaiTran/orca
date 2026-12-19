@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { History } from 'lucide-react-native'
 import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
@@ -19,8 +20,9 @@ const VIEWER_BUTTON = 44
 const VIEWER_RIGHT = spacing.lg + 2 * (VIEWER_BUTTON + spacing.sm)
 
 /** Recent drawn by the shell over a chat page, so pages from older desktops have it too.
- *  The page says only whether it holds Back: then a viewer or sheet covers the bar, and Recent
- *  moves beside the image viewer's Share and Close. */
+ *  The page says only whether it holds Back. Held where it was last free, a viewer or sheet
+ *  covers the bar, and Recent moves beside the image viewer's Share and Close; held after the
+ *  page moved, it is the page's own history, and the bar is still there. */
 export function ShellRecentButton({
   pathname,
   insets,
@@ -33,11 +35,16 @@ export function ShellRecentButton({
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
+  // Mounted while held: nothing says where Back was last free.
+  const [freeAt, setFreeAt] = useState<string | null>(covered ? null : pathname)
+  if (!covered && freeAt !== pathname) {
+    setFreeAt(pathname)
+  }
   // Pages that hold shellRecent leave this slot empty; see useShellDrawsRecent.
   if (!CHAT_ROUTE.test(pathname.split(/[?#]/)[0] ?? '')) {
     return null
   }
-  if (covered) {
+  if (covered && freeAt === pathname) {
     return (
       <Pressable
         style={({ pressed }) => [
