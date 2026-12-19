@@ -213,6 +213,10 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): b
   if (state.devInstanceIdentity && shouldApplyPreReadyAppName(state.devInstanceIdentity)) {
     app.setName(state.devInstanceIdentity.appName)
   }
+  if (isDev && process.platform === 'linux') {
+    // Own WM_CLASS so Linux taskbars don't group dev windows with the packaged orca-ide.
+    app.setDesktopName(process.env.ORCA_DEV_DESKTOP_NAME || 'orca-dev.desktop')
+  }
   state.startupDiagnosticsEnabled = isStartupDiagnosticsEnabled()
   if (state.startupDiagnosticsEnabled) {
     logStartupDiagnostic('before-single-instance-lock', {

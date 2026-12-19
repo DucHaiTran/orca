@@ -41,6 +41,12 @@ export type MainProcessRuntimeLaunchOptions = {
   handleMacAppActivation: () => void
 }
 
+function readDevWsPortOverride(): number | undefined {
+  const raw = process.env.ORCA_DEV_WS_PORT
+  const port = raw ? Number(raw) : Number.NaN
+  return Number.isInteger(port) && port > 0 && port <= 65_535 ? port : undefined
+}
+
 /** Construct the runtime RPC server with serve-specific bind and port exposure settings. */
 function installRuntimeRpc(
   runtime: RuntimeService,
@@ -56,7 +62,8 @@ function installRuntimeRpc(
     throw new Error(`Invalid ORCA_E2E_RUNTIME_WS_PORT value: ${requestedE2EWsPort}`)
   }
   // STA-1511: separate dev port from packaged Orca so pairing/repro URLs do not fall back unpredictably.
-  const devWsPort = !app.isPackaged && !isE2E ? 6769 : undefined
+  const devWsPortOverride = !app.isPackaged && !isE2E ? readDevWsPortOverride() : undefined
+  const devWsPort = !app.isPackaged && !isE2E ? (devWsPortOverride ?? 6769) : undefined
   const pinnedBindHost = resolveServePinnedBindHost({
     orcadSidecar: isOrcadSidecarLaunch(),
     serveOptions
@@ -86,6 +93,8 @@ function installRuntimeRpc(
       : {}),
     ...(isE2E ? { wsPort: e2eWsPort } : {}),
     ...(devWsPort !== undefined ? { wsPort: devWsPort } : {}),
+    // A requested dev port is the one phones were paired with; stale fallback ports must not win.
+    ...(devWsPortOverride !== undefined ? { preferPinnedWsPort: true } : {}),
     ...(serveOptions?.wsPort !== undefined
       ? {
           wsPort: serveOptions.wsPort,
