@@ -10417,12 +10417,14 @@
     "remove": "Remove from recent",
     "more": "More actions",
     "view": {
+      "bots": "Bots first",
       "grouped": "By computer",
       "flat": "Timeline"
     },
     "group": {
       "bots": "Bots",
-      "other": "Other"
+      "other": "Other",
+      "rest": "Sessions and screens"
     }
   }
 }

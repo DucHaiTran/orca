@@ -64,7 +64,7 @@ export function useShellRecordsRecentChat(hostId: string, location: string): voi
           hostId,
           targetId: id,
           botId: bot.id,
-          ...(bot.avatar ? { botAvatar: bot.avatar } : {}),
+          ...(bot.avatar ? { botAvatar: bot.avatar } : {})
         })
       }
     })()

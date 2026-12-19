@@ -50,7 +50,7 @@ import {
 } from './bridge/native-capabilities/bridge-native-verbs'
 import { ShellPageCover } from './presentation/ShellWaitingFrame'
 import { ShellStateScreen } from './presentation/ShellStateScreen'
-import { ShellRecentButton } from './presentation/ShellRecentButton'
+import { ShellRecentButton, useShellPageTaps } from './presentation/ShellRecentButton'
 import { useShellRecordsRecentChat } from './presentation/use-shell-records-recent-chat'
 import {
   useReportedShellOverlayLoad,
@@ -244,6 +244,7 @@ export function MobileWebShellScreen({
   })
   const pageRoute = openTarget.pageRoute
   useShellRecordsRecentChat(hostId, openTarget.location ?? route.pathname)
+  const pageTaps = useShellPageTaps()
   const holdPageLocation = usePageLocationOnFold(
     isWideLayout,
     () => navigation.isFocused(),
@@ -385,6 +386,7 @@ export function MobileWebShellScreen({
         overlay && { backgroundColor: 'transparent' }
       ]}
       testID="mobile-web-shell-ready"
+      {...pageTaps.handlers}
     >
       {/* Keep the notice above the working page so dismissal leaves its document intact. */}
       {banner && <HostRouteNoticeBanner {...banner} onDismiss={dismissBanner} />}
@@ -426,6 +428,7 @@ export function MobileWebShellScreen({
           pathname={openTarget.location ?? route.pathname}
           insets={pageInsets}
           covered={backClaimed}
+          readTap={pageTaps.read}
         />
       )}
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />

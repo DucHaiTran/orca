@@ -20,13 +20,13 @@ import {
 } from './recent-screens'
 import { useRecentLiveSessions, type RecentLiveSession } from './recent-live-sessions'
 import { RecentScreenRow, type RecentItem } from './RecentScreenRow'
-import { groupRecentItems, type RecentGroup } from './recent-repos'
+import { groupRecentItems, splitRecentBots, type RecentGroup } from './recent-repos'
 import { HostColorDot } from '../../host-descriptors/HostColorMark'
 import { useHostColor } from '../../host-descriptors/host-colors'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { useHostProfile } from '../../host-catalog/use-host-profile'
 import { useRecentRepoLookup } from './use-recent-repo-lookup'
-import { setRecentScreensGrouped, useRecentScreensGrouped } from './recent-screens-view'
+import { setRecentScreensView, useRecentScreensView } from './recent-screens-view'
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
@@ -139,9 +139,10 @@ export function RecentScreensSheet({
   const [menuKey, setMenuKey] = useState<string | null>(null)
   const [pending, setPending] = useState<RecentScreen | null>(null)
   const nowMs = useNow(30_000, visible)
-  const grouped = useRecentScreensGrouped()
-  const repoReads = useRecentRepoLookup(items, visible && grouped)
+  const view = useRecentScreensView()
+  const repoReads = useRecentRepoLookup(items, visible && view === 'computer')
   const groups = useMemo(() => (repoReads >= 0 ? groupRecentItems(items) : []), [items, repoReads])
+  const split = useMemo(() => splitRecentBots(items), [items])
   const renderRow = (item: RecentItem) => {
     const key = recentScreenKey(item.entry)
     return (
@@ -185,16 +186,17 @@ export function RecentScreensSheet({
         <View style={styles.list}>
           <MobileSegmentedControl
             segments={[
-              { value: 'grouped', label: t('recent.view.grouped', 'By computer') },
+              { value: 'bots', label: t('recent.view.bots', 'Bots first') },
+              { value: 'computer', label: t('recent.view.grouped', 'By computer') },
               { value: 'flat', label: t('recent.view.flat', 'Timeline') }
             ]}
-            selected={grouped ? 'grouped' : 'flat'}
-            onSelect={(value) => setRecentScreensGrouped(value === 'grouped')}
+            selected={view}
+            onSelect={setRecentScreensView}
             fill
             onSheet
             style={styles.toggle}
           />
-          {grouped
+          {view === 'computer'
             ? groups.map((computer) => (
                 <View key={computer.hostId}>
                   <RecentComputerHeader hostId={computer.hostId} />
@@ -208,7 +210,25 @@ export function RecentScreensSheet({
                   ))}
                 </View>
               ))
-            : items.map(renderRow)}
+            : view === 'bots'
+              ? [
+                  { key: 'bots', label: t('recent.group.bots', 'Bots'), rows: split.bots },
+                  {
+                    key: 'rest',
+                    label: t('recent.group.rest', 'Sessions and screens'),
+                    rows: split.rest
+                  }
+                ]
+                  .filter((part) => part.rows.length > 0)
+                  .map((part) => (
+                    <View key={part.key}>
+                      <Text style={styles.groupHeader} numberOfLines={1}>
+                        {part.label}
+                      </Text>
+                      {part.rows.map(renderRow)}
+                    </View>
+                  ))
+              : items.map(renderRow)}
         </View>
       )}
     </BottomDrawer>

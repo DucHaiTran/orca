@@ -39,10 +39,10 @@ function groupOf(entry: RecentScreen): { key: string; kind: RecentGroupKind; lab
 
 export type RecentComputer<T> = { hostId: string; groups: RecentGroup<T>[] }
 
-const KIND_ORDER: Record<RecentGroupKind, number> = { repo: 0, other: 1, bots: 2 }
+const KIND_ORDER: Record<RecentGroupKind, number> = { bots: 0, repo: 1, other: 2 }
 
 /**
- * Rows by computer, then by repo with the computer's bots last; computers and repos are ordered by
+ * Rows by computer, then the computer's bots, its repos and the rest; computers and repos are ordered by
  * their newest row, and each group lists newest first.
  */
 export function groupRecentItems<T extends { entry: RecentScreen }>(
@@ -68,4 +68,13 @@ export function groupRecentItems<T extends { entry: RecentScreen }>(
     // A stable sort keeps the newest-first order within each kind.
     groups: [...groups.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
   }))
+}
+
+/** Every computer's bot chats and rooms, newest first, then the rest, newest first. */
+export function splitRecentBots<T extends { entry: RecentScreen }>(
+  items: readonly T[]
+): { bots: T[]; rest: T[] } {
+  const sorted = [...items].sort((a, b) => b.entry.at - a.entry.at)
+  const isBot = (item: T) => item.entry.kind === 'bot' || item.entry.kind === 'group'
+  return { bots: sorted.filter(isBot), rest: sorted.filter((item) => !isBot(item)) }
 }

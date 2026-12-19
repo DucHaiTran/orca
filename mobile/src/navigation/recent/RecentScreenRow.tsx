@@ -19,6 +19,8 @@ import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/
 import { AgentStateDot } from '../../agents/presentation/AgentStateDot'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { RecentBotFace } from './RecentBotFace'
+import { HostColorDot } from '../../host-descriptors/HostColorMark'
+import { useHostColor } from '../../host-descriptors/host-colors'
 import { useHostProfile } from '../../host-catalog/use-host-profile'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -114,6 +116,7 @@ export function RecentScreenRow({
   const path = live?.path ?? entry.path
   const sessionId = sessionIdOf(item)
   const place = [entry.subtitle, hostName].filter(Boolean).join(' · ')
+  const hostColor = useHostColor(entry.hostId)
   const copy = (text: string, done: string) => {
     void clipboard.writeText(text).then(
       () => showToast({ message: done, tone: 'success' }),
@@ -188,9 +191,17 @@ export function RecentScreenRow({
             {entry.title}
           </Text>
           {place ? (
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {place}
-            </Text>
+            <View style={styles.placeLine}>
+              <HostColorDot hostId={entry.hostId} />
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {entry.subtitle}
+                {hostName ? (
+                  <Text style={[styles.hostName, { color: hostColor }]}>
+                    {entry.subtitle ? ` · ${hostName}` : hostName}
+                  </Text>
+                ) : null}
+              </Text>
+            </View>
           ) : null}
           {entry.at > 0 ? (
             <Text style={styles.stamp} numberOfLines={1}>
@@ -264,7 +275,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
   iconSlot: { width: 30, alignItems: 'center', marginRight: spacing.sm },
   body: { flex: 1, minWidth: 0 },
   title: { fontSize: 16, color: colors.textPrimary, fontWeight: '500' },
-  subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
+  placeLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
+  subtitle: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
+  hostName: { fontWeight: '600' },
   stamp: {
     fontSize: 12,
     color: colors.textMuted,

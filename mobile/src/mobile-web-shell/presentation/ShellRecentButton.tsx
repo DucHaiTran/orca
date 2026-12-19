@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Pressable, View, useWindowDimensions } from 'react-native'
 import { History } from 'lucide-react-native'
 import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
 import { openRecentScreens } from '../../navigation/recent/recent-screens-open'
@@ -10,6 +10,9 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { BridgeSafeAreaInsets } from '../bridge/page-geometry/bridge-safe-area-insets'
+import { tapOpensViewer, type ShellPageTap } from './shell-page-taps'
+
+export { useShellPageTaps } from './shell-page-taps'
 
 // Chat screens: a session's or a bot room's bar has Back then an empty slot, on old pages too.
 const CHAT_ROUTE = /^\/h\/[^/]+\/(?:session|group)\/[^/]+\/?$/
@@ -20,18 +23,32 @@ const VIEWER_BUTTON = 44
 const VIEWER_RIGHT = spacing.lg + 2 * (VIEWER_BUTTON + spacing.sm)
 
 /** Recent drawn by the shell over a chat page, so pages from older desktops have it too.
- *  The page says only whether it holds Back. Held where it was last free, a viewer or sheet
- *  covers the bar, and Recent moves beside the image viewer's Share and Close; held after the
- *  page moved, it is the page's own history, and the bar is still there. */
+ *  The page says only whether it holds Back, for its image viewer, a menu, a sheet or its own
+ *  history. Recent moves beside the viewer's Share and Close only when a quick tap in the chat
+ *  took Back where it was last free; otherwise the bar is still there. */
 export function ShellRecentButton({
   pathname,
   insets,
-  covered
+  covered,
+  readTap
 }: {
   pathname: string
   insets: BridgeSafeAreaInsets
   covered: boolean
+  readTap: () => ShellPageTap | null
 }) {
+  const { height } = useWindowDimensions()
+  const [viewer, setViewer] = useState(false)
+  useEffect(() => {
+    // Decided as Back is taken, from the touch that took it; held until it is let go.
+    setViewer(
+      covered &&
+        tapOpensViewer(readTap(), Date.now(), {
+          top: insets.top + NAV_BAR_HEIGHT,
+          bottom: height * 0.8
+        })
+    )
+  }, [covered])
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -44,7 +61,7 @@ export function ShellRecentButton({
   if (!CHAT_ROUTE.test(pathname.split(/[?#]/)[0] ?? '')) {
     return null
   }
-  if (covered && freeAt === pathname) {
+  if (covered && viewer && freeAt === pathname) {
     return (
       <Pressable
         style={({ pressed }) => [

@@ -5,26 +5,35 @@ import {
   subscribeMirroredKey
 } from '../../storage/mirrored-storage-keys'
 
-// Per device: whether the Recent list files rows under their repos or shows one timeline.
+// Per device: how the Recent list orders its rows.
 export const RECENT_SCREENS_VIEW_STORAGE_KEY = 'orca:recentScreensView'
 
-function parse(raw: string | null): boolean {
+/** Bots on top then the rest, each computer's rows by repo, or one timeline. */
+export type RecentScreensView = 'bots' | 'computer' | 'flat'
+
+const DEFAULT_VIEW: RecentScreensView = 'bots'
+
+function parse(raw: string | null): RecentScreensView {
   try {
-    const value = raw ? (JSON.parse(raw) as { grouped?: unknown }) : null
-    return typeof value?.grouped === 'boolean' ? value.grouped : true
+    const value = raw ? (JSON.parse(raw) as { mode?: unknown; grouped?: unknown }) : null
+    if (value?.mode === 'bots' || value?.mode === 'computer' || value?.mode === 'flat') {
+      return value.mode
+    }
+    // Saved before Bots first existed: a grouped list moves to the new default once, a timeline stays.
+    return value?.grouped === false ? 'flat' : DEFAULT_VIEW
   } catch {
-    return true
+    return DEFAULT_VIEW
   }
 }
 
-let grouped = true
+let view: RecentScreensView = DEFAULT_VIEW
 let revision = 0
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
-function publish(next: boolean): void {
-  if (next !== grouped) {
-    grouped = next
+function publish(next: RecentScreensView): void {
+  if (next !== view) {
+    view = next
     for (const listener of listeners) {
       listener()
     }
@@ -49,16 +58,18 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-const read = (): boolean => grouped
+const read = (): RecentScreensView => view
 
-export function setRecentScreensGrouped(next: boolean): void {
+export function setRecentScreensView(next: RecentScreensView): void {
   revision += 1
   publish(next)
-  void persistMirrored(RECENT_SCREENS_VIEW_STORAGE_KEY, JSON.stringify({ grouped: next })).catch(
+  // `grouped` keeps a page from before Bots first on its grouped list.
+  const saved = { mode: next, grouped: next !== 'flat' }
+  void persistMirrored(RECENT_SCREENS_VIEW_STORAGE_KEY, JSON.stringify(saved)).catch(
     (error: unknown) => console.warn('Recent view could not be saved', error)
   )
 }
 
-export function useRecentScreensGrouped(): boolean {
+export function useRecentScreensView(): RecentScreensView {
   return useSyncExternalStore(subscribe, read, read)
 }
