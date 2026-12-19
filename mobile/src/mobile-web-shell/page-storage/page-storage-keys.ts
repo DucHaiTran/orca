@@ -82,6 +82,8 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   'orca:nativeChat:recentMentions',
   /** The top bar's Recent list: screens opened on this device, newest first. */
   'orca:recentScreens',
+  /** Whether Recent files its rows under their repos or lists one timeline. */
+  'orca:recentScreensView',
   /** Git Graph's Show remote branches and Show worktrees choices. */
   'orca:gitGraphOptions',
   /** The workspace list's phone-only choices, like grouping a repo's worktrees. */
@@ -107,6 +109,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:browserViewModes',
   'orca:nativeChat:recentMentions',
   'orca:recentScreens',
+  'orca:recentScreensView',
   'orca:gitGraphOptions',
   'orca:workspaceListPhoneOptions',
   CLOSED_BOT_GROUP_THREADS_PREFIX

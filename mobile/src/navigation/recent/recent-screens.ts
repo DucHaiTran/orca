@@ -4,6 +4,7 @@ import {
   readMirroredKeyOrStore,
   subscribeMirroredKey
 } from '../../storage/mirrored-storage-keys'
+import { recentRepoOf } from './recent-repos'
 
 // Screens opened on this device, newest first, for the top bar's Recent list.
 export const RECENT_SCREENS_STORAGE_KEY = 'orca:recentScreens'
@@ -33,6 +34,11 @@ export type RecentScreen = {
   agentType?: string
   /** The workspace folder on its computer, for Copy path. */
   path?: string
+  /** The git repo the workspace belongs to, for the grouped list. */
+  repo?: string
+  /** A bot chat's bot, for its picture once the bot list is gone. */
+  botId?: string
+  botAvatar?: string
   at: number
 }
 
@@ -46,6 +52,7 @@ const KINDS: ReadonlySet<string> = new Set<RecentScreenKind>([
   'gitGraph',
   'group'
 ])
+const OPTIONAL_TEXT = ['repo', 'botId', 'botAvatar'] as const
 const EMPTY: readonly RecentScreen[] = []
 const MAX_TEXT = 1024
 
@@ -77,6 +84,16 @@ function readEntry(value: unknown): RecentScreen | null {
   const executionHost = text('executionHost')
   const path = text('path')
   const agentType = text('agentType')
+  // Tab-less workspace rows reopened whichever tab was active; nothing records them any more.
+  if (kind === 'workspace' && !paneKey) {
+    return null
+  }
+  const optional = Object.fromEntries(
+    OPTIONAL_TEXT.flatMap((key) => {
+      const value = text(key)
+      return value ? [[key, value]] : []
+    })
+  )
   return {
     kind: kind as RecentScreenKind,
     title,
@@ -87,7 +104,8 @@ function readEntry(value: unknown): RecentScreen | null {
     ...(paneKey ? { paneKey } : {}),
     ...(executionHost ? { executionHost } : {}),
     ...(path ? { path } : {}),
-    ...(agentType ? { agentType } : {})
+    ...(agentType ? { agentType } : {}),
+    ...optional
   }
 }
 
@@ -178,10 +196,19 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
   if (!entry.title || !entry.hostId || !entry.targetId) {
     return
   }
-  const stamped: RecentScreen = { ...entry, at: entry.at ?? Date.now() }
+  const key = recentScreenKey(entry)
+  const known = recent.find((row) => recentScreenKey(row) === key)
+  const repo = entry.repo ?? recentRepoOf(entry.hostId, entry.targetId)
+  // A thinner record of the same screen (the shell's, beside the page's) keeps what the fuller one knew.
+  const stamped: RecentScreen = {
+    ...known,
+    ...entry,
+    ...(repo ? { repo } : {}),
+    at: entry.at ?? Date.now()
+  }
   const top = recent[0]
-  // Re-opening what is already on top only refreshes its time; a renamed tab takes the new title.
-  if (top && recentScreenKey(top) === recentScreenKey(stamped) && top.title === stamped.title) {
+  // Re-opening what is already on top only refreshes its time; a renamed tab takes its new facts.
+  if (top && recentScreenKey(top) === key && sameFacts(top, stamped)) {
     if (stamped.at - top.at < 60_000) {
       return
     }
@@ -189,6 +216,24 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
   recent = mergeRecentScreens([stamped], recent)
   notify()
   persistRecent()
+}
+
+function sameFacts(a: RecentScreen, b: RecentScreen): boolean {
+  const facts = (row: RecentScreen) =>
+    JSON.stringify(Object.entries({ ...row, at: 0 }).sort(([x], [y]) => x.localeCompare(y)))
+  return facts(a) === facts(b)
+}
+
+/** Drops a workspace's rows of other kinds, e.g. a bot's tabs once its chat is known as the bot's. */
+export function forgetRecentScreensOf(hostId: string, targetId: string, keep: RecentScreenKind) {
+  const next = recent.filter(
+    (row) => row.hostId !== hostId || row.targetId !== targetId || row.kind === keep
+  )
+  if (next.length !== recent.length) {
+    recent = next
+    notify()
+    persistRecent()
+  }
 }
 
 export function removeRecentScreen(entry: RecentScreen): void {

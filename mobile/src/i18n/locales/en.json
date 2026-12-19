@@ -10415,6 +10415,14 @@
     "copySessionId": "Copy session ID",
     "sessionIdCopied": "Session ID copied",
     "remove": "Remove from recent",
-    "more": "More actions"
+    "more": "More actions",
+    "view": {
+      "grouped": "By repo",
+      "flat": "Timeline"
+    },
+    "group": {
+      "bots": "Bots",
+      "other": "Other"
+    }
   }
 }

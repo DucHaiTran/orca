@@ -20,6 +20,10 @@ import {
 } from './recent-screens'
 import { useRecentLiveSessions, type RecentLiveSession } from './recent-live-sessions'
 import { RecentScreenRow, type RecentItem } from './RecentScreenRow'
+import { groupRecentItems, type RecentGroup } from './recent-repos'
+import { setRecentScreensGrouped, useRecentScreensGrouped } from './recent-screens-view'
+import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
+import type { Translate } from '../../i18n/mobile-i18n'
 import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
 
 /** Opens a Recent row where it was: a session pane, a bot group, or a workspace screen. */
@@ -130,6 +134,27 @@ export function RecentScreensSheet({
   const [menuKey, setMenuKey] = useState<string | null>(null)
   const [pending, setPending] = useState<RecentScreen | null>(null)
   const nowMs = useNow(30_000, visible)
+  const grouped = useRecentScreensGrouped()
+  const renderRow = (item: RecentItem) => {
+    const key = recentScreenKey(item.entry)
+    return (
+      <RecentScreenRow
+        key={key}
+        item={item}
+        nowMs={nowMs}
+        expanded={menuKey === key}
+        onToggleMenu={() => setMenuKey((current) => (current === key ? null : key))}
+        onOpen={() => {
+          setPending(item.entry)
+          onClose()
+        }}
+        onRemove={() => {
+          setMenuKey(null)
+          removeRecentScreen(item.entry)
+        }}
+      />
+    )
+  }
   return (
     <BottomDrawer
       visible={visible}
@@ -151,33 +176,54 @@ export function RecentScreensSheet({
         </View>
       ) : (
         <View style={styles.list}>
-          {items.map((item) => {
-            const key = recentScreenKey(item.entry)
-            return (
-              <RecentScreenRow
-                key={key}
-                item={item}
-                nowMs={nowMs}
-                expanded={menuKey === key}
-                onToggleMenu={() => setMenuKey((current) => (current === key ? null : key))}
-                onOpen={() => {
-                  setPending(item.entry)
-                  onClose()
-                }}
-                onRemove={() => {
-                  setMenuKey(null)
-                  removeRecentScreen(item.entry)
-                }}
-              />
-            )
-          })}
+          <MobileSegmentedControl
+            segments={[
+              { value: 'grouped', label: t('recent.view.grouped', 'By repo') },
+              { value: 'flat', label: t('recent.view.flat', 'Timeline') }
+            ]}
+            selected={grouped ? 'grouped' : 'flat'}
+            onSelect={(value) => setRecentScreensGrouped(value === 'grouped')}
+            fill
+            onSheet
+            style={styles.toggle}
+          />
+          {(grouped ? groupRecentItems(items) : [{ key: 'all', items } as const]).map((group) => (
+            <View key={group.key}>
+              {'kind' in group ? (
+                <Text style={styles.groupHeader} numberOfLines={1}>
+                  {groupLabel(group, t)}
+                </Text>
+              ) : null}
+              {group.items.map(renderRow)}
+            </View>
+          ))}
         </View>
       )}
     </BottomDrawer>
   )
 }
 
+function groupLabel(group: RecentGroup<RecentItem>, t: Translate): string {
+  switch (group.kind) {
+    case 'repo':
+      return group.label
+    case 'bots':
+      return t('recent.group.bots', 'Bots')
+    case 'other':
+      return t('recent.group.other', 'Other')
+  }
+}
+
 const stylesSheet = themedStyleSheet((colors) => ({
+  toggle: { marginHorizontal: spacing.sm, marginBottom: spacing.sm },
+  groupHeader: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
+    paddingHorizontal: spacing.sm,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs
+  },
   empty: { paddingVertical: spacing.xl, alignItems: 'center' },
   list: { paddingHorizontal: spacing.sm, paddingBottom: spacing.lg },
   emptyText: { color: colors.textSecondary, fontSize: typography.bodySize }

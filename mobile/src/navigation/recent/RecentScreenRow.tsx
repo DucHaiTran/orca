@@ -18,6 +18,7 @@ import {
 import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { AgentStateDot } from '../../agents/presentation/AgentStateDot'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
+import { RecentBotFace } from './RecentBotFace'
 import { useHostProfile } from '../../host-catalog/use-host-profile'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -170,7 +171,9 @@ export function RecentScreenRow({
           ) : null}
         </View>
         <View style={styles.iconSlot}>
-          {agentType ? (
+          {entry.kind === 'bot' && entry.botId ? (
+            <RecentBotFace name={entry.title} avatar={entry.botAvatar} />
+          ) : agentType ? (
             <MobileAgentIcon agentId={agentType} size={20} />
           ) : (
             <Icon

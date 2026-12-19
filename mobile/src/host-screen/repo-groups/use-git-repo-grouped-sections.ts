@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { publishRecentRepos } from '../../navigation/recent/recent-repos'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
 import type { HostListSections } from '../workspace-list/use-host-list-sections'
@@ -15,6 +16,11 @@ export function useGitRepoGroupedSections(
 ): HostListSections {
   const { groupByGitRepo } = useWorkspaceListPhoneOptions()
   const commonDirOf = useGitRepoIdentities({ client, hostId, rows, enabled: groupByGitRepo })
+  useEffect(() => {
+    if (hostId) {
+      publishRecentRepos(hostId, recentRepoNames(rows, groupByGitRepo ? commonDirOf : null))
+    }
+  }, [hostId, rows, groupByGitRepo, commonDirOf])
   return useMemo(
     () =>
       groupByGitRepo
@@ -26,4 +32,28 @@ export function useGitRepoGroupedSections(
         : result,
     [result, groupByGitRepo, commonDirOf]
   )
+}
+
+/** Each workspace's repo (or folder) name for Recent; worktrees of one repo take its main worktree's. */
+function recentRepoNames(
+  rows: readonly Worktree[],
+  commonDirOf: ((worktreeId: string) => string | null | undefined) | null
+): Map<string, string> {
+  const listed = rows.filter((row) => !row.botHome)
+  const nameOfDir = new Map<string, string>()
+  for (const row of listed) {
+    const dir = commonDirOf?.(row.worktreeId)
+    if (dir && row.repo && (row.isMainWorktree || !nameOfDir.has(dir))) {
+      nameOfDir.set(dir, row.repo)
+    }
+  }
+  const names = new Map<string, string>()
+  for (const row of listed) {
+    const dir = commonDirOf?.(row.worktreeId)
+    const name = (dir ? nameOfDir.get(dir) : undefined) ?? row.repo
+    if (name) {
+      names.set(row.worktreeId, name)
+    }
+  }
+  return names
 }

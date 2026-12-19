@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useRef, useSyncExternalStore } from 'react'
 import { StyleSheet, View, type HostInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { GestureDetector } from 'react-native-gesture-handler'
@@ -8,11 +8,8 @@ import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
 import { useRefreshHint } from '../query/refresh-hint'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
-import { recordRecentScreen, type RecentScreenKind } from '../navigation/recent/recent-screens'
+import { useRecordRecentSession } from './use-record-recent-session'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
-import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
-import { makePaneKey } from '../../../src/shared/workspace-layout/stable-pane-id'
-import type { MobileSessionTab } from './tabs/mobile-session-tabs'
 import { MobileSessionHeaderMoreMenu } from './MobileSessionHeaderMoreMenu'
 import { mobileSessionHeaderMenuScopeKey } from './mobile-header-menu-target'
 import { MobileSessionTitleBlock } from './MobileSessionTitleBlock'
@@ -117,41 +114,16 @@ export function MobileSessionHeader({
     ? routeBot.bot.name
     : worktreeName || t('session.header.terminalTitle', 'Terminal')
   const executionHost = useWorkspaceExecutionHost()
-  const recentTitle = active?.title || workspace
-  const recentTab = active?.tab
-  useEffect(() => {
-    if (!hostId || !worktreeId) {
-      return
-    }
-    const kind: RecentScreenKind = routeBot
-      ? 'bot'
-      : !recentTab
-        ? 'workspace'
-        : recentTab.type === 'agent-session' ||
-            (recentTab.type === 'terminal' && (recentTab.launchAgent || recentTab.agentStatus))
-          ? 'agent'
-          : recentTab.type === 'terminal'
-            ? 'terminal'
-            : 'workspace'
-    const paneKey = recentPaneKey(recentTab)
-    const agentType =
-      recentTab?.type === 'agent-session'
-        ? recentTab.agent
-        : recentTab?.type === 'terminal'
-          ? (recentTab.agentStatus?.agentType ?? recentTab.launchAgent ?? undefined)
-          : undefined
-    recordRecentScreen({
-      kind,
-      title: recentTitle,
-      ...(recentTab ? { subtitle: workspace } : {}),
-      hostId,
-      targetId: worktreeId,
-      ...(paneKey ? { paneKey } : {}),
-      ...(agentType ? { agentType } : {}),
-      ...(controller.worktreePath ? { path: controller.worktreePath } : {}),
-      ...(executionHost ? { executionHost } : {})
-    })
-  }, [hostId, worktreeId, recentTab?.id, recentTitle])
+  useRecordRecentSession({
+    hostId,
+    worktreeId,
+    tab: active?.tab,
+    tabTitle: active?.title,
+    workspaceName: worktreeName,
+    bot: routeBot?.bot ?? null,
+    path: controller.worktreePath,
+    executionHost
+  })
   // A bot's place line says how it's doing (Paused, Working…), as its header always has.
   const place = routeBot && botStatus ? `${routeBot.bot.name} · ${botStatus.line}` : workspace
   const leading = (
@@ -280,18 +252,3 @@ const barStyles = StyleSheet.create({
     borderBottomWidth: 0
   }
 })
-
-// The pane a Recent row reopens: a chat by its conversation, a terminal by its leaf.
-function recentPaneKey(tab: MobileSessionTab | undefined): string | undefined {
-  if (tab?.type === 'agent-session' && tab.sessionId) {
-    return chatPaneKey(tab.sessionId)
-  }
-  if (tab?.type === 'terminal' && tab.leafId) {
-    try {
-      return makePaneKey(tab.parentTabId ?? tab.id, tab.leafId)
-    } catch {
-      return undefined
-    }
-  }
-  return undefined
-}

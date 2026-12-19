@@ -51,6 +51,7 @@ import {
 import { ShellPageCover } from './presentation/ShellWaitingFrame'
 import { ShellStateScreen } from './presentation/ShellStateScreen'
 import { ShellRecentButton } from './presentation/ShellRecentButton'
+import { useShellRecordsRecentChat } from './presentation/use-shell-records-recent-chat'
 import {
   useReportedShellOverlayLoad,
   type ShellOverlayLoad
@@ -242,6 +243,7 @@ export function MobileWebShellScreen({
     onRouteParamClear
   })
   const pageRoute = openTarget.pageRoute
+  useShellRecordsRecentChat(hostId, openTarget.location ?? route.pathname)
   const holdPageLocation = usePageLocationOnFold(
     isWideLayout,
     () => navigation.isFocused(),
