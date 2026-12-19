@@ -50,6 +50,7 @@ import {
 } from './bridge/native-capabilities/bridge-native-verbs'
 import { ShellPageCover } from './presentation/ShellWaitingFrame'
 import { ShellStateScreen } from './presentation/ShellStateScreen'
+import { ShellRecentButton } from './presentation/ShellRecentButton'
 import {
   useReportedShellOverlayLoad,
   type ShellOverlayLoad
@@ -60,11 +61,8 @@ import {
 } from './page-geometry/page-safe-area-insets'
 import { usePageFoldDivision, usePublishedFoldDivision } from './page-geometry/page-fold-division'
 import { usePublishedShellKeyRail, useShellKeyRail } from './terminal-controls/use-shell-key-rail'
-import {
-  hostProfileUnreadableLine,
-  pageFaultLine,
-  pageFaultSummary
-} from './diagnostics/shell-lifecycle-log'
+import { pageFaultLine, pageFaultSummary } from './diagnostics/shell-lifecycle-log'
+import { useHostProfileUnreadable } from './diagnostics/use-host-profile-unreadable'
 import { recordShellLifecycleLine } from './diagnostics/shell-lifecycle-line-recorder'
 
 // Do not promise a retry: the shell schedules no second update attempt.
@@ -348,18 +346,7 @@ export function MobileWebShellScreen({
   )
   useReportedShellOverlayLoad(onOverlayLoad, state, pageFrame, downloadProgress)
 
-  // Profile failures preserve verified bundle bytes and retry the device store.
-  useEffect(() => {
-    if (unreadable) {
-      console.warn('[web-shell] this host could not be read from the app store')
-      reportShellFailure('host-profile-unreadable')
-    }
-  }, [reportShellFailure, unreadable])
-  useEffect(() => {
-    if (unreadable) {
-      recordShellLifecycleLine(hostId, hostProfileUnreadableLine())
-    }
-  }, [hostId, unreadable])
+  useHostProfileUnreadable(hostId, unreadable, reportShellFailure)
 
   if (overlay && state.kind !== 'ready') {
     return null
@@ -432,6 +419,9 @@ export function MobileWebShellScreen({
         }}
       />
       {overlay ? null : <ShellPageCover visible={pageFrame === 'unpainted'} />}
+      {overlay || isWideLayout || noticeShown || pageFrame !== 'painted' ? null : (
+        <ShellRecentButton pathname={route.pathname} insets={pageInsets} covered={backClaimed} />
+      )}
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />
     </View>
   )

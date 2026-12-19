@@ -9,6 +9,7 @@ import {
   type ReactNode
 } from 'react'
 import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
+import { useShellDrawsRecent } from './use-shell-draws-recent'
 import {
   Animated,
   Platform,
@@ -143,7 +144,9 @@ export function NavBar({
 }: NavBarProps) {
   const styles = useThemedStyles(stylesSheet)
   const onSheet = useContext(NavBarButtonOnSheetContext)
-  const showsRecent = recent && !onSheet
+  // The shell draws a chat bar's Recent itself, so older pages get one too.
+  const shellDrawsRecent = useShellDrawsRecent()
+  const showsRecent = recent && !onSheet && !(recentLeading && shellDrawsRecent)
   // A full trailing side keeps its two buttons; Recent then sits after Back.
   const recentLeads = showsRecent && (recentLeading || slotButtonCount(trailing) >= 2)
   return (
