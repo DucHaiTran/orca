@@ -34999,7 +34999,12 @@
     "branchName": "Branch name",
     "invalidBranchName": "This branch name is invalid. Choose a different name.",
     "createBranchFailed": "Orca couldn't create the branch. Check this repository in a terminal, then try again.",
-    "openDiff": "Open diff"
+    "openDiff": "Open diff",
+    "goHead": "Go to current commit (HEAD)",
+    "viewOptions": "Graph options",
+    "showRemotes": "Show remote branches",
+    "showWorktrees": "Show worktrees",
+    "inWorktree": "Checked out in a worktree"
   },
   "macosUpdateRequirement": {
     "title": "Orca updates now need macOS {{macos}}",
@@ -35840,5 +35845,19 @@
   "forms": {
     "required": "This field is required.",
     "port": "Enter a port from 1 to 65535."
+  },
+  "recent": {
+    "title": "Recent",
+    "empty": "Tabs you open show up here.",
+    "view": {
+      "bots": "Bots first",
+      "grouped": "By computer",
+      "flat": "Timeline"
+    },
+    "group": {
+      "bots": "Bots",
+      "rest": "Sessions and screens",
+      "other": "Other"
+    }
   }
 }

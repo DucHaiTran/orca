@@ -4257,6 +4257,27 @@ html.native-shell .app-layout {
   }
 }
 
+/* Git Graph "go to HEAD": the revealed row blinks three times; a fade only, so reduced motion keeps it. */
+.git-graph-head-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--terminal-pane-locate) 22%, transparent);
+  animation: git-graph-head-flash 0.45s ease-in-out 3 forwards;
+  opacity: 0;
+}
+
+@keyframes git-graph-head-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
 /* Search and deep-link target: a tint out to the enclosing card's edges that fades.
    An inset shadow carries the tint so a highlighted card keeps its own fill and corners.
    The bleed vars are measured per target, since nested and sub-row targets sit further in.

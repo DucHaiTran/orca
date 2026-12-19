@@ -15,6 +15,9 @@ type GitGraphRowProps = {
   columns: string
   draftGraphWidth: number
   isSelected: boolean
+  flashToken?: number
+  showRemotes: boolean
+  showWorktrees: boolean
   intlLocale: string
   currentRefId?: string
   workspaces: React.ComponentProps<typeof GitGraphRefs>['workspaces']
@@ -32,6 +35,9 @@ export const GitGraphRow = React.memo(function GitGraphRow({
   columns,
   draftGraphWidth,
   isSelected,
+  flashToken,
+  showRemotes,
+  showWorktrees,
   intlLocale,
   currentRefId,
   workspaces,
@@ -45,13 +51,16 @@ export const GitGraphRow = React.memo(function GitGraphRow({
   const [menuOpen, setMenuOpen] = useState(false)
   const hasOpenedMenu = useLatchedOpen(menuOpen)
   const item = viewModel.historyItem
+  const references = showRemotes
+    ? item.references
+    : item.references?.filter((ref) => !ref.id.startsWith('refs/remotes/'))
 
   return (
     <ContextMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <ContextMenuTrigger asChild>
         <div
           className={cn(
-            'absolute left-0 top-0 grid h-6 w-full items-center px-3 text-xs hover:bg-accent',
+            'absolute left-0 top-0 grid h-6 w-full cursor-default items-center px-3 text-xs hover:bg-accent active:bg-accent/80',
             isSelected && 'bg-accent'
           )}
           style={{
@@ -61,14 +70,18 @@ export const GitGraphRow = React.memo(function GitGraphRow({
           data-current={isSelected}
           onClick={() => onSelect(item.id)}
         >
+          {flashToken !== undefined && (
+            <span key={flashToken} aria-hidden className="git-graph-head-flash" />
+          )}
           <div className="flex min-w-0 gap-1 overflow-hidden pr-2">
-            {item.references && item.references.length > 0 ? (
+            {references && references.length > 0 ? (
               <GitGraphRefs
                 controller={actionsController}
                 support={commitActionSupport}
                 onCheckout={(ref) => actionsController.requestBranch(item, ref)}
                 workspaces={workspaces}
-                references={item.references}
+                references={references}
+                showWorktrees={showWorktrees}
                 onSwitch={onSwitchToWorkspace}
                 currentRefId={currentRefId}
               />

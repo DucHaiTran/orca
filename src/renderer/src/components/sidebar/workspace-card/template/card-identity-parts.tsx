@@ -57,6 +57,7 @@ import { cn } from '@/lib/class-names'
 import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-animation-pause'
 import { handleShimmerAnimationStart } from '@/components/ui/shared-animation-clock'
 import { cardElement } from './card-template-compiler'
+import { WorktreeCardQuickOpenActions } from '../identity/WorktreeCardQuickOpenActions'
 
 type Card = WorktreeCardController
 const part = cardElement<Card>
@@ -322,6 +323,14 @@ export const CARD_IDENTITY_PARTS = {
     <WorktreeCardDeleteQuickAction
       onPointerDown={card.stopQuickActionPointerPropagation}
       onClick={card.handleWorkspaceQuickAction}
+    />
+  )),
+  QuickOpenActions: part([], (_props, _children, card) => (
+    <WorktreeCardQuickOpenActions
+      worktreeId={card.worktree.id}
+      hostId={card.worktree.hostId}
+      isFolder={card.isFolder}
+      onPointerDown={card.stopQuickActionPointerPropagation}
     />
   )),
   MetaRepoBadge: part(['hasHoverDetails'], (props, _children, card) =>

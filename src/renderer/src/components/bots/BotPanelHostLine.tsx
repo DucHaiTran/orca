@@ -5,6 +5,7 @@ import { useBotHostDown } from '@/lib/bot-host-views'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { useBotHostLabel } from './use-bot-host-label'
 import { botHostDownText } from './BotRowActivityLine'
+import { HOST_TONE_TEXT, hostToneStyle, useHostColorSlot } from '@/components/recent/HostColorDot'
 
 const LINE = 'text-xs leading-4 text-muted-foreground'
 
@@ -26,6 +27,7 @@ export function BotPanelHostLine({
   const t = useTranslate()
   const host = useBotHostLabel(hostId)
   const down = useBotHostDown(hostId)
+  const slot = useHostColorSlot(hostId)
   if (!host) {
     return (
       <div className={`truncate ${LINE}`} title={title}>
@@ -44,7 +46,11 @@ export function BotPanelHostLine({
     <div className={`@container/host-line flex min-w-0 items-center gap-1 ${LINE}`}>
       {/* The host gives way before the status; on a line too short for both, only its icon stays. */}
       <span className="flex min-w-0 max-w-[40%] items-center gap-1" title={runsOn}>
-        <Server className="size-3 shrink-0" aria-hidden />
+        <Server
+          className={`size-3 shrink-0 ${HOST_TONE_TEXT}`}
+          style={hostToneStyle(slot)}
+          aria-hidden
+        />
         {/* With no status beside it, the name stays and truncates instead. */}
         <span
           className={status == null ? 'truncate' : 'truncate @max-[10rem]/host-line:hidden'}

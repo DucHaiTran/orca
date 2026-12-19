@@ -18,6 +18,8 @@ import { loadMoreInView } from './git-graph-viewport-paging'
 import { GitGraphDetails } from './git-graph-details'
 import { useGitGraphWorkspaces } from './git-graph-ref-menu'
 import { GitGraphRow } from './git-graph-row'
+import { GitGraphViewControls } from './git-graph-view-controls'
+import { useGitGraphViewOptions } from './git-graph-view-options'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { editorTabWorkspace } from '@/store/slices/editor/tabs/workspace-editor-files'
@@ -41,6 +43,18 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
     scope?.route.executionHostId ?? undefined
   )
   const workspaces = useGitGraphWorkspaces(scope)
+  const viewOptions = useGitGraphViewOptions()
+  const [flash, setFlash] = useState<{ id: string; token: number }>()
+  const headId = result?.currentRef?.revision ?? result?.items[0]?.id
+  const goHead = () => {
+    if (headId) {
+      void history.reveal(headId).then((index) => {
+        if (index !== -1) {
+          setFlash((prev) => ({ id: headId, token: (prev?.token ?? 0) + 1 }))
+        }
+      })
+    }
+  }
   const [model] = useState(() => new GitGraphModel())
   const {
     rows,
@@ -122,20 +136,24 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
           filter={history.filter}
           supported={gitGraphFilterSupported(result)}
           onChange={history.changeFilter}
+          showRemotes={viewOptions.showRemotes}
         />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('gitGraph.refresh', 'Refresh commits')}
-              onClick={() => void history.refresh()}
-            >
-              <RefreshCw className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t('gitGraph.refresh', 'Refresh commits')}</TooltipContent>
-        </Tooltip>
+        <div className="flex shrink-0 items-center gap-1">
+          <GitGraphViewControls canGoHead={Boolean(headId)} onGoHead={goHead} />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('gitGraph.refresh', 'Refresh commits')}
+                onClick={() => void history.refresh()}
+              >
+                <RefreshCw className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('gitGraph.refresh', 'Refresh commits')}</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
       {history.error && (
         <div className="shrink-0 px-3 py-2 text-xs text-destructive [overflow-wrap:anywhere]">
@@ -209,6 +227,9 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
                   columns={columns}
                   draftGraphWidth={draftGraphWidth}
                   isSelected={selected?.id === item.id}
+                  flashToken={flash?.id === item.id ? flash.token : undefined}
+                  showRemotes={viewOptions.showRemotes}
+                  showWorktrees={viewOptions.showWorktrees}
                   intlLocale={intlLocale}
                   currentRefId={result?.currentRef?.id}
                   workspaces={workspaces}

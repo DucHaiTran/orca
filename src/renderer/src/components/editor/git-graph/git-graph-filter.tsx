@@ -22,6 +22,7 @@ type GitGraphFilterProps = {
   filter: GitHistoryRefs
   supported: boolean | undefined
   onChange: (refs: GitHistoryRefs) => void
+  showRemotes?: boolean
 }
 type RefRequests = { running: boolean; pending?: () => Promise<void> }
 
@@ -38,6 +39,7 @@ function GitGraphFilterForOwner({
   filter,
   supported,
   onChange,
+  showRemotes = true,
   owner,
   requests
 }: GitGraphFilterProps & { owner: string; requests: RefObject<RefRequests> }) {
@@ -53,11 +55,15 @@ function GitGraphFilterForOwner({
   const [probe, setProbe] = useState<{ owner: string | undefined; capable: boolean | null }>()
   const pickerOpen = draft !== undefined
   const draftRefs = draft ?? filter
-  const refs =
+  const chosen = useMemo(() => new Set(Array.isArray(draftRefs) ? draftRefs : []), [draftRefs])
+  const found =
     pickerOpen && search?.owner === owner && search.query === query ? (search.refs ?? []) : []
+  // Remote branches off hides them from the picker too, unless one is already chosen.
+  const refs = showRemotes
+    ? found
+    : found.filter((ref) => !ref.id.startsWith('refs/remotes/') || chosen.has(ref.id))
   const error =
     pickerOpen && search?.owner === owner && search.query === query ? search.error : undefined
-  const chosen = useMemo(() => new Set(Array.isArray(draftRefs) ? draftRefs : []), [draftRefs])
   const capable = probe?.owner === owner ? probe?.capable : null
   useEffect(() => {
     let live = true

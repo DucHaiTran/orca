@@ -2,7 +2,7 @@ import { useStore } from 'zustand'
 import type { GitGraphCommitActionsController } from './git-graph-commit-actions-controller'
 import type { useGitCommitActionsSupport } from '@/runtime/source-control/git/git-commit-actions-capability'
 import { useMemo, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, FolderGit2 } from 'lucide-react'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -43,9 +43,11 @@ export function GitGraphRefs({
   onSwitch,
   onCheckout,
   controller,
-  support
+  support,
+  showWorktrees = true
 }: {
   references: GitHistoryItemRef[]
+  showWorktrees?: boolean
   currentRefId?: string
   workspaces: Map<string, Worktree>
   onSwitch: (refId: string) => Promise<void>
@@ -91,6 +93,17 @@ export function GitGraphRefs({
         <span className="min-w-0 truncate" title={ref.name}>
           {ref.name}
         </span>
+        {showWorktrees && ref.worktreePath && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <FolderGit2
+                className="size-3 shrink-0"
+                aria-label={t('gitGraph.inWorktree', 'Checked out in a worktree')}
+              />
+            </TooltipTrigger>
+            <TooltipContent>{ref.worktreePath}</TooltipContent>
+          </Tooltip>
+        )}
         {workspaces.has(ref.id) && (
           <Tooltip>
             <TooltipTrigger asChild>

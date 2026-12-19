@@ -48,6 +48,8 @@ import { BotShareMark, useBotShareLine } from './sharing/BotShareMark'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotTeamShareDialogHost } from './team-share/BotTeamShareDialogHost'
 import { useBotPanelSharing } from './team-share/use-bot-panel-sharing'
+import { HOST_TONE_TEXT, hostToneStyle, useHostColorSlot } from '@/components/recent/HostColorDot'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
 type BotRowFold = {
   folded: boolean
@@ -97,7 +99,8 @@ export function BotRow({
   const opening = !isMarker && pendingOpen?.hostId === bot.hostId && pendingOpen.botId === bot.id
   // A teammate's agent: its owner's computer runs it, named by the share mark, and only the owner manages it.
   const shared = useSharedBotHostOf(bot.hostId) !== null
-  const hostPill = hostLabel && !shared ? <BotRowHostIcon label={hostLabel} /> : null
+  const hostPill =
+    hostLabel && !shared ? <BotRowHostIcon label={hostLabel} hostId={bot.hostId} /> : null
   // The Bots search matches purposes from what each listed row shows; it never reads SOUL.md.
   const purposeKey = botSidebarEntryKey(bot)
   useEffect(() => {
@@ -290,13 +293,25 @@ export function openBotHomePanelFromSidebar(bot: Bot, onOpened: () => void): voi
 
 /** A paired server's bot: a glyph on its second line, the server's name in its tooltip, so the
  *  line keeps its width for what the bot is doing. */
-function BotRowHostIcon({ label }: { label: string }): React.JSX.Element {
+function BotRowHostIcon({
+  label,
+  hostId
+}: {
+  label: string
+  hostId: ExecutionHostId
+}): React.JSX.Element {
   const t = useTranslate()
+  const slot = useHostColorSlot(hostId)
   const tip = t('bots.row.runsOn', 'Runs on {{host}}', { host: label })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span role="img" aria-label={tip} className="flex shrink-0 items-center">
+        <span
+          role="img"
+          aria-label={tip}
+          className={`flex shrink-0 items-center ${HOST_TONE_TEXT}`}
+          style={hostToneStyle(slot)}
+        >
           <Server className="size-3" aria-hidden="true" />
         </span>
       </TooltipTrigger>
