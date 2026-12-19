@@ -20,6 +20,8 @@ import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { HostProfile } from '../host-catalog/host-profile'
 import { useHostDisplay } from '../host-descriptors/use-host-display'
+import { useHostColor } from '../host-descriptors/host-colors'
+import { HostColorDot } from '../host-descriptors/HostColorMark'
 import { agentStateLabel, type AgentDotState } from '../worktree/agent-lineage/agent-row-display'
 import {
   isDisclosureOpen,
@@ -156,13 +158,14 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
         ? t('agents.sections.needsYou', 'Needs you')
         : agentStateLabel(row.dotState, t)
   const spokenState = row.dotState === 'monitoring' ? agentStateLabel(row.dotState, t) : stateWord
-  const place = [
+  const placeLead = [
     props.footer === 'agent' ? formatAgentTypeLabel(agent.agentType) : row.entry.workspaceName,
-    row.entry.executionHost?.label,
-    props.nameDesktop ? desktop : null
+    row.entry.executionHost?.label
   ]
     .filter(Boolean)
     .join(' · ')
+  const place = [placeLead, props.nameDesktop ? desktop : null].filter(Boolean).join(' · ')
+  const hostColor = useHostColor(row.hostId)
   const workerCount = row.workers.length
   const workersLabel =
     workerCount === 1
@@ -276,8 +279,14 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
                 ) : agent.agentType ? (
                   <MobileAgentIcon agentId={agent.agentType} size={13} />
                 ) : null}
+                <HostColorDot hostId={row.hostId} />
                 <Text style={styles.place} numberOfLines={1}>
-                  {place}
+                  {placeLead}
+                  {props.nameDesktop && desktop ? (
+                    <Text style={[styles.hostName, { color: hostColor }]}>
+                      {placeLead ? ` · ${desktop}` : desktop}
+                    </Text>
+                  ) : null}
                 </Text>
                 <View style={styles.trailing}>
                   {unread ? (
@@ -374,6 +383,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   stateNeedsYou: { color: colors.agentQuestionText, fontWeight: '600' },
   stateFailed: { color: colors.statusRed, fontWeight: '600' },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
+  hostName: { fontWeight: '600' },
   place: { ...type.meta, flexShrink: 1, minWidth: 0, color: colors.textMuted },
   trailing: {
     flexDirection: 'row',

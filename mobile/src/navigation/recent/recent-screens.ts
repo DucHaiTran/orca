@@ -236,6 +236,27 @@ export function forgetRecentScreensOf(hostId: string, targetId: string, keep: Re
   }
 }
 
+/** Names the repo of a host's rows recorded without one, once the host's list says it. */
+export function fileRecentScreensUnderRepos(hostId: string): void {
+  let changed = false
+  const next = recent.map((row) => {
+    const repo =
+      row.hostId === hostId && !row.repo && row.kind !== 'bot' && row.kind !== 'group'
+        ? recentRepoOf(hostId, row.targetId)
+        : undefined
+    if (!repo) {
+      return row
+    }
+    changed = true
+    return { ...row, repo }
+  })
+  if (changed) {
+    recent = next
+    notify()
+    persistRecent()
+  }
+}
+
 export function removeRecentScreen(entry: RecentScreen): void {
   const key = recentScreenKey(entry)
   recent = recent.filter((row) => recentScreenKey(row) !== key)

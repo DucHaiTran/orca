@@ -17,6 +17,7 @@ import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { HomeBotRow } from './home-bot-rows'
+import { HostColorChip } from '../../host-descriptors/HostColorMark'
 
 const keepNow = (now: number): number => now
 const noClock = (): number => 0
@@ -29,6 +30,8 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
   grouped?: boolean
   /** Another row in its list has the same name on another computer, so its line names its own. */
   nameComputer?: boolean
+  /** Its line starts with its computer's name in that computer's color, as Feed's rows do. */
+  computerChip?: boolean
   onOpen: (row: HomeBotRow, paneKey?: string) => void
 }) {
   const colors = useMobileColors()
@@ -79,9 +82,18 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
       unread={row.unread}
       preview={
         // A shared agent's row names no computer: it runs on its owner's.
-        props.nameComputer && row.kind !== 'shared'
+        props.nameComputer && !props.computerChip && row.kind !== 'shared'
           ? [row.hostLabel, limitText ?? row.preview].filter(Boolean).join(' · ')
           : (limitText ?? row.preview)
+      }
+      previewLeading={
+        props.computerChip && row.kind !== 'shared' ? (
+          <HostColorChip
+            hostId={row.pairedHostId}
+            // The paired name tells apart two computers whose hostnames match.
+            label={row.executionHost === LOCAL_EXECUTION_HOST_ID ? undefined : row.hostLabel}
+          />
+        ) : null
       }
       asking={limitText === null && row.kind === 'bot' && row.asking}
       age={row.age}
@@ -104,6 +116,7 @@ export const MobileHomeBotRows = memo(function MobileHomeBotRows(props: {
   grouped?: boolean
   /** Keys of the rows whose line names their computer. */
   nameComputer?: ReadonlySet<string>
+  computerChip?: boolean
   onOpen: (row: HomeBotRow, paneKey?: string) => void
 }) {
   return props.rows.map((row, index) => (
@@ -113,6 +126,7 @@ export const MobileHomeBotRows = memo(function MobileHomeBotRows(props: {
       divider={index > 0}
       grouped={props.grouped}
       nameComputer={props.nameComputer?.has(row.key)}
+      computerChip={props.computerChip}
       onOpen={props.onOpen}
     />
   ))

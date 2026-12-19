@@ -8,6 +8,10 @@ export function publishRecentRepos(hostId: string, repos: ReadonlyMap<string, st
   reposByHost.set(hostId, repos)
 }
 
+export function hasRecentRepos(hostId: string): boolean {
+  return reposByHost.has(hostId)
+}
+
 export function recentRepoOf(hostId: string, worktreeId: string): string | undefined {
   return reposByHost.get(hostId)?.get(worktreeId)
 }
@@ -33,13 +37,25 @@ function groupOf(entry: RecentScreen): { key: string; kind: RecentGroupKind; lab
     : { key: '\0other', kind: 'other', label: '' }
 }
 
-/** Rows by repo, each group newest first and the groups ordered by their newest row. */
+export type RecentComputer<T> = { hostId: string; groups: RecentGroup<T>[] }
+
+const KIND_ORDER: Record<RecentGroupKind, number> = { repo: 0, other: 1, bots: 2 }
+
+/**
+ * Rows by computer, then by repo with the computer's bots last; computers and repos are ordered by
+ * their newest row, and each group lists newest first.
+ */
 export function groupRecentItems<T extends { entry: RecentScreen }>(
   items: readonly T[]
-): RecentGroup<T>[] {
-  const groups = new Map<string, RecentGroup<T>>()
+): RecentComputer<T>[] {
+  const computers = new Map<string, Map<string, RecentGroup<T>>>()
   for (const item of [...items].sort((a, b) => b.entry.at - a.entry.at)) {
     const { key, kind, label } = groupOf(item.entry)
+    let groups = computers.get(item.entry.hostId)
+    if (!groups) {
+      groups = new Map()
+      computers.set(item.entry.hostId, groups)
+    }
     let group = groups.get(key)
     if (!group) {
       group = { key, kind, label, items: [] }
@@ -47,5 +63,9 @@ export function groupRecentItems<T extends { entry: RecentScreen }>(
     }
     group.items.push(item)
   }
-  return [...groups.values()]
+  return [...computers].map(([hostId, groups]) => ({
+    hostId,
+    // A stable sort keeps the newest-first order within each kind.
+    groups: [...groups.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
+  }))
 }

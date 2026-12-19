@@ -21,6 +21,11 @@ import {
 import { useRecentLiveSessions, type RecentLiveSession } from './recent-live-sessions'
 import { RecentScreenRow, type RecentItem } from './RecentScreenRow'
 import { groupRecentItems, type RecentGroup } from './recent-repos'
+import { HostColorDot } from '../../host-descriptors/HostColorMark'
+import { useHostColor } from '../../host-descriptors/host-colors'
+import { useHostDisplay } from '../../host-descriptors/use-host-display'
+import { useHostProfile } from '../../host-catalog/use-host-profile'
+import { useRecentRepoLookup } from './use-recent-repo-lookup'
 import { setRecentScreensGrouped, useRecentScreensGrouped } from './recent-screens-view'
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -135,6 +140,8 @@ export function RecentScreensSheet({
   const [pending, setPending] = useState<RecentScreen | null>(null)
   const nowMs = useNow(30_000, visible)
   const grouped = useRecentScreensGrouped()
+  const repoReads = useRecentRepoLookup(items, visible && grouped)
+  const groups = useMemo(() => (repoReads >= 0 ? groupRecentItems(items) : []), [items, repoReads])
   const renderRow = (item: RecentItem) => {
     const key = recentScreenKey(item.entry)
     return (
@@ -178,7 +185,7 @@ export function RecentScreensSheet({
         <View style={styles.list}>
           <MobileSegmentedControl
             segments={[
-              { value: 'grouped', label: t('recent.view.grouped', 'By repo') },
+              { value: 'grouped', label: t('recent.view.grouped', 'By computer') },
               { value: 'flat', label: t('recent.view.flat', 'Timeline') }
             ]}
             selected={grouped ? 'grouped' : 'flat'}
@@ -187,19 +194,39 @@ export function RecentScreensSheet({
             onSheet
             style={styles.toggle}
           />
-          {(grouped ? groupRecentItems(items) : [{ key: 'all', items } as const]).map((group) => (
-            <View key={group.key}>
-              {'kind' in group ? (
-                <Text style={styles.groupHeader} numberOfLines={1}>
-                  {groupLabel(group, t)}
-                </Text>
-              ) : null}
-              {group.items.map(renderRow)}
-            </View>
-          ))}
+          {grouped
+            ? groups.map((computer) => (
+                <View key={computer.hostId}>
+                  <RecentComputerHeader hostId={computer.hostId} />
+                  {computer.groups.map((group) => (
+                    <View key={group.key}>
+                      <Text style={styles.groupHeader} numberOfLines={1}>
+                        {groupLabel(group, t)}
+                      </Text>
+                      {group.items.map(renderRow)}
+                    </View>
+                  ))}
+                </View>
+              ))
+            : items.map(renderRow)}
         </View>
       )}
     </BottomDrawer>
+  )
+}
+
+/** A computer's section: its color and the name it was paired under. */
+function RecentComputerHeader({ hostId }: { hostId: string }) {
+  const styles = useThemedStyles(stylesSheet)
+  const name = useHostDisplay(useHostProfile(hostId)).title
+  const color = useHostColor(hostId)
+  return (
+    <View style={styles.computerHeader} accessibilityRole="header">
+      <HostColorDot hostId={hostId} size={9} />
+      <Text style={[styles.computerName, { color }]} numberOfLines={1}>
+        {name || hostId}
+      </Text>
+    </View>
   )
 }
 
@@ -216,12 +243,20 @@ function groupLabel(group: RecentGroup<RecentItem>, t: Translate): string {
 
 const stylesSheet = themedStyleSheet((colors) => ({
   toggle: { marginHorizontal: spacing.sm, marginBottom: spacing.sm },
+  computerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingTop: spacing.lg
+  },
+  computerName: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
   groupHeader: {
     color: colors.textSecondary,
     fontSize: 13,
     fontWeight: '600',
     paddingHorizontal: spacing.sm,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.xs
   },
   empty: { paddingVertical: spacing.xl, alignItems: 'center' },

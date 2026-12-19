@@ -24,18 +24,6 @@ export const MobileHomeBots = memo(function MobileHomeBots(props: {
   const t = useMobileTranslation()
   const homeListStyles = useThemedStyles(homeListStylesSheet)
   const shown = useMemo(() => props.rows.slice(0, BOT_ROWS_SHOWN), [props.rows])
-  // Only rows that would read the same name their computer; the Bots tab groups by computer.
-  const named = useMemo(
-    () =>
-      new Set(
-        shown
-          .filter((row) =>
-            shown.some((other) => other.title === row.title && other.placeKey !== row.placeKey)
-          )
-          .map((row) => row.key)
-      ),
-    [shown]
-  )
   const total = props.rows.length
   if (total === 0 && !props.placeholder) {
     return null
@@ -60,7 +48,7 @@ export const MobileHomeBots = memo(function MobileHomeBots(props: {
         props.placeholder
       ) : (
         <View style={homeListStyles.group}>
-          <MobileHomeBotRows rows={shown} grouped nameComputer={named} onOpen={props.onOpen} />
+          <MobileHomeBotRows rows={shown} grouped computerChip onOpen={props.onOpen} />
           {props.placeholder}
         </View>
       )}

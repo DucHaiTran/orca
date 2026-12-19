@@ -119,6 +119,8 @@ vi.mock('../components/icons/MobileAgentIcon', () => ({ MobileAgentIcon: () => n
 vi.mock('../bots/MobileBotAvatar', () => ({ MobileBotAvatar: () => null }))
 vi.mock('./presentation/AgentSpinner', () => ({ AgentSpinner: () => null }))
 vi.mock('../home/MobileHomeSectionHeading', () => ({ MobileHomeSectionHeading: () => null }))
+vi.mock('../host-descriptors/host-colors', () => ({ useHostColor: () => '#60a5fa' }))
+vi.mock('../host-descriptors/HostColorMark', () => ({ HostColorDot: () => null }))
 vi.mock('../host-descriptors/use-host-display', () => ({
   useHostDisplay: () => ({ title: 'Computer' })
 }))
