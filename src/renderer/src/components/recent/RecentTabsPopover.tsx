@@ -19,6 +19,10 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { activateWorkspaceTabPaletteResult } from '@/lib/workspace/search/tabs/workspace-tab-palette-activation'
 import { cn } from '@/lib/class-names'
+import { readBots } from '@/lib/bot-catalog'
+import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
+import { findBotByWorkspace } from '@/components/bots/bot-workspace'
+import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
 import { groupRecentByComputer, splitRecentBots } from '../../../../shared/recent/recent-grouping'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { TabContentType } from '../../../../shared/workspace-layout/tab-groups/tab-types'
@@ -117,7 +121,14 @@ function RecentList({ view, onDone }: { view: RecentView; onDone: () => void }) 
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const items = useMemo(() => {
     void [tabs, repos, worktreesByRepo]
-    return buildDesktopRecentItems(useAppStore.getState())
+    return buildDesktopRecentItems(
+      useAppStore.getState(),
+      (worktreeId) =>
+        (
+          findBotByWorkspace(readBots(), worktreeId) ??
+          botOfHomeWorkspace(readBotGroups(), worktreeId)
+        )?.name ?? null
+    )
   }, [tabs, repos, worktreesByRepo])
   const open = (item: DesktopRecentItem) => {
     activateWorkspaceTabPaletteResult({

@@ -30,7 +30,9 @@ function tabTitle(tab: Tab): string {
 
 /** Every workspace's tabs, most recently focused first: what the desktop's Recent lists. */
 export function buildDesktopRecentItems(
-  state: Pick<AppState, 'unifiedTabsByWorktree' | 'repos' | 'getKnownWorktreeById'>
+  state: Pick<AppState, 'unifiedTabsByWorktree' | 'repos' | 'getKnownWorktreeById'>,
+  /** The bot or group whose home this workspace is, by name. */
+  botNameOf: (worktreeId: string) => string | null = () => null
 ): DesktopRecentItem[] {
   const repoNames = new Map(state.repos.map((repo) => [repo.id, repo.displayName]))
   const items: DesktopRecentItem[] = []
@@ -44,13 +46,15 @@ export function buildDesktopRecentItems(
       if (!worktree) {
         continue
       }
-      const isBot = tab.contentType === 'room' || Boolean(worktree.botOwner)
+      const homeOf = botNameOf(worktreeId)
+      const isBot = tab.contentType === 'room' || homeOf !== null || Boolean(worktree.botOwner)
       items.push({
         key: `${worktreeId}\n${tab.id}`,
         tab,
         contentType: tab.contentType,
-        title: tabTitle(tab),
-        workspace: worktree.displayName,
+        // A bot's home chat reads as the bot, as on the phone; the tab's title goes under it.
+        title: homeOf ?? tabTitle(tab),
+        workspace: homeOf ? tabTitle(tab) : worktree.displayName,
         hostId: tab.executionHostId ?? worktree.hostId ?? LOCAL_EXECUTION_HOST_ID,
         repo: repoNames.get(worktree.repoId) ?? null,
         isBot,

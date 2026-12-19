@@ -325,8 +325,9 @@ export const CARD_IDENTITY_PARTS = {
       onClick={card.handleWorkspaceQuickAction}
     />
   )),
-  QuickOpenActions: part([], (_props, _children, card) => (
+  QuickOpenActions: part(['clearDelete'], (props, _children, card) => (
     <WorktreeCardQuickOpenActions
+      clearDelete={props.clearDelete === true}
       worktreeId={card.worktree.id}
       hostId={card.worktree.hostId}
       isFolder={card.isFolder}

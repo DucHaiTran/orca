@@ -29,8 +29,11 @@ export function WorktreeCardQuickOpenActions({
   worktreeId,
   hostId,
   isFolder,
+  clearDelete = false,
   onPointerDown
 }: {
+  /** In the title row, leave room for the hover delete button that covers the row's end. */
+  clearDelete?: boolean
   worktreeId: string
   hostId: ExecutionHostId | undefined
   isFolder: boolean
@@ -58,7 +61,8 @@ export function WorktreeCardQuickOpenActions({
     <span
       className={cn(
         'ml-auto inline-flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity',
-        'group-hover/worktree-card:opacity-100 group-focus-within/worktree-card:opacity-100'
+        'group-hover/worktree-card:opacity-100 group-focus-within/worktree-card:opacity-100',
+        clearDelete && 'mr-5'
       )}
     >
       {actions.map(({ target, label, Icon }) => (

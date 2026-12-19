@@ -194,6 +194,11 @@
               },
               "children": [{ "el": "PrimaryStar" }]
             },
+            {
+              "el": "QuickOpenActions",
+              "when": "!ws.isRenaming && !vars.hasMetaRow",
+              "props": { "clearDelete": "=place.deleteQuickAction" }
+            },
             { "el": "DeleteQuickAction", "when": "place.deleteQuickAction" }
           ]
         },
