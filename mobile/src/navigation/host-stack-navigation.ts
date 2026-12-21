@@ -2,6 +2,7 @@ import { BRIDGE_MAX_ROUTE_PARAM_CHARS } from '../mobile-web-shell/bridge/protoco
 import { BRIDGE_OPEN_ROUTE_PARAM } from '../mobile-web-shell/bridge/page-lifecycle/bridge-route-update'
 import { focusedIndex } from '../mobile-web-shell/routing/native-stack-return'
 import { hostParamMatches, isSameScreen } from './host-stack-route-match'
+import { STANDALONE_SESSION_PARAM, withoutStandalone } from './host-stack-standalone'
 
 export type HostStackNavigationState = Readonly<{
   key?: string
@@ -84,16 +85,7 @@ export const HOST_SESSION_ROUTE = '[hostId]/session/[worktreeId]'
 export const HOST_GROUP_ROUTE = '[hostId]/group/[groupId]'
 const HOST_INDEX_ROUTE = '[hostId]/index'
 
-// A session opened in its host list's place (Home's agent and bot rows), so Back leaves the host instead of showing the list.
-export const STANDALONE_SESSION_PARAM = 'standalone'
-
-export function isStandaloneSessionHref(href: string): boolean {
-  const [path = '', query = ''] = (href.split('#')[0] ?? '').split('?')
-  return (
-    /^\/h\/[^/]+\/session\//.test(path) &&
-    query.split('&').includes(`${STANDALONE_SESSION_PARAM}=1`)
-  )
-}
+export { isStandaloneSessionHref, STANDALONE_SESSION_PARAM } from './host-stack-standalone'
 
 function isSessionRoute(target: HostStackRouteTarget): boolean {
   return target.name === HOST_SESSION_ROUTE
@@ -175,12 +167,18 @@ export function navigateToHostStackRoute(
   navigation: HostStackRootNavigation,
   router: HostStackRouter,
   hostId: string,
-  target: HostStackRouteTarget,
+  requested: HostStackRouteTarget,
   openInHostDocument = false
 ): HostStackNavigationController {
   const state = navigation.getState()
   const hostState = state && focusedHostRoute(state)?.state
   const focused = hostState && focusedRouteOf(hostState)
+  // With this host's list already on screen, a standalone session opens over it so Back returns there.
+  const listShown =
+    hostState?.key &&
+    focused?.name === HOST_INDEX_ROUTE &&
+    hostParamMatches(focused.params?.hostId, hostId)
+  const target = listShown ? withoutStandalone(requested) : requested
   if (
     hostState?.key &&
     focused?.key &&

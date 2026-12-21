@@ -112,6 +112,8 @@ export function ShellRecentButton({
   if (x === null) {
     return null
   }
+  // Dimmed and asleep with the page's bar, as while a screen is still opening.
+  const look = slot.kind === 'at' ? slot : null
   return (
     <View
       style={[
@@ -119,8 +121,10 @@ export function ShellRecentButton({
         {
           top: insets.top + (NAV_BAR_HEIGHT - NAV_BAR_BUTTON_SIZE) / 2,
           left: x - NAV_BAR_BUTTON_SIZE / 2
-        }
+        },
+        look && look.opacity < 1 && { opacity: look.opacity }
       ]}
+      pointerEvents={look && !look.tappable ? 'none' : 'auto'}
     >
       <RecentScreensButton />
     </View>

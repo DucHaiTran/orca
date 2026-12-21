@@ -62,7 +62,7 @@ internal class MobileWebShellSpare(
   // A parked page has no screen to have been tapped on.
   override fun documentExternalNavigation(url: String) = Unit
 
-  override fun documentBarSlot(x: Double) = Unit
+  override fun documentBarSlot(slot: MobileWebShellBarSlot) = Unit
 
   /** The adopting view sees what a fresh document would have reported, ready last. */
   fun handOver(sink: MobileWebShellDocumentSink) {

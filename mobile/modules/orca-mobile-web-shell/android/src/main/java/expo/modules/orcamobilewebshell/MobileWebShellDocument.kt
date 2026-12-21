@@ -40,7 +40,7 @@ internal interface MobileWebShellDocumentSink {
   fun documentLoadState(payload: Map<String, Any>)
   fun documentBridgeMessage(json: String)
   fun documentExternalNavigation(url: String)
-  fun documentBarSlot(x: Double)
+  fun documentBarSlot(slot: MobileWebShellBarSlot)
 }
 
 /** One WebView and every fence on it, apart from React. The view hosts it and lays it out. */

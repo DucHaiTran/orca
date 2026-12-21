@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type RefCallback } from 'react'
 import type { NativeSyntheticEvent } from 'react-native'
 import type { OrcaMobileWebShellViewHandle } from '../../../modules/orca-mobile-web-shell/src'
-import { readShellBarSlot, type ShellBarSlot } from './shell-bar-slot'
+import { readShellBarSlot, sameShellBarSlot, type ShellBarSlot } from './shell-bar-slot'
 
 export type ShellBar = {
   slot: ShellBarSlot
@@ -22,14 +22,13 @@ export function useShellBar(bridgeViewRef: RefCallback<OrcaMobileWebShellViewHan
     },
     [bridgeViewRef]
   )
-  const onBarSlot = useCallback((event: NativeSyntheticEvent<{ x: number }>) => {
-    const next = readShellBarSlot(event.nativeEvent.x)
-    setSlot((held) =>
-      held.kind === next.kind && (held.kind !== 'at' || next.kind !== 'at' || held.x === next.x)
-        ? held
-        : next
-    )
-  }, [])
+  const onBarSlot = useCallback(
+    (event: NativeSyntheticEvent<{ x: number; opacity?: number; tappable?: boolean }>) => {
+      const next = readShellBarSlot(event.nativeEvent)
+      setSlot((held) => (sameShellBarSlot(held, next) ? held : next))
+    },
+    []
+  )
   // A view that is going away has no page left to move.
   const watch = useCallback<ShellBar['watch']>((y, backX, rightX, step) => {
     void view.current?.watchBar?.(y, backX, rightX, step)?.catch(() => {})

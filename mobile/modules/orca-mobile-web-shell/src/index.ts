@@ -29,7 +29,10 @@ export type OrcaMobileWebShellViewProps = ViewProps & {
     event: NativeSyntheticEvent<MobileWebShellExternalNavigationPayload>
   ) => void
   // Android only: the centre (CSS px) of the free place on the page's bar, as watchBar asked; -1 own Recent, -2 no bar.
-  onBarSlot?: (event: NativeSyntheticEvent<{ x: number }>) => void
+  // With a place, the bar's look at Back: its opacity (a dimmed bar) and whether it takes taps.
+  onBarSlot?: (
+    event: NativeSyntheticEvent<{ x: number; opacity?: number; tappable?: boolean }>
+  ) => void
   // iOS only: a left-edge swipe fires onBackEdgeSwipe instead of reaching the page. Android has the hardware key.
   backEdgeSwipe?: boolean
   onBackEdgeSwipe?: () => void

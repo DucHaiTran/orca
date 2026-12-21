@@ -3,10 +3,23 @@ package expo.modules.orcamobilewebshell
 /** The page's one-way report of where its bar has room for the shell's Recent: a number, never page text. */
 internal const val MOBILE_WEB_SHELL_BAR_OBJECT = "orcaShellBar"
 
-/** Reads a report; anything but a plain finite number is dropped. */
-internal fun mobileWebShellBarSlot(message: String?): Double? {
-  if (message == null || message.length > 24) return null
-  return message.toDoubleOrNull()?.takeIf { it.isFinite() }
+/** Recent's place, and how the page's bar looks there: its Back's opacity and whether it takes taps. */
+internal data class MobileWebShellBarSlot(val x: Double, val opacity: Double, val tappable: Boolean)
+
+/** Reads a report, `x` or `x,opacity,tappable`; anything but plain finite numbers is dropped. */
+internal fun mobileWebShellBarSlot(message: String?): MobileWebShellBarSlot? {
+  if (message == null || message.length > 48) return null
+  val parts = message.split(',')
+  val x = parts[0].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+  if (parts.size == 1) return MobileWebShellBarSlot(x, 1.0, true)
+  if (parts.size != 3) return null
+  val opacity = parts[1].toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: return null
+  val tappable = when (parts[2]) {
+    "1" -> true
+    "0" -> false
+    else -> return null
+  }
+  return MobileWebShellBarSlot(x, opacity, tappable)
 }
 
 /**
@@ -69,7 +82,22 @@ private val BAR_WATCH_SCRIPT = """
   function controlAt(x){var h=hitAt(x);return h&&h.closest('[role="button"],[role="link"],button,a')}
   function box(e){return e.getBoundingClientRect()}
   function small(e){return e&&box(e).width<=72}
-  function report(x){var out=window.$MOBILE_WEB_SHELL_BAR_OBJECT;if(out)out.postMessage(String(x))}
+  // How the bar looks at Back: its opacity, any dim layer laid over it, and whether it takes taps.
+  function look(){
+    var b=controlAt(backX);if(!b)return '1,1';
+    var o=1,tap=!b.closest('[aria-disabled="true"],[disabled]');
+    for(var e=b;e&&e!==document.documentElement;e=e.parentElement){
+      var s=getComputedStyle(e);o*=parseFloat(s.opacity)||0;
+      if(s.pointerEvents==='none')tap=false;
+      for(var k=e.lastElementChild;k&&k!==b;k=k.previousElementSibling){
+        if(k.contains(b)||k.style.pointerEvents!=='none'||k.style.position!=='absolute')break;
+        var ks=getComputedStyle(k);
+        if(ks.backgroundColor==='rgb(0, 0, 0)')o*=1-(parseFloat(ks.opacity)||0);
+      }
+    }
+    return Math.round(o*100)/100+','+(tap?1:0);
+  }
+  function report(x){var out=window.$MOBILE_WEB_SHELL_BAR_OBJECT;if(out)out.postMessage(x>=0?x+','+look():String(x))}
   function restore(){moved.forEach(function(b){b.style.transform=''});moved=[]}
   function occupied(){
     var h=hitAt(rightX);
@@ -107,7 +135,7 @@ private val BAR_WATCH_SCRIPT = """
     clearTimeout(settled);settled=setTimeout(place,450);
   }
   var watch=new MutationObserver(changed);
-  watch.observe(document.body,{childList:true,subtree:true});
+  watch.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','aria-disabled','disabled']});
   addEventListener('resize',changed);
   document.addEventListener('touchend',changed,{capture:true,passive:true});
   window.__orcaBarRoom=function(){

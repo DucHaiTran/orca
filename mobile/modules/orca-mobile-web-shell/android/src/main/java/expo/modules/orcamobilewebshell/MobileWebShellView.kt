@@ -83,5 +83,6 @@ internal class OrcaMobileWebShellView(
 
   override fun documentExternalNavigation(url: String) = onExternalNavigation(mapOf("url" to url))
 
-  override fun documentBarSlot(x: Double) = onBarSlot(mapOf("x" to x))
+  override fun documentBarSlot(slot: MobileWebShellBarSlot) =
+    onBarSlot(mapOf("x" to slot.x, "opacity" to slot.opacity, "tappable" to slot.tappable))
 }

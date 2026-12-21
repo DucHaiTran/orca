@@ -1,17 +1,34 @@
 /** Where the page's bar has room for Recent, as its native watcher reports it. */
 export type ShellBarSlot =
-  | { kind: 'at'; x: number }
+  /** `opacity` and `tappable` follow the page's Back, so Recent dims and sleeps with the bar. */
+  | { kind: 'at'; x: number; opacity: number; tappable: boolean }
   /** The page draws its own Recent. */
   | { kind: 'own' }
   /** Nothing said yet, or a menu, sheet or full-screen view covers the bar. */
   | { kind: 'unknown' }
 
 /** Reads one report: a centre in CSS px, -1 for a page with its own Recent, any other negative for no bar. */
-export function readShellBarSlot(x: number): ShellBarSlot {
+export function readShellBarSlot(report: {
+  x: number
+  opacity?: number
+  tappable?: boolean
+}): ShellBarSlot {
+  const { x } = report
   if (!Number.isFinite(x)) {
     return { kind: 'unknown' }
   }
-  return x >= 0 ? { kind: 'at', x } : x === -1 ? { kind: 'own' } : { kind: 'unknown' }
+  if (x < 0) {
+    return x === -1 ? { kind: 'own' } : { kind: 'unknown' }
+  }
+  const opacity = Number.isFinite(report.opacity) ? Math.min(1, Math.max(0, report.opacity!)) : 1
+  return { kind: 'at', x, opacity, tappable: report.tappable !== false }
+}
+
+export function sameShellBarSlot(a: ShellBarSlot, b: ShellBarSlot): boolean {
+  if (a.kind !== 'at' || b.kind !== 'at') {
+    return a.kind === b.kind
+  }
+  return a.x === b.x && a.opacity === b.opacity && a.tappable === b.tappable
 }
 
 /**
