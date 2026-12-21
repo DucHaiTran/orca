@@ -20,11 +20,10 @@ import {
 import { customKeyModalStylesSheet } from './CustomKeyModal.styles'
 import { sliceAtCodeUnitLimit } from '../../../../../src/shared/text/surrogate-safe-text-slice'
 import { updateStoredCustomKeys, type CustomKey } from '../../key-input/terminal-custom-keys'
+import { customKeyDraft, type CustomKeyDraft } from './custom-key-draft'
 import type { Translate } from '../../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../../theme/themed-styles'
-
-type Kind = 'combo' | 'text'
 
 // Alt/Option sends the ESC prefix a terminal reads; Cmd is absent because macOS takes it before the shell.
 const SHORTCUT_MODIFIERS: { id: TerminalShortcutModifier; label: string }[] = [
@@ -67,15 +66,17 @@ function keyLabel(key: string): string {
 
 type Props = {
   visible: boolean
+  /** The key to change; absent adds a new one. */
+  editKey?: CustomKey | null
   onClose: () => void
-  onKeysChanged: (keys: CustomKey[]) => void
+  onKeysChanged: (keys: CustomKey[], saved: CustomKey) => void
 }
 
-// Add a key to the terminal's row: a key combo built from switches, or text to type.
-export function CustomKeyModal({ visible, onClose, onKeysChanged }: Props) {
+// Add or change a key of the terminal's row: a key combo built from switches, or text to type.
+export function CustomKeyModal({ visible, editKey = null, onClose, onKeysChanged }: Props) {
   const styles = useThemedStyles(customKeyModalStylesSheet)
   const t = useMobileTranslation()
-  const [kind, setKind] = useState<Kind>('combo')
+  const [kind, setKind] = useState<CustomKeyDraft['kind']>('combo')
   const [pickingKey, setPickingKey] = useState(false)
   const [shortcutKey, setShortcutKey] = useState('c')
   const [shortcutModifiers, setShortcutModifiers] = useState<TerminalShortcutModifier[]>(['ctrl'])
@@ -88,31 +89,36 @@ export function CustomKeyModal({ visible, onClose, onKeysChanged }: Props) {
   if (visible !== previousVisible) {
     setPreviousVisible(visible)
     if (visible) {
-      setKind('combo')
+      const draft = customKeyDraft(editKey)
+      setKind(draft.kind)
       setPickingKey(false)
-      setShortcutKey('c')
-      setShortcutModifiers(['ctrl'])
-      setMacroLabel('')
-      setMacroText('')
-      setMacroEnter(true)
+      setShortcutKey(draft.shortcut.key)
+      setShortcutModifiers(draft.shortcut.modifiers)
+      setMacroLabel(draft.label)
+      setMacroText(draft.text)
+      setMacroEnter(draft.enter)
     }
   }
 
-  const addKey = useCallback(
+  const saveKey = useCallback(
     async (key: Omit<CustomKey, 'id'>) => {
-      const newKey: CustomKey = { ...key, id: `custom-${Date.now()}` }
+      const saved: CustomKey = { ...editKey, ...key, id: editKey?.id ?? `custom-${Date.now()}` }
       let updated: CustomKey[]
       // Page storage can refuse a write (size, unseeded key); keep the sheet open rather than claim it saved.
       try {
-        updated = await updateStoredCustomKeys((keys) => [...keys, newKey])
+        updated = await updateStoredCustomKeys((keys) =>
+          keys.some((item) => item.id === saved.id)
+            ? keys.map((item) => (item.id === saved.id ? saved : item))
+            : [...keys, saved]
+        )
       } catch (error) {
         console.warn('[custom-keys] the store would not take this key', error)
         return
       }
-      onKeysChanged(updated)
+      onKeysChanged(updated, saved)
       onClose()
     },
-    [onClose, onKeysChanged]
+    [editKey, onClose, onKeysChanged]
   )
 
   const shortcut = useMemo(
@@ -123,15 +129,15 @@ export function CustomKeyModal({ visible, onClose, onKeysChanged }: Props) {
   const macroName = macroLabel.trim() || macroFallbackName
   const canAdd = kind === 'combo' ? shortcut !== null : macroText.trim().length > 0
 
-  const add = () => {
+  const save = () => {
     if (kind === 'combo') {
       if (shortcut) {
-        void addKey({ label: shortcut.label, bytes: shortcut.bytes, enter: false })
+        void saveKey({ label: shortcut.label, bytes: shortcut.bytes, enter: false })
       }
       return
     }
     if (macroName && macroText) {
-      void addKey({
+      void saveKey({
         label: macroName,
         bytes: macroEnter ? `${macroText}\r` : macroText,
         enter: false
@@ -218,13 +224,17 @@ export function CustomKeyModal({ visible, onClose, onKeysChanged }: Props) {
       ) : (
         <>
           <SheetHeader
-            title={t('components.customKeyModal.title', 'Add a key')}
+            title={
+              editKey
+                ? t('components.customKeyModal.editTitle', 'Edit key')
+                : t('components.customKeyModal.title', 'Add a key')
+            }
             // What the new key will read, kept as a line even when empty so switching kinds doesn't move the title.
             subtitle={kind === 'combo' ? (shortcut?.label ?? '') : macroName}
             leading={{ label: t('common.cancel', 'Cancel'), onPress: onClose }}
             trailing={{
-              label: t('components.customKeyModal.add', 'Add'),
-              onPress: add,
+              label: editKey ? t('common.save', 'Save') : t('components.customKeyModal.add', 'Add'),
+              onPress: save,
               disabled: !canAdd
             }}
           />

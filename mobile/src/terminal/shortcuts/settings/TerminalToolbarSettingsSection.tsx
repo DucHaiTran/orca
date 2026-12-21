@@ -43,7 +43,7 @@ type Props = TerminalKeySettingsProps & {
 }
 
 /** Only phones have the toolbar; tablets keep the scrolling key row. */
-export function useTerminalToolbarShown(): boolean {
+function useTerminalToolbarShown(): boolean {
   const { width, height } = useWindowDimensions()
   return !getResponsiveLayoutMetrics(width, height).isTabletLayout
 }
@@ -94,7 +94,6 @@ function ToolbarSection({
 
   return (
     <SettingsSection
-      first
       title={t('components.terminalToolbarSettings.toolbar', 'Toolbar')}
       footer={
         editing

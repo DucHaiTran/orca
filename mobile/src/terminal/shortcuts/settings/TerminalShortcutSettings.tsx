@@ -31,24 +31,21 @@ import { customKeyBytes, keyName, withVisibleOrder } from './terminal-key-row-en
 import { SmartRailRow } from '../../../components/list/SmartRailRow'
 import { useThemedStyles } from '../../../theme/themed-styles'
 import type { TerminalKeySettingsProps } from './terminal-key-settings-props'
-import {
-  TerminalToolbarSettingsSection,
-  useTerminalToolbarShown
-} from './TerminalToolbarSettingsSection'
+import { TerminalToolbarSettingsSection } from './TerminalToolbarSettingsSection'
+import { TerminalKeyPadSettingsSection } from '../../session/accessory-keys/key-pad/TerminalKeyPadSettingsSection'
 
 // Absolutely positioned DragReorderList rows require one fixed height per list.
 const KEY_ROW_HEIGHT = 48
 const CUSTOM_KEY_ROW_HEIGHT = 60
 const NEW_KEY = '\u0000new'
 
-/** The Key row page: the phone toolbar, the keys under ⋯ and your own keys, then the row's switches. */
+/** The Key row page: the two-row key pad, the phone toolbar, the keys under ⋯ and your own keys, then the row's switches. */
 export function TerminalShortcutSettings(props: TerminalKeySettingsProps): React.JSX.Element {
   const { editing, scrollRef, scrollOffsetY, scrollContentHeight, onDragActiveChange } = props
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
   const hasPad = useDirectionPadAvailable()
-  const showToolbar = useTerminalToolbarShown()
   const defaultLayout = useCallback(() => getDefaultTerminalAccessoryLayout(hasPad), [hasPad])
   const loadShortcutLayout = useCallback(() => loadTerminalAccessoryLayout(hasPad), [hasPad])
   const {
@@ -192,6 +189,7 @@ export function TerminalShortcutSettings(props: TerminalKeySettingsProps): React
 
   return (
     <>
+      <TerminalKeyPadSettingsSection customKeys={customKeys} />
       <TerminalToolbarSettingsSection
         {...props}
         toolbarItemIds={shortcutLayout.toolbarItemIds}
@@ -200,7 +198,6 @@ export function TerminalShortcutSettings(props: TerminalKeySettingsProps): React
         adoptStoredCustomKeys={adoptStoredCustomKeys}
       />
       <SettingsSection
-        first={!showToolbar}
         title={t('components.terminalShortcutSettings.moreKeys', 'More keys')}
         footer={
           editing

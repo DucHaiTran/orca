@@ -1534,7 +1534,8 @@
       "keyCombo": "Key combo",
       "text": "Text",
       "name": "Name on the key",
-      "labelPlaceholder": "e.g. Build"
+      "labelPlaceholder": "e.g. Build",
+      "editTitle": "Edit key"
     },
     "dragReorderRow": {
       "dragToReorder": "Drag to reorder",
@@ -4015,6 +4016,46 @@
     },
     "terminal": {
       "inputLabel": "Terminal input"
+    },
+    "terminalKeyPad": {
+      "groupActions": "Actions",
+      "groupModifiers": "Modifiers",
+      "groupCtrl": "Ctrl",
+      "groupAlt": "Alt",
+      "groupSymbols": "Symbols",
+      "addKey": "Add a key",
+      "editKey": "Edit this key",
+      "moveToPage": "Move to page {{number}}",
+      "removeKey": "Remove from this page",
+      "replaceWith": "Replace with",
+      "newKey": "New command, text or combo…",
+      "title": "Key pad",
+      "hint": "Swipe the pad to turn pages. On your own pages, tap + to add a key, hold a key to change it, or hold and drag to move it.",
+      "turnBackOn": "Turn it back on in Settings > Terminal > Key row.",
+      "modifierHint": "Double tap to lock.",
+      "holdFor": "Hold for {{key}}.",
+      "holdToChange": "Hold to change this key, or hold and drag to move it.",
+      "options": "Key pad options",
+      "pageOf": "Key page {{number}} of {{count}}",
+      "settingsFooterOn": "In a terminal, tap + on your own page to add a key, hold a key to change it, or hold and drag to move it. The toolbar below is used when the key pad is off.",
+      "settingsFooterOff": "Shows two rows of keys on every terminal, with pages you can swipe between.",
+      "removePageTitle": "Remove page {{number}}?",
+      "removePageMessage": "Its keys leave the pad. Commands you made stay in Your keys.",
+      "remove": "Remove",
+      "resetTitle": "Reset key pages?",
+      "resetMessage": "Goes back to the fixed page and one with your own keys. Commands you made are kept.",
+      "reset": "Reset",
+      "enable": "Two-row key pad",
+      "fixedPageSummary": "Esc, Tab, Ctrl, Alt, arrows and more",
+      "emptyPage": "No keys yet",
+      "addPage": "Add a page",
+      "resetPages": "Reset pages",
+      "fixedPage": "Fixed keys",
+      "page": "Page {{number}}",
+      "movePageEarlier": "Move {{page}} earlier",
+      "movePageLater": "Move {{page}} later",
+      "showFixedPage": "Show fixed keys",
+      "removePage": "Remove {{page}}"
     }
   },
   "chat": {
