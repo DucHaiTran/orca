@@ -33,6 +33,7 @@ import { handOffPastedPairingCode } from '../pairing/pasted-pairing-code'
 import { useMobileHomeData } from './use-mobile-home-data'
 import { useHomeSparePage } from './use-home-spare-page'
 import { HOME_BAR_TABS, HOME_TABS, type HomeTabId } from './tabs/home-tabs'
+import { useHomeTabRequest } from './home-tab-request'
 import { MobileHomeActivityTab } from './tabs/MobileHomeActivityTab'
 import { MobileHomeAgentsTab } from './tabs/MobileHomeAgentsTab'
 import { MobileHomeAutomationsTab } from './tabs/MobileHomeAutomationsTab'
@@ -102,6 +103,8 @@ export function MobileHomeScreen() {
     setTab(next)
     setVisitedTabs((visited) => (visited.has(next) ? visited : new Set([...visited, next])))
   }, [])
+
+  useHomeTabRequest(selectTab)
 
   // Android Back from another tab returns to Feed before it leaves the app.
   useFocusEffect(

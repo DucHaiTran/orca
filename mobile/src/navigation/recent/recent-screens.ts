@@ -264,6 +264,16 @@ export function removeRecentScreen(entry: RecentScreen): void {
   persistRecent()
 }
 
+/** Forgets what this device opened; the computers' open sessions still list themselves. */
+export function clearRecentScreens(): void {
+  // After the stored list is read, or the read would merge it back.
+  void load().then(() => {
+    recent = EMPTY
+    notify()
+    persistRecent()
+  })
+}
+
 export function useRecentScreens(): readonly RecentScreen[] {
   return useSyncExternalStore(subscribe, readSnapshot, () => EMPTY)
 }
