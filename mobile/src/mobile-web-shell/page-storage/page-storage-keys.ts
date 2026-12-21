@@ -20,7 +20,9 @@ const CLOSED_BOT_GROUP_THREADS_PREFIX = 'orca:closedBotGroupThreads:'
 
 export const TERMINAL_SHORTCUT_STORAGE_KEYS = [
   'orca:terminal-accessory-layout',
-  'orca:custom-accessory-keys'
+  'orca:custom-accessory-keys',
+  /** The two-row key pad: on or off, and its pages. */
+  'orca:terminal-key-pad'
 ] as const
 
 export const TERMINAL_SETTINGS_STORAGE_KEYS = [
@@ -51,6 +53,8 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   'orca:hostDockWidth',
   'orca:terminal-accessory-layout',
   'orca:custom-accessory-keys',
+  /** The two-row key pad: on or off, and its pages. */
+  'orca:terminal-key-pad',
   'orca:defaultSessionView',
   /** Legacy journal access for embedded pages served by older hosts. */
   'orca:mobileStructuredSendOperations:v1',
@@ -104,6 +108,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:fileExplorerCompactFolders',
   'orca:terminal-input-history',
   'orca:terminal-direction-pad',
+  'orca:terminal-key-pad',
   'orca:terminalPredictiveEchoMode',
   'orca:terminalPredictiveEchoStyle',
   'orca:browserViewModes',
