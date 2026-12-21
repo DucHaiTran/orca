@@ -34,7 +34,14 @@ const tabSchema = z.looseObject({
   parentTabId: z.string().optional().catch(undefined),
   leafId: z.string().optional().catch(undefined),
   agentStatus: z
-    .looseObject({ agentType: z.string().nullish(), state: z.string().optional() })
+    .looseObject({
+      agentType: z.string().nullish(),
+      state: z.string().optional(),
+      providerSession: z
+        .looseObject({ id: z.string(), transcriptPath: z.string().optional().catch(undefined) })
+        .nullish()
+        .catch(null)
+    })
     .nullish()
     .catch(null),
   launchAgent: z.string().nullish().catch(null),
@@ -81,9 +88,25 @@ function terminalTabsOf(tabs: readonly z.infer<typeof tabSchema>[]): WorkspaceTe
 // Which tab shows each pane, from the last read: a chat's pane key names its conversation, not its tab.
 const tabIdByPane = new Map<string, string>()
 
+/** A terminal agent's own session, as its tab last reported it. */
+export type PaneProviderSession = { agent: string; id: string; transcriptPath?: string }
+const providerByPane = new Map<string, PaneProviderSession>()
+
+export function paneProviderSession(paneKey: string): PaneProviderSession | undefined {
+  return providerByPane.get(paneKey)
+}
+
 function rememberTabs(tabs: readonly z.infer<typeof tabSchema>[]): void {
   for (const tab of tabs) {
     const paneKey = tab.type === 'terminal' ? paneKeyOf(tab) : null
+    const provider = tab.agentStatus?.providerSession
+    if (paneKey && provider && tab.agentStatus?.agentType) {
+      providerByPane.set(paneKey, {
+        agent: tab.agentStatus.agentType,
+        id: provider.id,
+        ...(provider.transcriptPath ? { transcriptPath: provider.transcriptPath } : {})
+      })
+    }
     if (paneKey) {
       tabIdByPane.set(paneKey, tab.parentTabId ?? tab.id)
     } else if (tab.sessionId) {
@@ -101,11 +124,14 @@ export function workspaceTabIdForPane(paneKey: string): string | null {
 export function useWorkspaceTerminalTabs({
   client,
   connState,
-  worktrees
+  worktrees,
+  reloadNonce = 0
 }: {
   client: RpcClient | null
   connState: ConnectionState
   worktrees: readonly { worktreeId: string; liveTerminalCount: number }[]
+  /** Bumped by the list's Refresh. */
+  reloadNonce?: number
 }): WorkspaceTerminalTabs {
   const refreshKey = useMemo(
     () => worktrees.map((row) => `${row.worktreeId}:${row.liveTerminalCount}`).join('|'),
@@ -142,6 +168,6 @@ export function useWorkspaceTerminalTabs({
     return () => {
       live = false
     }
-  }, [client, connState, refreshKey])
+  }, [client, connState, refreshKey, reloadNonce])
   return tabs
 }

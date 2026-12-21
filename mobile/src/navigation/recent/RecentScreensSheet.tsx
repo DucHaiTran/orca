@@ -1,13 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { Pressable, Text, View } from 'react-native'
-import { ChevronDown, ChevronRight } from 'lucide-react-native'
+import { useMemo, useState } from 'react'
+import { Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
+import { spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { isFloatingWorkspaceWorktreeId } from '../../session/floating-workspace'
 import { parseWorkspaceKey } from '../../../../src/shared/workspace/identity/workspace-scope'
 import { useNow } from '../../hooks/use-now'
@@ -15,6 +13,7 @@ import {
   RECENT_SCREENS_LIMIT,
   clearRecentScreens,
   recentScreenKey,
+  removeRecentRepo,
   removeRecentScreen,
   useRecentScreens,
   type RecentScreen
@@ -45,6 +44,10 @@ import { useOpenRecentScreen } from './use-open-recent-screen'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import { requestHomeTab } from '../../home/home-tab-request'
 import { RecentQuickButtons, type RecentJump } from './RecentQuickButtons'
+import { RecentRepoHeader } from './RecentRepoHeader'
+import { recentRepoTarget, type RecentRepoTarget } from './recent-repo-target'
+import { useSessionMenuActions } from '../../session/menu/use-session-menu-actions'
+import { sessionTargetOf } from './recent-session-target'
 
 /** What this device opened, with the hosts' open sessions merged in, newest first. */
 function useRecentItems(): RecentItem[] {
@@ -75,6 +78,7 @@ function useRecentItems(): RecentItem[] {
           targetId: session.targetId,
           paneKey: session.paneKey,
           ...(session.path ? { path: session.path } : {}),
+          ...(session.botOwnerId ? { botOwnerId: session.botOwnerId } : {}),
           at: session.at
         },
         recorded: false,
@@ -115,8 +119,12 @@ export function RecentScreensSheet({
     setPending(entry)
     onClose()
   }
+  const sessionMenu = useSessionMenuActions()
   const hasRecorded = items.some((item) => item.recorded)
   const renderRow = (item: RecentItem) => {
+    if (item.entry.kind === 'repo') {
+      return null
+    }
     const key = recentScreenKey(item.entry)
     return (
       <RecentScreenRow
@@ -135,7 +143,61 @@ export function RecentScreensSheet({
           setMenuKey(null)
           removeRecentScreen(item.entry)
         }}
+        sessionTarget={sessionTargetOf(item)}
+        sessionItems={(target, ownerName) =>
+          sessionMenu.itemsFor(target, ownerName).map((menuItem) => ({
+            ...menuItem,
+            onPress: () => {
+              setMenuKey(null)
+              menuItem.onPress()
+            }
+          }))
+        }
       />
+    )
+  }
+  const renderRepo = (
+    group: RecentGroup<RecentItem>,
+    hostId: string | null,
+    fold?: { folded: boolean; onToggle: () => void }
+  ) => {
+    const key = `repo\0${hostId ?? ''}\0${group.key}`
+    const target = recentRepoTarget(
+      group.label,
+      group.items.map((item) => item.entry)
+    )
+    const openRepo = (kind: 'gitGraph' | 'agentHistory', at: RecentRepoTarget) =>
+      openLater({
+        kind,
+        title: at.repo,
+        subtitle: at.repo,
+        hostId: at.hostId,
+        targetId: at.worktreeId,
+        ...(at.executionHost ? { executionHost: at.executionHost } : {}),
+        at: Date.now()
+      })
+    return (
+      <RecentRepoHeader
+        key={group.key}
+        label={groupLabel(group, t)}
+        count={group.items.filter((item) => item.entry.kind !== 'repo').length}
+        {...(fold ? { folded: fold.folded, onToggle: fold.onToggle } : {})}
+        expanded={menuKey === key}
+        onToggleMenu={() => setMenuKey((current) => (current === key ? null : key))}
+        target={target}
+        onOpenGraph={() => target && openRepo('gitGraph', target)}
+        onOpenHistory={() => target && openRepo('agentHistory', target)}
+        onRemove={() => {
+          setMenuKey(null)
+          removeRecentRepo(hostId, group.label)
+        }}
+      >
+        {fold ? (
+          <View style={styles.repoRows}>{group.items.map(renderRow)}</View>
+        ) : (
+          group.items.map(renderRow)
+        )}
+      </RecentRepoHeader>
     )
   }
   return (
@@ -144,6 +206,7 @@ export function RecentScreensSheet({
       onClose={onClose}
       onAfterClose={() => {
         setConfirmClear(false)
+        sessionMenu.confirm?.onCancel()
         // Navigate once the sheet is gone, so the next screen is not pushed under it.
         if (typeof pending === 'string') {
           setPending(null)
@@ -155,9 +218,13 @@ export function RecentScreensSheet({
           open(pending)
         }
       }}
-      scrollResetKey={confirmClear ? 'confirm' : null}
+      scrollResetKey={
+        confirmClear ? 'confirm' : sessionMenu.confirm ? sessionMenu.confirm.title : null
+      }
     >
-      {confirmClear ? (
+      {sessionMenu.confirm ? (
+        <ConfirmContent {...sessionMenu.confirm} />
+      ) : confirmClear ? (
         <ConfirmContent
           title={t('recent.clearTitle', 'Clear Recent?')}
           message={t(
@@ -203,14 +270,18 @@ export function RecentScreensSheet({
                 ? groups.map((computer) => (
                     <View key={computer.hostId}>
                       <RecentComputerHeader hostId={computer.hostId} />
-                      {computer.groups.map((group) => (
-                        <View key={group.key}>
-                          <Text style={styles.groupHeader} numberOfLines={1}>
-                            {groupLabel(group, t)}
-                          </Text>
-                          {group.items.map(renderRow)}
-                        </View>
-                      ))}
+                      {computer.groups.map((group) =>
+                        group.kind === 'repo' ? (
+                          renderRepo(group, computer.hostId)
+                        ) : (
+                          <View key={group.key}>
+                            <Text style={styles.groupHeader} numberOfLines={1}>
+                              {groupLabel(group, t)}
+                            </Text>
+                            {group.items.map(renderRow)}
+                          </View>
+                        )
+                      )}
                     </View>
                   ))
                 : view === 'bots'
@@ -228,21 +299,25 @@ export function RecentScreensSheet({
                           <Text style={styles.groupHeader} numberOfLines={1}>
                             {t('recent.group.rest', 'Sessions and screens')}
                           </Text>
-                          {repos.map((group) => (
-                            <RecentRepoBranch
-                              key={group.key}
-                              label={groupLabel(group, t)}
-                              count={group.items.length}
-                              folded={folds.includes(group.key)}
-                              onToggle={() => toggleRecentFold(group.key)}
-                            >
-                              {group.items.map(renderRow)}
-                            </RecentRepoBranch>
-                          ))}
+                          {repos.map((group) =>
+                            group.kind === 'repo' ? (
+                              renderRepo(group, null, {
+                                folded: folds.includes(group.key),
+                                onToggle: () => toggleRecentFold(group.key)
+                              })
+                            ) : (
+                              <View key={group.key}>
+                                <Text style={styles.groupHeader} numberOfLines={1}>
+                                  {groupLabel(group, t)}
+                                </Text>
+                                {group.items.map(renderRow)}
+                              </View>
+                            )
+                          )}
                         </View>
                       ) : null
                     ]
-                  : items.map(renderRow)}
+                  : items.filter((item) => item.entry.kind !== 'repo').map(renderRow)}
             </View>
           )}
         </>
@@ -261,43 +336,6 @@ function hasGitGraph(entry: RecentScreen): boolean {
     !entry.executionHost &&
     !isFloatingWorkspaceWorktreeId(entry.targetId) &&
     parseWorkspaceKey(entry.targetId)?.type !== 'folder'
-  )
-}
-
-/** One repo of the lower section, folded or with its rows hung off a tree line. */
-function RecentRepoBranch({
-  label,
-  count,
-  folded,
-  onToggle,
-  children
-}: {
-  label: string
-  count: number
-  folded: boolean
-  onToggle: () => void
-  children: ReactNode
-}) {
-  const styles = useThemedStyles(stylesSheet)
-  const colors = useMobileColors()
-  const Chevron = folded ? ChevronRight : ChevronDown
-  return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ expanded: !folded }}
-        onPress={onToggle}
-        style={({ pressed }) => [styles.repoHeader, pressed && pressedStyle]}
-      >
-        <Chevron size={16} color={colors.textSecondary} strokeWidth={2.2} />
-        <Text style={styles.repoName} numberOfLines={1}>
-          {label}
-        </Text>
-        <Text style={styles.repoCount}>{count}</Text>
-      </Pressable>
-      {folded ? null : <View style={styles.repoRows}>{children}</View>}
-    </View>
   )
 }
 
@@ -345,16 +383,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingTop: spacing.sm,
     paddingBottom: spacing.xs
   },
-  repoHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 40,
-    paddingHorizontal: spacing.sm,
-    borderRadius: 8
-  },
-  repoName: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
-  repoCount: { fontSize: 13, color: colors.textMuted },
   repoRows: {
     marginLeft: spacing.lg,
     borderLeftWidth: 1,

@@ -7,6 +7,7 @@ import {
   List,
   MoreHorizontal,
   PanelLeftClose,
+  RefreshCw,
   Server,
   SquareTerminal,
   UserCircle
@@ -19,6 +20,7 @@ import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
 import { StatusDot } from '../components/feedback/StatusDot'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { useRefreshHint } from '../query/refresh-hint'
+import { requestSessionLinesReload } from './workspace-list/session-line-facts-store'
 import { pressedStyle, spacing, type } from '../theme/mobile-theme'
 import { triggerSelection } from '../platform/haptics/haptics'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
@@ -156,6 +158,17 @@ export function HostScreenHeader({ controller }: { controller: HostScreenControl
   const hostPath = `/h/${encodeURIComponent(hostId)}`
 
   const navigationGroup: ActionSheetAction[] = [
+    {
+      id: 'refresh',
+      label: t('hostScreen.hostScreenHeader.refresh', 'Refresh'),
+      icon: RefreshCw,
+      disabled: disconnected,
+      closeBeforePress: true,
+      onPress: () => {
+        requestSessionLinesReload()
+        void controller.catalog.fetchWorktrees()
+      }
+    },
     {
       id: 'tasks',
       label: t('hostScreen.hostScreenHeader.tasks', 'Tasks'),

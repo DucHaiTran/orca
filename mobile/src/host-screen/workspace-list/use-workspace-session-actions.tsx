@@ -1,12 +1,15 @@
-import { useCallback, useState } from 'react'
-import { Copy, ExternalLink, LayoutList, X } from 'lucide-react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Copy, ExternalLink, LayoutList } from 'lucide-react-native'
 import { ActionSheetModal, type ActionSheetAction } from '../../components/sheets/ActionSheetModal'
-import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { useCopyPathAction } from '../../platform/clipboard/use-copy-path-action'
-import { sessionTabClose } from '../../session/tabs/mobile-session-tab-write-operations'
-import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import {
+  useSessionBotOwnerName,
+  useSessionMenuActions,
+  type SessionMenuItem,
+  type SessionMenuTarget
+} from '../../session/menu/use-session-menu-actions'
 import { showToast } from '../../ui/components/Toast'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
 import {
@@ -14,63 +17,81 @@ import {
   type OnWorkspaceSessionAction,
   type WorkspaceSessionRef
 } from '../../worktree/session-lines/workspace-session-ref'
-import { useWorkspaceTerminalTabs, workspaceTabIdForPane } from './use-workspace-terminal-tabs'
+import { useWorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
 import { usePublishRecentLiveSessions } from './use-publish-recent-live-sessions'
 import type { HostScreenController } from '../use-host-screen-controller'
+import { useSessionLineFacts } from './use-session-line-facts'
+import { publishSessionLineFacts, useSessionLinesReloadNonce } from './session-line-facts-store'
 
 type Target = { item: Worktree; session: WorkspaceSessionRef }
 
-/** A session line's long-press menu and its confirmed close, for the workspace list. */
+function menuTargetOf(hostId: string, { item, session }: Target): SessionMenuTarget {
+  const owner = item.botOwner && !item.botOwner.released ? item.botOwner.botId : undefined
+  return {
+    hostId,
+    worktreeId: item.worktreeId,
+    paneKey: session.paneKey,
+    title: session.title,
+    kind: session.kind,
+    agentType: session.agentType ?? null,
+    ...(owner ? { botOwnerId: owner } : {}),
+    open: true
+  }
+}
+
+/** A session line's menu (its ⋮ or a long press) with the twice-confirmed close and delete. */
 export function useWorkspaceSessionActions({
-  client,
+  hostId,
   openSession,
   openWorkspaceMenu
 }: {
-  client: RpcClient | null
+  hostId: string
   openSession: (item: Worktree, paneKey: string) => void
   openWorkspaceMenu: (item: Worktree) => void
 }) {
   const t = useMobileTranslation()
   const clipboard = useClipboardWriter()
   const copyPath = useCopyPathAction()
+  const sessionMenu = useSessionMenuActions()
+  // Rows are memoized; the callback stays the same while the menu's state moves.
+  const sessionMenuRef = useRef(sessionMenu)
+  sessionMenuRef.current = sessionMenu
   // Kept after a sheet closes, so its words hold still while it slides away.
   const [menu, setMenu] = useState<Target | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [closing, setClosing] = useState<Target | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  const target = menu ? menuTargetOf(hostId, menu) : null
+  const ownerName = useSessionBotOwnerName(target?.botOwnerId)
+  const items = target ? sessionMenu.itemsFor(target, ownerName) : []
 
-  const onSessionAction = useCallback<OnWorkspaceSessionAction>((item, session, action) => {
-    if (action === 'menu') {
+  const onSessionAction = useCallback<OnWorkspaceSessionAction>(
+    (item, session, action) => {
       setMenu({ item, session })
-      setMenuOpen(true)
-    } else {
-      setClosing({ item, session })
-      setConfirmOpen(true)
-    }
-  }, [])
-
-  const close = async (target: Target) => {
-    const tabId = workspaceTabIdForPane(target.session.paneKey)
-    if (!client || !tabId) {
-      showToast({ message: t('components.worktreeListRow.closeFailed', 'Could not close it') })
-      return
-    }
-    const reply = await sessionTabClose.request(client, {
-      worktree: `id:${target.item.worktreeId}`,
-      tabId,
-      reason: 'user'
-    })
-    const response = sessionTabClose.interpret(reply)
-    if (!response.accepted || response.value.refused) {
-      showToast({ message: t('components.worktreeListRow.closeFailed', 'Could not close it') })
-    }
-  }
+      if (action === 'menu') {
+        setMenuOpen(true)
+        return
+      }
+      sessionMenuRef.current
+        .itemsFor(menuTargetOf(hostId, { item, session }), null)
+        .find((entry) => entry.id === 'close')
+        ?.onPress()
+    },
+    [hostId]
+  )
 
   const copy = (value: string, done: string) =>
     void clipboard.writeText(value).then(
       () => showToast({ message: done, tone: 'success' }),
       () => showToast({ message: t('common.copyFailed', 'Could not copy') })
     )
+
+  const fromItem = (entry: SessionMenuItem): ActionSheetAction => ({
+    id: entry.id,
+    label: entry.label,
+    icon: entry.icon,
+    ...(entry.destructive ? { destructive: true } : {}),
+    ...(entry.note ? { disabled: true, group: 'note' } : { closeBeforePress: true }),
+    onPress: entry.onPress
+  })
 
   const actions: ActionSheetAction[] = menu
     ? [
@@ -88,6 +109,7 @@ export function useWorkspaceSessionActions({
           onPress: () =>
             copy(workspaceSessionId(menu.session), t('recent.sessionIdCopied', 'Session ID copied'))
         },
+        ...items.filter((entry) => entry.id === 'resume').map(fromItem),
         ...copyPath(menu.item.path),
         {
           id: 'workspace',
@@ -96,14 +118,7 @@ export function useWorkspaceSessionActions({
           closeBeforePress: true,
           onPress: () => openWorkspaceMenu(menu.item)
         },
-        {
-          id: 'close',
-          label: t('components.worktreeListRow.closeSessionAction', 'Close session'),
-          icon: X,
-          destructive: true,
-          closeBeforePress: true,
-          onPress: () => onSessionAction(menu.item, menu.session, 'close')
-        }
+        ...items.filter((entry) => entry.id !== 'resume').map(fromItem)
       ]
     : []
 
@@ -116,32 +131,7 @@ export function useWorkspaceSessionActions({
         actions={actions}
         onClose={() => setMenuOpen(false)}
       />
-      <ConfirmModal
-        visible={confirmOpen}
-        title={t('components.worktreeListRow.closeSessionTitle', 'Close {{title}}?', {
-          title: closing?.session.title ?? ''
-        })}
-        message={
-          closing?.session.kind === 'agent'
-            ? t(
-                'components.worktreeListRow.closeAgentMessage',
-                'This closes the tab and stops the agent session.'
-              )
-            : t(
-                'components.worktreeListRow.closeTerminalMessage',
-                'This closes the terminal and ends what runs in it.'
-              )
-        }
-        confirmLabel={t('components.worktreeListRow.closeSessionAction', 'Close session')}
-        destructive
-        onConfirm={() => {
-          setConfirmOpen(false)
-          if (closing) {
-            void close(closing)
-          }
-        }}
-        onCancel={() => setConfirmOpen(false)}
-      />
+      {sessionMenu.element}
     </>
   )
   return { onSessionAction, element }
@@ -150,10 +140,24 @@ export function useWorkspaceSessionActions({
 /** The list's open session lines: terminals by title, Recent's live sessions, and each line's menu. */
 export function useWorkspaceSessionLines(controller: HostScreenController) {
   const { client, connState, displayWorktrees, hostId, actions, state } = controller
-  const terminalTabs = useWorkspaceTerminalTabs({ client, connState, worktrees: displayWorktrees })
-  usePublishRecentLiveSessions(hostId, displayWorktrees, terminalTabs)
-  const { onSessionAction, element } = useWorkspaceSessionActions({
+  const reloadNonce = useSessionLinesReloadNonce()
+  const terminalTabs = useWorkspaceTerminalTabs({
     client,
+    connState,
+    worktrees: displayWorktrees,
+    reloadNonce
+  })
+  usePublishRecentLiveSessions(hostId, displayWorktrees, terminalTabs)
+  const lineFacts = useSessionLineFacts({
+    client,
+    connState,
+    worktrees: displayWorktrees,
+    terminalTabs,
+    reloadNonce
+  })
+  useEffect(() => publishSessionLineFacts(lineFacts), [lineFacts])
+  const { onSessionAction, element } = useWorkspaceSessionActions({
+    hostId: hostId ?? '',
     openSession: actions.openWorktreeSession,
     openWorkspaceMenu: state.setActionTarget
   })

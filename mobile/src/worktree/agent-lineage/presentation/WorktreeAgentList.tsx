@@ -23,7 +23,7 @@ import { useSharedNow } from '../../../hooks/use-now'
 import { worktreeAgentChildRows } from '../worktree-agent-child-rows'
 
 import type { WorkspaceSessionAction } from '../../session-lines/workspace-session-ref'
-import { SessionCloseButton } from '../../session-lines/SessionCloseButton'
+import { SessionMoreButton } from '../../session-lines/SessionMoreButton'
 import { formatAgentTypeLabel } from '../../../../../src/shared/agent-status/presentation/agent-type-label'
 
 type Props = {
@@ -35,8 +35,10 @@ type Props = {
   onAgentLongPress?: () => void
   /** The desktop's "Full list" agent activity layout: every row, no summary. */
   fullList?: boolean
-  /** A session line's own menu (long press) and close button. */
+  /** A session line's own menu (long press or its ⋮). */
   onSessionAction?: (agent: RuntimeWorktreeAgentRow, action: WorkspaceSessionAction) => void
+  /** The bot that owns the workspace, marked on each of its session lines. */
+  botOwnerId?: string
 }
 
 // A parent's direct children: its sub-agent rows, then its spawned lineage agents.
@@ -57,7 +59,8 @@ export function WorktreeAgentList({
   onAgentPress,
   onAgentLongPress,
   fullList = false,
-  onSessionAction
+  onSessionAction,
+  botOwnerId
 }: Props) {
   // Only lists that draw agent times tick, so the rest of the host list skips the 30 s clock.
   const now = useSharedNow(30_000)
@@ -140,6 +143,7 @@ export function WorktreeAgentList({
               : onAgentLongPress
           }
           prominent={fullList}
+          botOwnerId={node.depth === 0 ? botOwnerId : undefined}
           trailing={
             <>
               {children.length > 0 ? (
@@ -154,9 +158,9 @@ export function WorktreeAgentList({
                 />
               ) : null}
               {onSessionAction && !isReadOnly && node.depth === 0 ? (
-                <SessionCloseButton
+                <SessionMoreButton
                   title={agentSessionTitle(node.row) ?? formatAgentTypeLabel(node.row.agentType)}
-                  onPress={() => onSessionAction(node.row, 'close')}
+                  onPress={() => onSessionAction(node.row, 'menu')}
                 />
               ) : null}
             </>

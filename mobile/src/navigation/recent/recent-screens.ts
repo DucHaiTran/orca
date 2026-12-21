@@ -5,147 +5,27 @@ import {
   subscribeMirroredKey
 } from '../../storage/mirrored-storage-keys'
 import { recentRepoOf } from './recent-repos'
+import {
+  mergeRecentScreens,
+  parseRecentScreens,
+  recentScreenKey,
+  repoMarker,
+  REPO_SCREEN_KINDS,
+  type RecentScreen,
+  type RecentScreenKind
+} from './recent-screen-rows'
 
 // Screens opened on this device, newest first, for the top bar's Recent list.
 export const RECENT_SCREENS_STORAGE_KEY = 'orca:recentScreens'
-export const RECENT_SCREENS_LIMIT = 50
+export {
+  mergeRecentScreens,
+  parseRecentScreens,
+  RECENT_SCREENS_LIMIT,
+  recentScreenKey
+} from './recent-screen-rows'
+export type { RecentScreen, RecentScreenKind } from './recent-screen-rows'
 
-export type RecentScreenKind =
-  | 'agent'
-  | 'terminal'
-  | 'bot'
-  | 'workspace'
-  | 'files'
-  | 'agentHistory'
-  | 'gitGraph'
-  | 'group'
-
-export type RecentScreen = {
-  kind: RecentScreenKind
-  title: string
-  /** The workspace or bot the screen belongs to. */
-  subtitle?: string
-  hostId: string
-  /** A workspace id, or a bot group's id for `group`. */
-  targetId: string
-  paneKey?: string
-  executionHost?: string
-  /** The agent's id, for its logo once the session is gone. */
-  agentType?: string
-  /** The workspace folder on its computer, for Copy path. */
-  path?: string
-  /** The git repo the workspace belongs to, for the grouped list. */
-  repo?: string
-  /** A bot chat's bot, for its picture once the bot list is gone. */
-  botId?: string
-  botAvatar?: string
-  at: number
-}
-
-const KINDS: ReadonlySet<string> = new Set<RecentScreenKind>([
-  'agent',
-  'terminal',
-  'bot',
-  'workspace',
-  'files',
-  'agentHistory',
-  'gitGraph',
-  'group'
-])
-const OPTIONAL_TEXT = ['repo', 'botId', 'botAvatar'] as const
 const EMPTY: readonly RecentScreen[] = []
-const MAX_TEXT = 1024
-
-export function recentScreenKey(
-  entry: Pick<RecentScreen, 'kind' | 'hostId' | 'targetId' | 'paneKey'>
-) {
-  // Tabs of one workspace share a route; the pane tells an agent from a terminal beside it.
-  return [entry.kind, entry.hostId, entry.targetId, entry.paneKey ?? ''].join('\0')
-}
-
-function readEntry(value: unknown): RecentScreen | null {
-  if (!value || typeof value !== 'object') {
-    return null
-  }
-  const v = value as Record<string, unknown>
-  const text = (key: string) =>
-    typeof v[key] === 'string' && (v[key] as string).length > 0
-      ? (v[key] as string).slice(0, MAX_TEXT)
-      : undefined
-  const kind = text('kind')
-  const title = text('title')
-  const hostId = text('hostId')
-  const targetId = typeof v.targetId === 'string' ? v.targetId : undefined
-  if (!kind || !KINDS.has(kind) || !title || !hostId || !targetId) {
-    return null
-  }
-  const subtitle = text('subtitle')
-  const paneKey = text('paneKey')
-  const executionHost = text('executionHost')
-  const path = text('path')
-  const agentType = text('agentType')
-  // Tab-less workspace rows reopened whichever tab was active; nothing records them any more.
-  if (kind === 'workspace' && !paneKey) {
-    return null
-  }
-  const optional = Object.fromEntries(
-    OPTIONAL_TEXT.flatMap((key) => {
-      const value = text(key)
-      return value ? [[key, value]] : []
-    })
-  )
-  return {
-    kind: kind as RecentScreenKind,
-    title,
-    hostId,
-    targetId,
-    at: typeof v.at === 'number' && Number.isFinite(v.at) ? v.at : 0,
-    ...(subtitle ? { subtitle } : {}),
-    ...(paneKey ? { paneKey } : {}),
-    ...(executionHost ? { executionHost } : {}),
-    ...(path ? { path } : {}),
-    ...(agentType ? { agentType } : {}),
-    ...optional
-  }
-}
-
-/** Newest first, one row per screen, at most RECENT_SCREENS_LIMIT. */
-export function mergeRecentScreens(
-  head: readonly RecentScreen[],
-  tail: readonly RecentScreen[]
-): RecentScreen[] {
-  const seen = new Set<string>()
-  const next: RecentScreen[] = []
-  for (const entry of [...head, ...tail].sort((a, b) => b.at - a.at)) {
-    const key = recentScreenKey(entry)
-    if (!seen.has(key)) {
-      seen.add(key)
-      next.push(entry)
-      if (next.length === RECENT_SCREENS_LIMIT) {
-        break
-      }
-    }
-  }
-  return next
-}
-
-export function parseRecentScreens(raw: string | null): RecentScreen[] {
-  if (!raw) {
-    return []
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) {
-      return []
-    }
-    return mergeRecentScreens(
-      parsed.map(readEntry).filter((entry): entry is RecentScreen => entry !== null),
-      []
-    )
-  } catch {
-    return []
-  }
-}
 
 let recent: readonly RecentScreen[] = EMPTY
 let loading: Promise<void> | null = null
@@ -196,9 +76,15 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
   if (!entry.title || !entry.hostId || !entry.targetId) {
     return
   }
+  const repo = entry.repo ?? recentRepoOf(entry.hostId, entry.targetId)
+  if (REPO_SCREEN_KINDS.has(entry.kind) || entry.kind === 'repo') {
+    if (repo) {
+      keepRecentRepo({ ...entry, repo })
+    }
+    return
+  }
   const key = recentScreenKey(entry)
   const known = recent.find((row) => recentScreenKey(row) === key)
-  const repo = entry.repo ?? recentRepoOf(entry.hostId, entry.targetId)
   // A thinner record of the same screen (the shell's, beside the page's) keeps what the fuller one knew.
   const stamped: RecentScreen = {
     ...known,
@@ -213,9 +99,52 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
       return
     }
   }
-  recent = mergeRecentScreens([stamped], recent)
+  const marker =
+    stamped.repo && stamped.kind !== 'bot' && stamped.kind !== 'group'
+      ? [repoMarkerFor(stamped.hostId, stamped.repo, stamped.targetId, stamped.at)]
+      : []
+  recent = mergeRecentScreens([stamped, ...marker], recent)
   notify()
   persistRecent()
+}
+
+function repoMarkerFor(hostId: string, repo: string, targetId: string, at: number): RecentScreen {
+  const key = recentScreenKey({ kind: 'repo', hostId, targetId, repo })
+  const known = recent.find((row) => recentScreenKey(row) === key)
+  // The first worktree it was seen in stays its own; the menu looks the main checkout up anyway.
+  return repoMarker({ hostId, targetId: known?.targetId ?? targetId, repo, path: known?.path, at })
+}
+
+/** Keeps a repo listed in Recent, e.g. once its Git Graph or Agent history was opened. */
+export function keepRecentRepo(entry: {
+  hostId: string
+  targetId: string
+  repo: string
+  at?: number
+}): void {
+  recent = mergeRecentScreens(
+    [repoMarkerFor(entry.hostId, entry.repo, entry.targetId, entry.at ?? Date.now())],
+    recent
+  )
+  notify()
+  persistRecent()
+}
+
+/** Forgets a repo and every row filed under it; a null host forgets it on every computer. */
+export function removeRecentRepo(hostId: string | null, repo: string): void {
+  const name = repo.toLowerCase()
+  const next = recent.filter(
+    (row) =>
+      (hostId !== null && row.hostId !== hostId) ||
+      row.kind === 'bot' ||
+      row.kind === 'group' ||
+      (row.repo ?? recentRepoOf(row.hostId, row.targetId))?.toLowerCase() !== name
+  )
+  if (next.length !== recent.length) {
+    recent = next
+    notify()
+    persistRecent()
+  }
 }
 
 function sameFacts(a: RecentScreen, b: RecentScreen): boolean {

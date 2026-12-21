@@ -3,11 +3,13 @@ import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rp
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
 
 const detailsSchema = z.object({
+  agent: z.string().nullish().catch(null),
   sessionId: z.string().nullable(),
   sizeBytes: z.number().nullable(),
   lastPromptAt: z.number().nullable(),
   lastActivityAt: z.number().nullable(),
-  codeMode: z.boolean().nullable()
+  codeMode: z.boolean().nullable(),
+  filePath: z.string().nullish().catch(null)
 })
 
 export type MobileSessionDetails = z.output<typeof detailsSchema>

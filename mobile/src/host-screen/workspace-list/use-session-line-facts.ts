@@ -1,0 +1,172 @@
+import { useEffect, useMemo, useState } from 'react'
+import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
+import { isAiVaultAgent } from '../../../../src/shared/ai-vault/contracts/ai-vault-types'
+import {
+  AI_VAULT_SESSION_TITLE_REQUEST_MAX_COUNT,
+  isAiVaultTitleAgent,
+  type AiVaultSessionTitleRequest
+} from '../../../../src/shared/ai-vault/contracts/ai-vault-session-title'
+import type { RuntimeRpcResponse } from '../../../../src/shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { sessionDetailsRead } from '../../session/details/mobile-session-sheet-reads'
+import type { ConnectionState } from '../../transport/connection/connection-state'
+import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
+import { paneProviderSession, type WorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
+
+/** What Agent history knows of an open session line: its title, and Claude's code mode. */
+export type SessionLineFacts = { title?: string; codeMode?: true }
+export type SessionLineFactsByPane = ReadonlyMap<string, SessionLineFacts>
+
+type SessionRef = { agent: string; sessionId: string; transcriptPath?: string; codeMode?: true }
+
+// Kept across list reads: a chat's own session id never changes, and each read costs the host a lookup.
+const refByPane = new Map<string, SessionRef>()
+const EMPTY: SessionLineFactsByPane = new Map()
+
+async function readRef(
+  client: RpcClient,
+  paneKey: string,
+  fresh: boolean
+): Promise<SessionRef | null> {
+  const known = refByPane.get(paneKey)
+  if (known && !fresh) {
+    return known
+  }
+  const chatSessionId = chatPaneKeySessionId(paneKey)
+  const provider = chatSessionId ? undefined : paneProviderSession(paneKey)
+  const args = chatSessionId
+    ? { chatSessionId }
+    : provider && isAiVaultAgent(provider.agent)
+      ? {
+          agent: provider.agent,
+          sessionId: provider.id,
+          ...(provider.transcriptPath ? { transcriptPath: provider.transcriptPath } : {})
+        }
+      : null
+  if (!args) {
+    return known ?? null
+  }
+  const details = await sessionDetailsRead
+    .request(client, args)
+    .then(sessionDetailsRead.interpret)
+    .catch(() => null)
+  const agent = details?.agent ?? provider?.agent
+  const sessionId = details?.sessionId ?? provider?.id
+  if (!agent || !sessionId) {
+    return known ?? null
+  }
+  const ref: SessionRef = {
+    agent,
+    sessionId,
+    ...(provider?.transcriptPath ? { transcriptPath: provider.transcriptPath } : {}),
+    ...(details?.codeMode === true ? { codeMode: true as const } : {})
+  }
+  refByPane.set(paneKey, ref)
+  return ref
+}
+
+async function readTitles(
+  client: RpcClient,
+  requests: readonly AiVaultSessionTitleRequest[]
+): Promise<Map<string, string>> {
+  const titles = new Map<string, string>()
+  for (let start = 0; start < requests.length; start += AI_VAULT_SESSION_TITLE_REQUEST_MAX_COUNT) {
+    const chunk = requests.slice(start, start + AI_VAULT_SESSION_TITLE_REQUEST_MAX_COUNT)
+    const response = (await client
+      .sendRequest('aiVault.resolveSessionTitles', { requests: chunk })
+      .catch(() => null)) as RuntimeRpcResponse<unknown> | null
+    const listed = response?.ok === true ? (response.result as { titles?: unknown })?.titles : null
+    for (const row of Array.isArray(listed) ? listed : []) {
+      const r = row as { agent?: unknown; sessionId?: unknown; title?: unknown }
+      if (typeof r.sessionId === 'string' && typeof r.title === 'string' && r.title.trim()) {
+        titles.set(`${String(r.agent)}\0${r.sessionId}`, r.title.trim())
+      }
+    }
+  }
+  return titles
+}
+
+/**
+ * Agent history's title and the transcript's code mode for each open agent line, reread as the
+ * agents' turns move and on a manual refresh; lines keep their own names until it answers.
+ */
+export function useSessionLineFacts({
+  client,
+  connState,
+  worktrees,
+  terminalTabs,
+  reloadNonce
+}: {
+  client: RpcClient | null
+  connState: ConnectionState
+  worktrees: readonly Worktree[]
+  terminalTabs: WorkspaceTerminalTabs
+  reloadNonce: number
+}): SessionLineFactsByPane {
+  const panes = useMemo(
+    () =>
+      worktrees.flatMap((row) =>
+        (row.agents ?? [])
+          .filter((agent) => agent.parentPaneKey === null)
+          .map((agent) => ({ paneKey: agent.paneKey, turn: agent.stateStartedAt }))
+      ),
+    [worktrees]
+  )
+  const key = panes.map((pane) => `${pane.paneKey}@${pane.turn}`).join('|')
+  const [facts, setFacts] = useState<SessionLineFactsByPane>(EMPTY)
+  const [lastNonce, setLastNonce] = useState(reloadNonce)
+  useEffect(() => {
+    if (!client || connState !== 'connected' || panes.length === 0) {
+      return
+    }
+    let live = true
+    const fresh = reloadNonce !== lastNonce
+    // Let a burst of row updates settle before asking the host.
+    const timer = setTimeout(() => {
+      void (async () => {
+        const refs = new Map<string, SessionRef>()
+        for (const { paneKey } of panes) {
+          const ref = await readRef(client, paneKey, fresh)
+          if (!live) {
+            return
+          }
+          if (ref) {
+            refs.set(paneKey, ref)
+          }
+        }
+        const requests = [...refs.values()].flatMap((ref): AiVaultSessionTitleRequest[] =>
+          isAiVaultTitleAgent(ref.agent)
+            ? [
+                {
+                  agent: ref.agent,
+                  sessionId: ref.sessionId,
+                  ...(ref.transcriptPath ? { transcriptPath: ref.transcriptPath } : {})
+                }
+              ]
+            : []
+        )
+        const titles = requests.length > 0 ? await readTitles(client, requests) : new Map()
+        if (!live) {
+          return
+        }
+        const next = new Map<string, SessionLineFacts>()
+        for (const [paneKey, ref] of refs) {
+          const title = titles.get(`${ref.agent}\0${ref.sessionId}`)
+          if (title || ref.codeMode) {
+            next.set(paneKey, {
+              ...(title ? { title } : {}),
+              ...(ref.codeMode ? { codeMode: true } : {})
+            })
+          }
+        }
+        setFacts(next)
+        setLastNonce(reloadNonce)
+      })()
+    }, 400)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [client, connState, key, terminalTabs, reloadNonce])
+  return facts
+}

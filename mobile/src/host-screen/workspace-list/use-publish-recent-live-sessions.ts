@@ -17,7 +17,14 @@ export function usePublishRecentLiveSessions(
   useEffect(() => {
     const sessions: RecentLiveSession[] = worktrees.flatMap((row) => {
       const workspace = row.displayName || row.repo
-      const base = { hostId, targetId: row.worktreeId, workspace, path: row.path }
+      const owner = row.botOwner && !row.botOwner.released ? row.botOwner.botId : undefined
+      const base = {
+        hostId,
+        targetId: row.worktreeId,
+        workspace,
+        path: row.path,
+        ...(owner ? { botOwnerId: owner } : {})
+      }
       const agents = (row.agents ?? [])
         .filter((agent) => agent.parentPaneKey === null)
         .map((agent): RecentLiveSession => ({

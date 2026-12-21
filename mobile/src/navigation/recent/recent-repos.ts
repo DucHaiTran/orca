@@ -24,6 +24,60 @@ export function recentRepoOf(hostId: string, worktreeId: string): string | undef
   return reposByHost.get(hostId)?.get(worktreeId)
 }
 
+/** A repo's root checkout on one computer, where its Git Graph opens on the main branch. */
+export type RecentRepoRoot = { worktreeId: string; path?: string }
+
+/** A worktree as the host's list reads it, for the repo roots and bot owners Recent keeps. */
+export type RecentRepoRow = {
+  worktreeId: string
+  repo?: string | null
+  path?: string | null
+  isMainWorktree?: boolean
+  botHome?: unknown
+  botOwner?: { botId?: string; released?: true } | null
+}
+
+const rootsByHost = new Map<string, ReadonlyMap<string, RecentRepoRoot>>()
+const botOwnersByHost = new Map<string, ReadonlyMap<string, string>>()
+
+/** Each repo's main checkout, else its first listed worktree; and which bot owns each worktree. */
+export function publishRecentRepoRows(
+  hostId: string,
+  rows: readonly RecentRepoRow[],
+  repoOf: (row: RecentRepoRow) => string | null | undefined = (row) => row.repo
+): void {
+  const roots = new Map<string, RecentRepoRoot>()
+  const owners = new Map<string, string>()
+  for (const row of rows) {
+    if (row.botOwner?.botId && !row.botOwner.released) {
+      owners.set(row.worktreeId, row.botOwner.botId)
+    }
+    const repo = row.botHome ? null : repoOf(row)
+    if (!repo) {
+      continue
+    }
+    const key = repo.toLowerCase()
+    if (row.isMainWorktree || !roots.has(key)) {
+      roots.set(key, { worktreeId: row.worktreeId, ...(row.path ? { path: row.path } : {}) })
+    }
+  }
+  rootsByHost.set(hostId, roots)
+  botOwnersByHost.set(hostId, owners)
+}
+
+export function recentRepoRoot(hostId: string, repo: string): RecentRepoRoot | undefined {
+  return rootsByHost.get(hostId)?.get(repo.toLowerCase())
+}
+
+export function hasRecentRepoRoots(hostId: string): boolean {
+  return rootsByHost.has(hostId)
+}
+
+/** The bot that owns a worktree, once the host's list said so. */
+export function recentBotOwnerOf(hostId: string, worktreeId: string): string | undefined {
+  return botOwnersByHost.get(hostId)?.get(worktreeId)
+}
+
 /** Where a row files in the grouped list: its repo, the bots, or the rest. */
 export type {
   RecentComputer,

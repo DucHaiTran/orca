@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react'
 import { useRpcClientContext } from '../../transport/connection/client-context'
 import { worktreeCatalogRead } from '../../worktree/catalog/worktree-catalog-operations'
 import { fileRecentScreensUnderRepos } from './recent-screens'
-import { hasRecentRepos, publishRecentRepos } from './recent-repos'
+import {
+  hasRecentRepoRoots,
+  publishRecentRepoRows,
+  publishRecentRepos,
+  type RecentRepoRow
+} from './recent-repos'
 import type { RecentItem } from './RecentScreenRow'
 
 function readRepoNames(worktrees: readonly unknown[]): Map<string, string> {
@@ -16,9 +21,35 @@ function readRepoNames(worktrees: readonly unknown[]): Map<string, string> {
   return names
 }
 
+function readRepoRows(worktrees: readonly unknown[]): RecentRepoRow[] {
+  return worktrees.flatMap((row) => {
+    const r = row as Record<string, unknown>
+    if (typeof r.worktreeId !== 'string') {
+      return []
+    }
+    const owner = r.botOwner as { botId?: unknown; released?: unknown } | null | undefined
+    return [
+      {
+        worktreeId: r.worktreeId,
+        repo: typeof r.repo === 'string' ? r.repo : null,
+        path: typeof r.path === 'string' ? r.path : null,
+        isMainWorktree: r.isMainWorktree === true,
+        botHome: r.botHome,
+        botOwner:
+          owner && typeof owner.botId === 'string'
+            ? {
+                botId: owner.botId,
+                ...(owner.released === true ? { released: true as const } : {})
+              }
+            : null
+      }
+    ]
+  })
+}
+
 /**
- * Reads the repos of rows recorded without one (before Recent kept them, or from a screen the
- * host's list never fed), once per connected host, and files the rows under them.
+ * Reads each connected host's list once: the repos of rows recorded without one, each repo's root
+ * checkout for its menu, and which bot owns which workspace.
  */
 export function useRecentRepoLookup(items: readonly RecentItem[], visible: boolean): number {
   const ctx = useRpcClientContext()
@@ -26,12 +57,9 @@ export function useRecentRepoLookup(items: readonly RecentItem[], visible: boole
   const hosts = [
     ...new Set(
       items
-        .filter(
-          ({ entry }) =>
-            !entry.repo && entry.kind !== 'bot' && entry.kind !== 'group' && entry.targetId
-        )
+        .filter(({ entry }) => entry.kind !== 'bot' && entry.kind !== 'group' && entry.targetId)
         .map(({ entry }) => entry.hostId)
-        .filter((hostId) => !hasRecentRepos(hostId))
+        .filter((hostId) => !hasRecentRepoRoots(hostId))
     )
   ].sort()
   const wanted = hosts.join('\n')
@@ -53,7 +81,9 @@ export function useRecentRepoLookup(items: readonly RecentItem[], visible: boole
           if (!catalog.accepted) {
             return
           }
-          publishRecentRepos(hostId, readRepoNames(catalog.value.worktrees ?? []))
+          const worktrees = catalog.value.worktrees ?? []
+          publishRecentRepos(hostId, readRepoNames(worktrees))
+          publishRecentRepoRows(hostId, readRepoRows(worktrees))
           fileRecentScreensUnderRepos(hostId)
           if (live) {
             setRevision((value) => value + 1)

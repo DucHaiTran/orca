@@ -11,6 +11,8 @@ export type AiVaultSessionDetails = {
   lastActivityAt: number | null
   /** Claude Code's code mode; null when the transcript does not say, or for another agent. */
   codeMode: boolean | null
+  /** The transcript, what aiVault.deleteSession takes; older hosts omit it. */
+  filePath?: string | null
 }
 
 export type AiVaultSessionDetailsArgs =

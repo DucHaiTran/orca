@@ -7,6 +7,7 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { Section } from '../../worktree/workspace-list/workspace-list-types'
 import type { RepoLook } from '../catalog/host-repo-looks'
 import { HostPendingCreationRow } from './host-pending-creation-row'
+import { SessionMoreButton } from '../../worktree/session-lines/SessionMoreButton'
 import { projectGroupHeaderIndent } from '../../worktree/project-sections/project-group-indent'
 
 // Takes the header's own fields, not the section, so a poll that rebuilds sections skips unchanged headers.
@@ -25,7 +26,9 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
   onToggle: (collapseKey: string) => void
   /** The project's folder; holding the header offers Copy path. */
   path?: string
-  onOpenMenu?: (title: string, path: string) => void
+  /** The repo's root checkout, for the menu's Git Graph and Agent history. */
+  rootId?: string
+  onOpenMenu?: (title: string, path: string, rootId?: string) => void
 }) {
   const colors = useMobileColors()
   const pendingCreations = props.pendingCreations?.map((creation) => (
@@ -56,13 +59,20 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
           accessibilityLabel={`${props.title}, ${props.count}`}
           icon={icon}
           trailing={
-            props.pending ? <ActivityIndicator size="small" color={colors.textMuted} /> : undefined
+            props.pending ? (
+              <ActivityIndicator size="small" color={colors.textMuted} />
+            ) : props.path && props.onOpenMenu ? (
+              <SessionMoreButton
+                title={props.title}
+                onPress={() => props.onOpenMenu?.(props.title, props.path!, props.rootId)}
+              />
+            ) : undefined
           }
           expanded={!props.collapsed}
           onToggle={() => props.onToggle(props.collapseKey)}
           onLongPress={
             props.path && props.onOpenMenu
-              ? () => props.onOpenMenu?.(props.title, props.path!)
+              ? () => props.onOpenMenu?.(props.title, props.path!, props.rootId)
               : undefined
           }
         />

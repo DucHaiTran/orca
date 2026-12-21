@@ -41,6 +41,10 @@ export function useRecordRecentSession({
   executionHost: string | undefined
 }): void {
   const paneKey = recentPaneKey(tab)
+  const codeMode =
+    tab?.type === 'agent-session'
+      ? tab.codeMode === true
+      : tab?.type === 'terminal' && tab.agentStatus?.codeMode === true
   useEffect(() => {
     if (!hostId || !worktreeId) {
       return
@@ -83,7 +87,8 @@ export function useRecordRecentSession({
       title: tabTitle,
       ...(workspaceName ? { subtitle: workspaceName } : {}),
       paneKey,
-      ...(agentType ? { agentType } : {})
+      ...(agentType ? { agentType } : {}),
+      ...(codeMode ? { codeMode: true as const } : {})
     })
-  }, [hostId, worktreeId, paneKey, tabTitle, bot?.id, workspaceName])
+  }, [hostId, worktreeId, paneKey, tabTitle, bot?.id, workspaceName, codeMode])
 }

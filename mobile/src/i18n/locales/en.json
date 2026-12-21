@@ -1130,7 +1130,8 @@
       "moreActions": "More actions",
       "automations": "Automations",
       "sharedLinks": "Shared links",
-      "mcpServers": "MCP servers"
+      "mcpServers": "MCP servers",
+      "refresh": "Refresh"
     },
     "deleteConfirm": {
       "changes_one": "{{count}} uncommitted change",
@@ -1896,11 +1897,10 @@
       "closeSession": "Close {{title}}",
       "closeFailed": "Could not close it",
       "workspaceActions": "Workspace actions…",
-      "closeSessionAction": "Close session",
-      "closeSessionTitle": "Close {{title}}?",
-      "closeAgentMessage": "This closes the tab and stops the agent session.",
-      "closeTerminalMessage": "This closes the terminal and ends what runs in it.",
-      "botWorkspace": "Bot workspace"
+      "botWorkspace": "Bot workspace",
+      "sessionActive": "Active",
+      "sessionInactive": "Inactive",
+      "sessionMenu": "Actions for {{title}}"
     },
     "accountsSnapshot": {
       "invalidSnapshot": "Invalid accounts snapshot from host"
@@ -3080,7 +3080,8 @@
       "quickCommands": "Quick commands",
       "sourceControl": "Source control",
       "itemsNeedYou": "Items, {{count}} need you",
-      "items": "Items"
+      "items": "Items",
+      "keyPadSettings": "Key pad settings"
     },
     "headerMoreActionsSheet": {
       "agentHistory": "Agent history",
@@ -3130,7 +3131,9 @@
       "copyLinkFailed": "Couldn't copy link",
       "renameChatFailed": "Couldn't rename the chat. {{reason}}",
       "renameChat": "Rename chat",
-      "chatName": "Chat name"
+      "chatName": "Chat name",
+      "claudeCodeMode": "Claude · Code mode",
+      "claudeCodeModeHint": "A Claude chat in Claude Code’s code mode, fixed from the first message"
     },
     "tabStrip": {
       "checkingCapabilities": "Checking desktop capabilities — try again in a moment"
@@ -3365,7 +3368,8 @@
       "inputLocked": "Terminal input is locked by another client.",
       "notesSent": "Notes sent",
       "sendNotesError": "Couldn't send notes",
-      "forkUnavailableConnected": "Open the {{agentName}} chat on a connected host and try again."
+      "forkUnavailableConnected": "Open the {{agentName}} chat on a connected host and try again.",
+      "codeModeUnavailable": "This computer’s Orca can’t start a Claude chat in code mode. Update it and try again."
     },
     "sourceControlLaunchAgent": {
       "savedAgentUnavailable": "The saved agent for this action is not available on this workspace host.",
@@ -4088,7 +4092,39 @@
       "numberPadHintAuto": "Tap a number to send it with Enter.",
       "numberPadHintCompose": "Tap numbers, then Enter",
       "numberPadBackspace": "Delete last digit",
-      "numberPadEnter": "Send with Enter"
+      "numberPadEnter": "Send with Enter",
+      "insertKeyTitle": "Insert a key here",
+      "insertBefore": "Insert a key before this one",
+      "arrange": "Arrange keys",
+      "arrangeSubtitle": "Hold any key and drag it to another slot or page",
+      "arrangeHint": "Hold and drag to move this key.",
+      "doneArranging": "Done arranging"
+    },
+    "menu": {
+      "botFallbackName": "a bot",
+      "botOwnsWarning": "{{bot}} owns this session and may still be using it.",
+      "closeTitle": "Close {{title}}?",
+      "closeMessage": "The session stops on its computer. Its history stays, so it can be resumed later.",
+      "continue": "Continue",
+      "closeSureTitle": "Really close it?",
+      "closeLoss": "You lose: the running agent and anything it is doing right now, plus its terminal output. Unsent text in its prompt box is gone.",
+      "closeAction": "Close session",
+      "deleteTitle": "Delete the history of {{title}}?",
+      "deleteMessage": "The conversation is deleted from its computer. If the session is open, it closes first.",
+      "deleteSureTitle": "Delete it for good?",
+      "deleteLoss": "You lose: every message of this conversation. It can no longer be resumed, not from Orca and not from the agent’s own command line. This cannot be undone.",
+      "deleteAction": "Delete history",
+      "offline": "That computer is not connected",
+      "closed": "Session closed",
+      "notOpen": "This session is no longer open",
+      "deleted": "History deleted",
+      "deleteNotFound": "Orca could not find this session’s history",
+      "deleteNeedsUpdate": "Update Orca on that computer to delete history from here",
+      "deleteFailed": "Could not delete the history",
+      "resumeUnknown": "Orca does not know this session’s id yet",
+      "resumeCopied": "Resume command copied",
+      "copyResume": "Copy resume command",
+      "botOwned": "Owned by {{bot}}: closing or deleting it can break the bot’s work."
     }
   },
   "chat": {
@@ -6066,7 +6102,6 @@
       "editUrlTitle": "URL of {{name}}",
       "save": "Save",
       "remoteSaved": "Saved {{name}}",
-      "renameRemote": "Rename…",
       "renameRemoteTitle": "Rename remote",
       "renameRemoteConfirm": "Rename",
       "remoteNameEmpty": "Enter a name.",
@@ -6103,7 +6138,10 @@
       "inWorktree": "Worktree: {{name}}",
       "localBranches": "Local branches",
       "remoteBranches": "Remote branches",
-      "branchFilter": "Show branch"
+      "branchFilter": "Show branch",
+      "renameRemoteNeedsUpdate": "This computer’s Orca can’t rename remotes yet. Update it, or rename with `git remote rename`.",
+      "renameRemoteFailed": "Could not rename {{name}}: {{error}}",
+      "renameRemoteNamed": "Rename remote ({{name}})…"
     }
   },
   "newWorkspace": {
@@ -10486,7 +10524,8 @@
       "bot": "Bot chat",
       "workspace": "Workspace",
       "gitGraph": "Git Graph",
-      "group": "Bot group"
+      "group": "Bot group",
+      "repo": "Repository"
     },
     "title": "Recent",
     "empty": "Screens you open show up here.",
@@ -10509,7 +10548,10 @@
       "bots": "Bots",
       "other": "Other",
       "rest": "Sessions and screens"
-    }
+    },
+    "removeRepo": "Remove repo from recent",
+    "repoMore": "Repo actions",
+    "botOwned": "Bot session: {{bot}}"
   },
   "agent": {
     "codeMode": "Code mode"

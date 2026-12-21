@@ -25,6 +25,9 @@ import { AgentStateDot } from '../../../agents/presentation/AgentStateDot'
 import { MobileAgentIcon } from '../../../components/icons/MobileAgentIcon'
 import type { AgentChildRowModel } from '../../../../../src/shared/agent-status/presentation/agent-child-row-model'
 import { mobileAgentChildRowText } from '../mobile-agent-child-row-text'
+import { useSessionLineFact } from '../../../host-screen/workspace-list/session-line-facts-store'
+import { SessionActivityDot, isActiveSessionState } from '../../session-lines/SessionActivityDot'
+import { SessionBotBadge } from '../../session-lines/SessionBotBadge'
 
 export const AGENT_ROW_INDENT_PER_DEPTH = 14
 
@@ -41,6 +44,7 @@ type Props = {
   trailing?: ReactNode
   /** Workspace-list session line: the session's name in a larger font, like a tab title. */
   prominent?: boolean
+  botOwnerId?: string
 }
 
 // Match compact desktop DashboardAgentRow: state→identity→message/prompt→age.
@@ -54,12 +58,16 @@ function WorktreeAgentRowComponent({
   onPress,
   onLongPress,
   trailing,
-  prominent = false
+  prominent = false,
+  botOwnerId
 }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const dotState = childRow?.displayState ?? agentDotState(agent, now)
+  // A session line is named as Agent history names it, once the host has said.
+  const lineFact = useSessionLineFact(agent.paneKey)
+  const sessionLine = prominent && !childRow
   // Visuals render only in transcript; row keeps surrounding prose and treats visual-only reply as empty.
   const reply = agent.lastAssistantMessage
   const label = agentDisplayLabel(
@@ -70,10 +78,9 @@ function WorktreeAgentRowComponent({
     t
   )
   // A session line names the session, else its agent; never its status.
-  const sessionTitle =
-    prominent && !childRow
-      ? (agentSessionTitle(agent) ?? formatAgentTypeLabel(agent.agentType))
-      : null
+  const sessionTitle = sessionLine
+    ? (lineFact?.title ?? agentSessionTitle(agent) ?? formatAgentTypeLabel(agent.agentType))
+    : null
   const forkedLead = sessionTitle ? null : agentDisplayForkedLead(agent, label)
   const childText = childRow ? mobileAgentChildRowText(childRow, now, t) : null
   const timeAt = childRow ? childRow.firstObservedAt : agentRowTimeAt(agent)
@@ -86,14 +93,24 @@ function WorktreeAgentRowComponent({
         : formatTimeAgo(timeAt, now, t)
 
   const content = (
-    <View style={[styles.row, { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }]}>
-      <AgentStateDot state={dotState} />
+    <View
+      style={[
+        styles.row,
+        sessionLine && styles.rowSession,
+        { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }
+      ]}
+    >
+      {sessionLine ? (
+        <SessionActivityDot active={isActiveSessionState(dotState)} />
+      ) : (
+        <AgentStateDot state={dotState} />
+      )}
       {/* Use desktop-style agent identity logo instead of two-letter code. */}
       {!childRow && agent.agentType ? (
         <MobileAgentIcon
           agentId={agent.agentType}
-          size={prominent ? 16 : 13}
-          codeMode={agent.codeMode}
+          size={sessionLine ? 20 : prominent ? 16 : 13}
+          codeMode={agent.codeMode ?? lineFact?.codeMode}
         />
       ) : null}
       <Text
@@ -123,6 +140,7 @@ function WorktreeAgentRowComponent({
           (sessionTitle ?? label)
         )}
       </Text>
+      {sessionLine && botOwnerId ? <SessionBotBadge botId={botOwnerId} /> : null}
       {!childRow && listedAgentVerdict(agent)?.unread ? (
         <Bell
           size={12}
@@ -164,8 +182,13 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontSize: 12,
     color: colors.textMuted
   },
+  // As tall as a Recent row, so a finger finds it.
+  rowSession: {
+    minHeight: 52,
+    gap: spacing.sm
+  },
   labelProminent: {
-    fontSize: 14,
+    fontSize: 15,
     color: colors.textPrimary
   },
   labelUnvisited: {

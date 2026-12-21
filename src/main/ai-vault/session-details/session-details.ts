@@ -64,6 +64,7 @@ export async function readAiVaultSessionDetails(
       const stats = await handle.stat()
       return {
         ...known,
+        filePath,
         sizeBytes: stats.size,
         lastActivityAt: Math.trunc(stats.mtimeMs),
         lastPromptAt: await readTranscriptLastPromptAt(handle, stats.size),

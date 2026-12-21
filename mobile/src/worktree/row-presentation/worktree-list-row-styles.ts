@@ -197,9 +197,13 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
     minHeight: 28,
     marginTop: 1
   },
+  terminalLineSession: {
+    minHeight: 52,
+    gap: spacing.sm
+  },
   terminalLineText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15,
     color: colors.textPrimary
   }
 }))

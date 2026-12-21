@@ -4,6 +4,7 @@ import {
   Copy,
   EyeOff,
   Folder,
+  FolderGit2,
   FolderInput,
   GitGraph,
   History,
@@ -34,6 +35,13 @@ import { showToast } from '../../ui/components/Toast'
 import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
 import type { RecentLiveSession } from './recent-live-sessions'
 import type { RecentScreen, RecentScreenKind } from './recent-screens'
+import { recentBotOwnerOf } from './recent-repos'
+import { SessionBotBadge } from '../../worktree/session-lines/SessionBotBadge'
+import {
+  useSessionBotOwnerName,
+  type SessionMenuItem,
+  type SessionMenuTarget
+} from '../../session/menu/use-session-menu-actions'
 
 const KIND_ICON: Record<RecentScreenKind, LucideIcon> = {
   agent: Sparkles,
@@ -43,7 +51,8 @@ const KIND_ICON: Record<RecentScreenKind, LucideIcon> = {
   files: Folder,
   agentHistory: History,
   gitGraph: GitGraph,
-  group: MessagesSquare
+  group: MessagesSquare,
+  repo: FolderGit2
 }
 
 function kindLabel(kind: RecentScreenKind, t: Translate): string {
@@ -64,6 +73,8 @@ function kindLabel(kind: RecentScreenKind, t: Translate): string {
       return t('recent.kind.gitGraph', 'Git Graph')
     case 'group':
       return t('recent.kind.group', 'Bot group')
+    case 'repo':
+      return t('recent.kind.repo', 'Repository')
   }
 }
 
@@ -97,7 +108,9 @@ export function RecentScreenRow({
   onToggleMenu,
   onOpen,
   onOpenGraph,
-  onRemove
+  onRemove,
+  sessionTarget,
+  sessionItems
 }: {
   item: RecentItem
   nowMs: number
@@ -107,6 +120,9 @@ export function RecentScreenRow({
   /** Absent where the row has no git branch of its own. */
   onOpenGraph?: () => void
   onRemove: () => void
+  /** A session line's own menu items: resume, close and delete. */
+  sessionTarget?: SessionMenuTarget
+  sessionItems?: (target: SessionMenuTarget, ownerName: string | null) => SessionMenuItem[]
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -120,13 +136,24 @@ export function RecentScreenRow({
   const sessionId = sessionIdOf(item)
   const place = [entry.subtitle, hostName].filter(Boolean).join(' · ')
   const hostColor = useHostColor(entry.hostId)
+  const botOwnerId =
+    live?.botOwnerId ?? entry.botOwnerId ?? recentBotOwnerOf(entry.hostId, entry.targetId)
+  const ownerName = useSessionBotOwnerName(entry.kind === 'bot' ? undefined : botOwnerId)
+  const sessionMenu = sessionTarget && sessionItems ? sessionItems(sessionTarget, ownerName) : []
+  const notes = sessionMenu.filter((menuItem) => menuItem.note)
   const copy = (text: string, done: string) => {
     void clipboard.writeText(text).then(
       () => showToast({ message: done, tone: 'success' }),
       () => showToast({ message: t('common.copyFailed', 'Could not copy') })
     )
   }
-  const actions: { key: string; icon: LucideIcon; label: string; onPress: () => void }[] = [
+  const actions: {
+    key: string
+    icon: LucideIcon
+    label: string
+    destructive?: boolean
+    onPress: () => void
+  }[] = [
     { key: 'open', icon: SquareArrowOutUpRight, label: t('recent.open', 'Open'), onPress: onOpen },
     ...(onOpenGraph
       ? [
@@ -158,6 +185,15 @@ export function RecentScreenRow({
           }
         ]
       : []),
+    ...sessionMenu
+      .filter((menuItem) => !menuItem.note)
+      .map((menuItem) => ({
+        key: menuItem.id,
+        icon: menuItem.icon,
+        label: menuItem.label,
+        destructive: menuItem.destructive,
+        onPress: menuItem.onPress
+      })),
     ...(item.recorded
       ? [
           {
@@ -190,7 +226,11 @@ export function RecentScreenRow({
           {entry.kind === 'bot' && entry.botId ? (
             <RecentBotFace name={entry.title} avatar={entry.botAvatar} />
           ) : agentType ? (
-            <MobileAgentIcon agentId={agentType} size={20} codeMode={live?.agent?.codeMode} />
+            <MobileAgentIcon
+              agentId={agentType}
+              size={20}
+              codeMode={live?.agent?.codeMode ?? entry.codeMode}
+            />
           ) : (
             <Icon
               size={20}
@@ -200,9 +240,12 @@ export function RecentScreenRow({
           )}
         </View>
         <View style={styles.body}>
-          <Text style={styles.title} numberOfLines={1}>
-            {entry.title}
-          </Text>
+          <View style={styles.titleLine}>
+            <Text style={styles.title} numberOfLines={1}>
+              {entry.title}
+            </Text>
+            <SessionBotBadge botId={entry.kind === 'bot' ? undefined : botOwnerId} />
+          </View>
           {place ? (
             <View style={styles.placeLine}>
               <HostColorDot hostId={entry.hostId} />
@@ -238,6 +281,12 @@ export function RecentScreenRow({
       </Pressable>
       {expanded ? (
         <View style={styles.menu}>
+          {notes.map((note) => (
+            <View key={note.id} style={styles.note}>
+              <note.icon size={14} color={colors.skillToken} />
+              <Text style={styles.noteText}>{note.label}</Text>
+            </View>
+          ))}
           {path || sessionId ? (
             <View style={styles.info}>
               {path ? (
@@ -253,15 +302,18 @@ export function RecentScreenRow({
             </View>
           ) : null}
           <View style={styles.actions}>
-            {actions.map(({ key, icon: ActionIcon, label, onPress }) => (
+            {actions.map(({ key, icon: ActionIcon, label, destructive, onPress }) => (
               <Pressable
                 key={key}
                 accessibilityRole="button"
                 onPress={onPress}
                 style={({ pressed }) => [styles.action, pressed && pressedStyle]}
               >
-                <ActionIcon size={16} color={colors.textPrimary} />
-                <Text style={styles.actionText} numberOfLines={2}>
+                <ActionIcon size={16} color={destructive ? colors.statusRed : colors.textPrimary} />
+                <Text
+                  style={[styles.actionText, destructive && { color: colors.statusRed }]}
+                  numberOfLines={2}
+                >
                   {label}
                 </Text>
               </Pressable>
@@ -287,7 +339,18 @@ const stylesSheet = themedStyleSheet((colors) => ({
   liveDot: { width: 8, height: 8, borderRadius: 4 },
   iconSlot: { width: 30, alignItems: 'center', marginRight: spacing.sm },
   body: { flex: 1, minWidth: 0 },
-  title: { fontSize: 16, color: colors.textPrimary, fontWeight: '500' },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontSize: 16, color: colors.textPrimary, fontWeight: '500', flexShrink: 1 },
+  note: {
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'flex-start',
+    borderRadius: 8,
+    backgroundColor: colors.skillTokenSurface,
+    padding: spacing.sm,
+    marginBottom: spacing.xs
+  },
+  noteText: { fontSize: 13, color: colors.textPrimary, flex: 1 },
   placeLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
   subtitle: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
   hostName: { fontWeight: '600' },

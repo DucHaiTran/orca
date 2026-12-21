@@ -12,6 +12,8 @@ export type RecentLiveSession = {
   path?: string
   agent?: RuntimeWorktreeAgentRow
   executionHost?: string
+  /** The bot that owns the session's workspace. */
+  botOwnerId?: string
   at: number
 }
 

@@ -21,7 +21,8 @@ import {
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { worktreeListRowStylesSheet } from './worktree-list-row-styles'
 import { SessionLinePressable } from '../session-lines/SessionLinePressable'
-import { SessionCloseButton } from '../session-lines/SessionCloseButton'
+import { SessionMoreButton } from '../session-lines/SessionMoreButton'
+import { SessionActivityDot } from '../session-lines/SessionActivityDot'
 import type {
   OnWorkspaceSessionAction,
   WorkspaceSessionAction,
@@ -125,7 +126,7 @@ export function WorktreeTerminalLine({
   disabled,
   onPress,
   onLongPress,
-  onClose,
+  onMenu,
   agentType
 }: {
   count: number
@@ -136,7 +137,8 @@ export function WorktreeTerminalLine({
   disabled?: boolean
   onPress: () => void
   onLongPress?: () => void
-  onClose?: () => void
+  /** A single terminal's own menu, behind its ⋮. */
+  onMenu?: () => void
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(worktreeListRowStylesSheet)
@@ -152,8 +154,9 @@ export function WorktreeTerminalLine({
       disabled={disabled}
       onPress={onPress}
       onLongPress={onLongPress}
-      style={styles.terminalLine}
+      style={[styles.terminalLine, onMenu && styles.terminalLineSession]}
     >
+      {onMenu ? <SessionActivityDot active={false} /> : null}
       {agentType ? (
         <MobileAgentIcon agentId={agentType} size={16} />
       ) : (
@@ -162,7 +165,7 @@ export function WorktreeTerminalLine({
       <Text style={styles.terminalLineText} numberOfLines={1}>
         {label}
       </Text>
-      {onClose ? <SessionCloseButton title={label} onPress={onClose} /> : null}
+      {onMenu ? <SessionMoreButton title={label} onPress={onMenu} /> : null}
     </SessionLinePressable>
   )
 }
@@ -210,6 +213,7 @@ export function WorktreeOpenSessions({
           onAgentPress={onAgentPress}
           onAgentLongPress={onAgentLongPress}
           fullList={true}
+          botOwnerId={item.botOwner && !item.botOwner.released ? item.botOwner.botId : undefined}
           onSessionAction={
             sessionAction &&
             ((agent, action) =>
@@ -238,7 +242,7 @@ export function WorktreeOpenSessions({
             {...(sessionAction
               ? {
                   onLongPress: () => sessionAction(terminalRef(tab), 'menu'),
-                  onClose: () => sessionAction(terminalRef(tab), 'close')
+                  onMenu: () => sessionAction(terminalRef(tab), 'menu')
                 }
               : {})}
           />

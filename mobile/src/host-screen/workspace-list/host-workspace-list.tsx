@@ -1,5 +1,5 @@
 import { useWorkspaceSessionLines } from './use-workspace-session-actions'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Platform, RefreshControl, SectionList, View } from 'react-native'
 import { isBotsListRow, useMobileBotsListParts } from '../../bots/use-mobile-bots-list-parts'
 import type { MobileBotGroupEditor } from '../../bots/use-mobile-bot-group-editor'
@@ -38,8 +38,7 @@ import type { HostScreenController } from '../use-host-screen-controller'
 import { isWorktreePinned } from '../../worktree/workspace-list/workspace-list-sections'
 import { folderIdOfSelector } from '../../../../src/shared/workspace/identity/workspace-scope'
 import { useThemedStyles } from '../../theme/themed-styles'
-import { ActionSheetModal } from '../../components/sheets/ActionSheetModal'
-import { useCopyPathAction } from '../../platform/clipboard/use-copy-path-action'
+import { sectionRootId, useProjectMenu } from './use-project-menu'
 import { MOBILE_AI_VAULT_CAPABILITY } from '../../agent-history/agent-history-capability'
 import { isRemoteExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import {
@@ -160,12 +159,12 @@ export function HostWorkspaceList({
   const toggleRowPin = useCallback((row: Worktree) => rowWrites.current.togglePin(row), [])
   const statusLive = connState === 'connected'
 
-  const [projectMenu, setProjectMenu] = useState<{ title: string; path: string } | null>(null)
-  const openProjectMenu = useCallback(
-    (title: string, path: string) => setProjectMenu({ title, path }),
-    []
-  )
-  const copyPath = useCopyPathAction()
+  const projectMenu = useProjectMenu({
+    rows: displayWorktrees,
+    quickScreensOf,
+    openScreen: openWorktreeScreen
+  })
+  const { openProjectMenu } = projectMenu
 
   const renderSectionHeader = useCallback(
     ({ section }: { section: Section }) => {
@@ -186,6 +185,7 @@ export function HostWorkspaceList({
             repoLook={groupBy === 'repo' && section.repo ? repoLookById.get(section.repo.id) : null}
             onToggle={isSearching ? ignoreSearchToggle : toggleCollapsed}
             path={section.repo?.path}
+            rootId={sectionRootId(section)}
             onOpenMenu={openProjectMenu}
           />
         )
@@ -384,13 +384,7 @@ export function HostWorkspaceList({
           renderItem={renderItem}
         />
       )}
-      <ActionSheetModal
-        visible={projectMenu !== null}
-        title={projectMenu?.title}
-        centeredTitle
-        actions={copyPath(projectMenu?.path, { onPress: () => setProjectMenu(null) })}
-        onClose={() => setProjectMenu(null)}
-      />
+      {projectMenu.element}
     </>
   )
 }

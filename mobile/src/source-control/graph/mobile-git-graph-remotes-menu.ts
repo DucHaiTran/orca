@@ -1,11 +1,11 @@
-import { Pencil, Plus, RefreshCw, Server, Trash2 } from 'lucide-react-native'
+import { Link2, Pencil, Plus, RefreshCw, Server, Trash2 } from 'lucide-react-native'
 import type { GitGraphRemote } from '../../../../src/shared/git/graph/git-graph-operation-types'
 import {
   gitRemoteNameProblem,
   type GitRemoteNameProblem
 } from '../../../../src/shared/git/graph/git-remote-name'
 import type { Translate } from '../../i18n/mobile-i18n'
-import type { GitGraphMenuContext } from './mobile-git-graph-menu-context'
+import { GitGraphRequestError, type GitGraphMenuContext } from './mobile-git-graph-menu-context'
 
 function remoteNameProblemLine(problem: GitRemoteNameProblem, name: string, t: Translate): string {
   switch (problem) {
@@ -26,8 +26,23 @@ function remoteNameProblemLine(problem: GitRemoteNameProblem, name: string, t: T
   }
 }
 
+/** What a failed rename says: git's own words, or that the computer's Orca predates renaming. */
+export function remoteRenameFailureLine(error: unknown, name: string, t: Translate): string {
+  const message = error instanceof Error ? error.message : String(error)
+  if (error instanceof GitGraphRequestError && error.code === 'invalid_params') {
+    return t(
+      'sourceControl.gitGraph.renameRemoteNeedsUpdate',
+      'This computer’s Orca can’t rename remotes yet. Update it, or rename with `git remote rename`.'
+    )
+  }
+  return t('sourceControl.gitGraph.renameRemoteFailed', 'Could not rename {{name}}: {{error}}', {
+    name,
+    error: message
+  })
+}
+
 export async function openGitGraphRemotes(ctx: GitGraphMenuContext) {
-  const { t, item, confirm, ask, show, operation, request, toast } = ctx
+  const { t, item, confirm, ask, show, operation, perform, request, toast } = ctx
   // Asks again with the reason until the name is one git takes and no other remote has.
   const remoteNameInput = (
     spec: { title: string; submitLabel: string; others: readonly string[]; message?: string },
@@ -83,9 +98,37 @@ export async function openGitGraphRemotes(ctx: GitGraphMenuContext) {
               })
           }),
           item({
+            id: 'rename',
+            label: t('sourceControl.gitGraph.renameRemoteNamed', 'Rename remote ({{name}})…', {
+              name: remote.name
+            }),
+            icon: Pencil,
+            onPress: () =>
+              remoteNameInput(
+                {
+                  title: t('sourceControl.gitGraph.renameRemoteTitle', 'Rename remote'),
+                  submitLabel: t('sourceControl.gitGraph.renameRemoteConfirm', 'Rename'),
+                  others: remotes.map((other) => other.name).filter((name) => name !== remote.name)
+                },
+                remote.name,
+                (newName) =>
+                  newName !== remote.name &&
+                  void perform(
+                    t('sourceControl.gitGraph.renamed', 'Renamed to {{name}}', { name: newName }),
+                    () =>
+                      request<{ outcome?: string; message?: string }>('git.graphOperation', {
+                        operation: { kind: 'renameRemote', name: remote.name, newName }
+                      }).catch((error: unknown) => ({
+                        outcome: 'refused',
+                        message: remoteRenameFailureLine(error, remote.name, t)
+                      }))
+                  )
+              )
+          }),
+          item({
             id: 'url',
             label: t('sourceControl.gitGraph.editUrl', 'Edit URL…'),
-            icon: Pencil,
+            icon: Link2,
             onPress: () =>
               ask({
                 title: t('sourceControl.gitGraph.editUrlTitle', 'URL of {{name}}', {
@@ -105,30 +148,6 @@ export async function openGitGraphRemotes(ctx: GitGraphMenuContext) {
                     }
                   )
               })
-          }),
-          item({
-            id: 'rename',
-            label: t('sourceControl.gitGraph.renameRemote', 'Rename…'),
-            icon: Pencil,
-            onPress: () =>
-              remoteNameInput(
-                {
-                  title: t('sourceControl.gitGraph.renameRemoteTitle', 'Rename remote'),
-                  submitLabel: t('sourceControl.gitGraph.renameRemoteConfirm', 'Rename'),
-                  others: remotes.map((other) => other.name).filter((name) => name !== remote.name)
-                },
-                remote.name,
-                (newName) =>
-                  newName !== remote.name &&
-                  void operation(
-                    t('sourceControl.gitGraph.renamed', 'Renamed to {{name}}', { name: newName }),
-                    {
-                      kind: 'renameRemote',
-                      name: remote.name,
-                      newName
-                    }
-                  )
-              )
           }),
           item({
             id: 'remove',

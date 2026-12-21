@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { publishRecentRepos } from '../../navigation/recent/recent-repos'
+import { publishRecentRepoRows, publishRecentRepos } from '../../navigation/recent/recent-repos'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
 import type { HostListSections } from '../workspace-list/use-host-list-sections'
@@ -18,7 +18,9 @@ export function useGitRepoGroupedSections(
   const commonDirOf = useGitRepoIdentities({ client, hostId, rows, enabled: groupByGitRepo })
   useEffect(() => {
     if (hostId) {
-      publishRecentRepos(hostId, recentRepoNames(rows, groupByGitRepo ? commonDirOf : null))
+      const names = recentRepoNames(rows, groupByGitRepo ? commonDirOf : null)
+      publishRecentRepos(hostId, names)
+      publishRecentRepoRows(hostId, rows, (row) => names.get(row.worktreeId))
     }
   }, [hostId, rows, groupByGitRepo, commonDirOf])
   return useMemo(
