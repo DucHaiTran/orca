@@ -26,10 +26,6 @@ import {
   splitRecentBots,
   type RecentGroup
 } from './recent-repos'
-import { HostColorDot } from '../../host-descriptors/HostColorMark'
-import { useHostColor } from '../../host-descriptors/host-colors'
-import { useHostDisplay } from '../../host-descriptors/use-host-display'
-import { useHostProfile } from '../../host-catalog/use-host-profile'
 import { useRecentRepoLookup } from './use-recent-repo-lookup'
 import {
   setRecentScreensView,
@@ -43,8 +39,10 @@ import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
 import { useOpenRecentScreen } from './use-open-recent-screen'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import { requestHomeTab } from '../../home/home-tab-request'
-import { RecentQuickButtons, type RecentJump } from './RecentQuickButtons'
+import { RecentQuickButtons } from './RecentQuickButtons'
 import { RecentRepoHeader } from './RecentRepoHeader'
+import { RecentComputerHeader } from './RecentComputerHeader'
+import { recentAfterClose, type RecentPending } from './recent-pending'
 import { recentRepoTarget, type RecentRepoTarget } from './recent-repo-target'
 import { useSessionMenuActions } from '../../session/menu/use-session-menu-actions'
 import { sessionTargetOf } from './recent-session-target'
@@ -102,7 +100,7 @@ export function RecentScreensSheet({
   const items = useRecentItems()
   const open = useOpenRecentScreen()
   const [menuKey, setMenuKey] = useState<string | null>(null)
-  const [pending, setPending] = useState<RecentScreen | RecentJump | null>(null)
+  const [pending, setPending] = useState<RecentPending | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
   const router = useRouter()
   const nowMs = useNow(30_000, visible)
@@ -115,7 +113,7 @@ export function RecentScreensSheet({
     () => (repoReads >= 0 ? groupRecentRepos(split.rest) : []),
     [split.rest, repoReads]
   )
-  const openLater = (entry: RecentScreen | RecentJump) => {
+  const openLater = (entry: RecentPending) => {
     setPending(entry)
     onClose()
   }
@@ -208,14 +206,19 @@ export function RecentScreensSheet({
         setConfirmClear(false)
         sessionMenu.confirm?.onCancel()
         // Navigate once the sheet is gone, so the next screen is not pushed under it.
-        if (typeof pending === 'string') {
-          setPending(null)
+        if (!pending) {
+          return
+        }
+        setPending(null)
+        const next = recentAfterClose(pending)
+        if (next.kind === 'home') {
           // Home is the root: every screen above it closes, as a home button does.
           router.dismissTo('/')
-          requestHomeTab(pending)
-        } else if (pending) {
-          setPending(null)
-          open(pending)
+          requestHomeTab(next.tab)
+        } else if (next.kind === 'host') {
+          router.push(next.href)
+        } else {
+          open(next.screen)
         }
       }}
       scrollResetKey={
@@ -269,7 +272,10 @@ export function RecentScreensSheet({
               {view === 'computer'
                 ? groups.map((computer) => (
                     <View key={computer.hostId}>
-                      <RecentComputerHeader hostId={computer.hostId} />
+                      <RecentComputerHeader
+                        hostId={computer.hostId}
+                        onOpen={(hostId) => openLater({ computer: hostId })}
+                      />
                       {computer.groups.map((group) =>
                         group.kind === 'repo' ? (
                           renderRepo(group, computer.hostId)
@@ -339,21 +345,6 @@ function hasGitGraph(entry: RecentScreen): boolean {
   )
 }
 
-/** A computer's section: its color and the name it was paired under. */
-function RecentComputerHeader({ hostId }: { hostId: string }) {
-  const styles = useThemedStyles(stylesSheet)
-  const name = useHostDisplay(useHostProfile(hostId)).title
-  const color = useHostColor(hostId)
-  return (
-    <View style={styles.computerHeader} accessibilityRole="header">
-      <HostColorDot hostId={hostId} size={9} />
-      <Text style={[styles.computerName, { color }]} numberOfLines={1}>
-        {name || hostId}
-      </Text>
-    </View>
-  )
-}
-
 function groupLabel(group: RecentGroup<RecentItem>, t: Translate): string {
   switch (group.kind) {
     case 'repo':
@@ -367,14 +358,6 @@ function groupLabel(group: RecentGroup<RecentItem>, t: Translate): string {
 
 const stylesSheet = themedStyleSheet((colors) => ({
   toggle: { marginHorizontal: spacing.sm, marginBottom: spacing.sm },
-  computerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingTop: spacing.lg
-  },
-  computerName: { fontSize: 15, fontWeight: '700', flexShrink: 1 },
   groupHeader: {
     color: colors.textSecondary,
     fontSize: 13,
