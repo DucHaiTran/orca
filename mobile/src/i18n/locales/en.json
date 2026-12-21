@@ -4049,7 +4049,8 @@
       "message": "Message",
       "expand": "Show full prompt",
       "collapse": "Show less",
-      "copy": "Copy prompt"
+      "copy": "Copy prompt",
+      "resend": "Put in the composer to send again"
     },
     "terminalKeyPad": {
       "groupActions": "Actions",

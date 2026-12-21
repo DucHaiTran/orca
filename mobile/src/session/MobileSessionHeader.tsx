@@ -2,7 +2,7 @@ import { useRef, useSyncExternalStore } from 'react'
 import { StyleSheet, View, type HostInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { GestureDetector } from 'react-native-gesture-handler'
-import { ChevronLeft, MoreHorizontal, PanelLeftOpen } from 'lucide-react-native'
+import { ChevronLeft, ListOrdered, MoreHorizontal, PanelLeftOpen } from 'lucide-react-native'
 import { MobileBotAvatar } from '../bots/MobileBotAvatar'
 import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
@@ -11,6 +11,7 @@ import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { useRecordRecentSession } from './use-record-recent-session'
 import { useWorkspaceExecutionHost } from '../navigation/workspace-execution-host'
 import { MobileSessionHeaderMoreMenu } from './MobileSessionHeaderMoreMenu'
+import { promptsRequest } from './details/mobile-session-sheet-actions'
 import { mobileSessionHeaderMenuScopeKey } from './mobile-header-menu-target'
 import { MobileSessionTitleBlock } from './MobileSessionTitleBlock'
 import { MobileSessionTabMark } from './tabs/MobileSessionTabMark'
@@ -175,8 +176,17 @@ export function MobileSessionHeader({
       void forceReconnectHost(hostId)
     }
   }
+  // Every chat's own prompts sit one tap away, as on 9remote, not only inside the menu.
+  const prompts = promptsRequest(active?.tab ?? null)
   const trailing = (
     <>
+      {prompts ? (
+        <NavBarButton
+          icon={ListOrdered}
+          accessibilityLabel={t('session.prompts.title', 'Your prompts')}
+          onPress={press(() => openAfterKeyboardDismiss(() => controller.setSessionSheet(prompts)))}
+        />
+      ) : null}
       {botItems ? (
         <NavBarButton
           icon={botItems.needsYou > 0 ? ItemsNeedYouIcon : ItemsIcon}

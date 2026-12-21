@@ -26,6 +26,11 @@ function detailsRequest(tab: MobileSessionTab | null): MobileSessionSheetRequest
   }
 }
 
+/** A chat's own prompts, the only kind the host can list. */
+export function promptsRequest(tab: MobileSessionTab | null): MobileSessionSheetRequest | null {
+  return tab?.type === 'agent-session' ? { kind: 'prompts', chatSessionId: tab.sessionId } : null
+}
+
 /** A session menu's "Your prompts" and "Session details" rows. */
 export function mobileSessionSheetActions(
   tab: MobileSessionTab | null,
@@ -33,16 +38,16 @@ export function mobileSessionSheetActions(
   t: Translate
 ): ActionSheetAction[] {
   const details = detailsRequest(tab)
+  const prompts = promptsRequest(tab)
   return [
-    ...(tab?.type === 'agent-session'
+    ...(prompts
       ? [
           {
             id: 'prompts',
             label: t('session.prompts.title', 'Your prompts'),
             icon: ListOrdered,
             closeBeforePress: true,
-            onPress: () =>
-              controller.setSessionSheet({ kind: 'prompts', chatSessionId: tab.sessionId })
+            onPress: () => controller.setSessionSheet(prompts)
           }
         ]
       : []),

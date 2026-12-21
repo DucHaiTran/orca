@@ -7,7 +7,14 @@ import {
   View,
   type ScrollViewInstance
 } from 'react-native'
-import { ArrowDownToLine, ArrowUpToLine, ChevronDown, ChevronUp, Copy } from 'lucide-react-native'
+import {
+  ArrowDownToLine,
+  ArrowUpToLine,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  CornerDownLeft
+} from 'lucide-react-native'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { ListGroup } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
@@ -125,6 +132,11 @@ export function MobileSessionPromptsSheet({ controller }: { controller: MobileSe
                   onCopy={(text) =>
                     void copyMarkdownText(text, t('session.prompts.copied', 'Prompt copied'))
                   }
+                  onResend={(text) => {
+                    close()
+                    // Back in the composer to look over and send, never sent behind the user's back.
+                    controller.nativeChatController.setChatComposerText(text)
+                  }}
                   onPick={() => {
                     close()
                     if (shown) {
@@ -154,6 +166,7 @@ function PromptRow({
   readFull,
   onFailed,
   onCopy,
+  onResend,
   onPick
 }: {
   prompt: MobileSessionPrompt
@@ -161,6 +174,7 @@ function PromptRow({
   readFull: () => Promise<string>
   onFailed: () => void
   onCopy: (text: string) => void
+  onResend: (text: string) => void
   onPick: () => void
 }) {
   const styles = useThemedStyles(stylesSheet)
@@ -215,6 +229,14 @@ function PromptRow({
         onPress={() => void readFull().then(onCopy, onFailed)}
       >
         <Copy size={17} color={colors.textSecondary} strokeWidth={2} />
+      </Pressable>
+      <Pressable
+        style={styles.button}
+        accessibilityRole="button"
+        accessibilityLabel={t('session.prompts.resend', 'Put in the composer to send again')}
+        onPress={() => void readFull().then(onResend, onFailed)}
+      >
+        <CornerDownLeft size={17} color={colors.textSecondary} strokeWidth={2} />
       </Pressable>
     </View>
   )
