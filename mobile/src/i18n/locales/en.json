@@ -4015,6 +4015,33 @@
     },
     "terminal": {
       "inputLabel": "Terminal input"
+    },
+    "details": {
+      "unknown": "Unknown",
+      "title": "Session details",
+      "id": "Session ID",
+      "copyId": "Copy session ID",
+      "idCopied": "Session ID copied",
+      "size": "Size",
+      "lastPrompt": "Last prompt",
+      "lastActivity": "Last activity",
+      "mode": "Mode",
+      "codeMode": "Code mode"
+    },
+    "prompts": {
+      "readFailed": "Couldn’t read this prompt",
+      "title": "Your prompts",
+      "count": "{{total}} prompts",
+      "oldest": "Go to oldest",
+      "failed": "Couldn’t load your prompts. Close this and try again.",
+      "none": "No prompts yet",
+      "copied": "Prompt copied",
+      "newest": "Go to newest",
+      "image": "Image attachment",
+      "message": "Message",
+      "expand": "Show full prompt",
+      "collapse": "Show less",
+      "copy": "Copy prompt"
     }
   },
   "chat": {

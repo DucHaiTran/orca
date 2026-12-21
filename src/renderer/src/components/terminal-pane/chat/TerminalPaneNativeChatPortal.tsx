@@ -66,6 +66,8 @@ export function TerminalPaneNativeChatPortal({
     canCopyAgentSessionId: chatPaneSessionId !== null,
     onCopyAgentSessionId: () =>
       void contextMenu.runForPane(chatPane.id, contextMenu.onCopyAgentSessionId),
+    onShowSessionDetails: () =>
+      contextMenu.runForPane(chatPane.id, contextMenu.onShowSessionDetails),
     canClosePane: managedPanes.length > 1,
     onClosePane: () => contextMenu.runForPane(chatPane.id, contextMenu.onClosePane)
   }

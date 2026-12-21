@@ -53,6 +53,8 @@ export const MOBILE_AGENT_SESSION_RPC_METHODS = [
   'agentSession.readVisualImage',
   // One item whole, for "Show full output" and "Show full message".
   'agentSession.item',
+  // The user's own prompts, for the phone's "Your prompts" list.
+  'agentSession.conversationOutline',
   // Whether the host recorded a send, for one the phone lost track of; gated on agent-session.send-recorded.v1.
   'agentSession.sendRecorded',
   // Indexed lookup for accepted operations older than the currently loaded history window.

@@ -137,6 +137,10 @@ export type AiVaultSession = {
   createdAt: string | null
   updatedAt: string | null
   modifiedAt: string
+  /** The transcript file's length; absent for a conversation kept in a database. */
+  sizeBytes?: number
+  /** Claude only: the conversation was started in code mode and always runs in it. */
+  codeMode?: true
   messageCount: number
   totalTokens: number
   previewMessages: AiVaultSessionPreviewMessage[]

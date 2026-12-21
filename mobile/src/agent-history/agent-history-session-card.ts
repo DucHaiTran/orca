@@ -6,6 +6,7 @@ import {
 } from '../../../src/shared/ai-vault/contracts/ai-vault-types'
 
 import { aiVaultSessionMessageCountKnown } from '../../../src/shared/ai-vault/session-display/cursor-acp-session-path'
+import { formatFileSize } from '../../../src/shared/text/format-bytes'
 import { formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
 import type { Translate } from '../i18n/mobile-i18n'
 
@@ -20,6 +21,8 @@ export type MobileAgentHistoryCard = {
   /** Null when the host cannot count this conversation. */
   messageCount: number | null
   timeAgo: string
+  /** The transcript's size, e.g. "1.9 MB"; empty where the host names none. */
+  size: string
   isCurrentWorktree: boolean
 }
 
@@ -56,6 +59,7 @@ export function buildMobileAgentHistoryCard(
     lastMessage: latestTurn?.text.trim() ?? '',
     messageCount: aiVaultSessionMessageCountKnown(session) ? session.messageCount : null,
     timeAgo: Number.isFinite(updatedAtMs) ? formatTimeAgo(updatedAtMs, now, t) : '',
+    size: session.sizeBytes ? formatFileSize(session.sizeBytes) : '',
     isCurrentWorktree: isSessionInActiveWorktree(session, activeWorktreePath)
   }
 }

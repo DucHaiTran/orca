@@ -42,7 +42,7 @@ import { useNativeChatTranscriptScroll } from './viewport/scroll/use-native-chat
 import { useNativeChatOlderHistoryAutoload } from './viewport/history/use-native-chat-older-history-autoload'
 import { NativeChatOlderHistoryRow } from './viewport/history/NativeChatOlderHistoryRow'
 import { useNativeChatMessageRail } from './viewport/rail/use-native-chat-message-rail'
-import { NativeChatMessageRail } from './viewport/rail/NativeChatMessageRail'
+import { NativeChatMessageRail } from './viewport/prompts/NativeChatRailWithPrompts'
 import {
   useNativeChatNavigation,
   useNativeChatNavigationRequest
@@ -347,6 +347,7 @@ export function NativeChatMessageList({
                 <NativeChatMessageRail
                   key={session.transcriptIdentity ?? session.sessionId}
                   rail={rail}
+                  session={session}
                   railRef={railRef}
                   scrollRef={scrollRef}
                   onSelect={navigation.selectRailItem}

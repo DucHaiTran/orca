@@ -16,7 +16,11 @@ export function useMobileSessionItemLink(
   // Each pane request's intent brings its item or none; acknowledgements keep the intent.
   const arrival = useSessionRouteRequest('botItem', SESSION_PANE_INTENT_PARAM, 'paneKey')
   const t = useMobileTranslation()
-  const [request, setRequest] = useState(() => {
+  const [request, setRequest] = useState<{
+    pending: MobileSessionItemTarget | null
+    selection: MobileSessionItemTarget | null
+    anyAge?: true
+  }>(() => {
     const target = parseMobileSessionItemTarget(arrival?.value)
     return { pending: target, selection: target }
   })
@@ -53,13 +57,22 @@ export function useMobileSessionItemLink(
     },
     [showToast, t]
   )
+  const jumpTo = useCallback((target: MobileSessionItemTarget) => {
+    current.current = target
+    setRequest({ pending: target, selection: null, anyAge: true })
+  }, [])
   return useMemo(() => {
     const target = request.pending
     return {
       selection: request.selection,
       navigation: target
-        ? { target, complete: (outcome: MobileSessionItemOutcome) => complete(target, outcome) }
+        ? {
+            target,
+            ...(request.anyAge ? { anyAge: true as const } : {}),
+            complete: (outcome: MobileSessionItemOutcome) => complete(target, outcome)
+          }
         : null,
+      jumpTo,
       // Only this request's own ack clears it, so a newer push's request survives an older one's.
       access: access
         ? {
@@ -68,5 +81,5 @@ export function useMobileSessionItemLink(
           }
         : null
     }
-  }, [access, complete, request])
+  }, [access, complete, jumpTo, request])
 }

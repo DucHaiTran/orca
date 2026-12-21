@@ -94,17 +94,20 @@ export function createTerminalPaneMenuAgentSessionActions({
 export function terminalPaneMenuAgentIdProps(
   contextMenu: {
     onCopyAgentSessionId: () => Promise<void>
+    onShowSessionDetails: () => void
     agentIdCopy: TerminalPaneAgentIdCopy
   },
   menuAgentIds: { sessionId: string | null; agentIdAvailable: boolean }
 ): {
   canCopyAgentSessionId: boolean
   onCopyAgentSessionId: () => void
+  onShowSessionDetails: () => void
   agentIdCopy?: TerminalPaneAgentIdCopy
 } {
   return {
     canCopyAgentSessionId: menuAgentIds.sessionId !== null,
     onCopyAgentSessionId: () => void contextMenu.onCopyAgentSessionId(),
+    onShowSessionDetails: contextMenu.onShowSessionDetails,
     ...(menuAgentIds.agentIdAvailable ? { agentIdCopy: contextMenu.agentIdCopy } : {})
   }
 }

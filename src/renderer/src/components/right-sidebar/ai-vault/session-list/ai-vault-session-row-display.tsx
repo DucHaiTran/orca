@@ -17,6 +17,7 @@ import {
   type AiVaultScope,
   type AiVaultSession
 } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { formatFileSize } from '../../../../../../shared/text/format-bytes'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { SessionTime } from './ai-vault-session-time'
@@ -124,6 +125,12 @@ export function SessionMetadata({
         ) : null}
         <span className="shrink-0 text-muted-foreground/55">·</span>
         <SessionTime value={updatedAt} />
+        {session.sizeBytes ? (
+          <>
+            <span className="shrink-0 text-muted-foreground/55">·</span>
+            <span className="shrink-0 tabular-nums">{formatFileSize(session.sizeBytes)}</span>
+          </>
+        ) : null}
         {modelLabel ? (
           <>
             <span className="shrink-0 text-muted-foreground/55">·</span>

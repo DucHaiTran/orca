@@ -33,6 +33,7 @@ type TerminalMenuState = {
   onCopyTerminalId: () => Promise<void>
   onCopyPaneId: () => Promise<void>
   onCopyAgentSessionId: () => Promise<void>
+  onShowSessionDetails: () => void
   agentIdCopy: TerminalPaneAgentIdCopy
   onPaste: () => Promise<void>
   onSplitRight: () => void
@@ -136,8 +137,15 @@ export function useTerminalPaneContextMenu({
     onAgentSessionContinuationReady
   }
 
-  const { onCopy, onSelectAll, onCopyPaneId, onCopyTerminalId, onCopyAgentSessionId, agentIdCopy } =
-    createTerminalPaneMenuCopyActions({ paneTransportsRef, tabId, worktreeId, resolveMenuPane })
+  const {
+    onCopy,
+    onSelectAll,
+    onCopyPaneId,
+    onCopyTerminalId,
+    onCopyAgentSessionId,
+    onShowSessionDetails,
+    agentIdCopy
+  } = createTerminalPaneMenuCopyActions({ paneTransportsRef, tabId, worktreeId, resolveMenuPane })
 
   const onPaste = async (): Promise<void> => pasteResolvedPane('context-menu')
 
@@ -220,6 +228,7 @@ export function useTerminalPaneContextMenu({
     onCopyTerminalId,
     onCopyPaneId,
     onCopyAgentSessionId,
+    onShowSessionDetails,
     agentIdCopy,
     onPaste,
     onSplitRight,

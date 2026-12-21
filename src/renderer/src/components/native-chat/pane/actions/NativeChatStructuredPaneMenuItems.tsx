@@ -8,6 +8,8 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { OpenGitGraphMenuItem } from '@/components/editor/git-graph/OpenGitGraphMenuItem'
+import { SessionDetailsMenuItem } from '@/components/agent/session-details/SessionDetailsMenuItem'
+import { openSessionDetailsModal } from '@/components/agent/session-details/session-details-modal'
 import { NativeChatProviderSessionIdMenuItem } from './NativeChatProviderSessionIdMenuItem'
 import { NativeChatCopyOrcaSessionIdMenuItem } from './NativeChatCopyOrcaSessionIdMenuItem'
 import { useStructuredChatPaneActions } from './use-structured-chat-pane-actions'
@@ -44,6 +46,15 @@ export function NativeChatStructuredPaneMenuItems({
         <DropdownMenuShortcut>{splitShortcutLabels?.down}</DropdownMenuShortcut>
       </DropdownMenuItem>
       <OpenGitGraphMenuItem worktreeId={pane.worktreeId} />
+      <SessionDetailsMenuItem
+        onSelect={() =>
+          openSessionDetailsModal({
+            worktreeId: pane.worktreeId,
+            knownSessionId: providerSessionId ?? null,
+            args: { chatSessionId: pane.sessionId }
+          })
+        }
+      />
       {providerSessionId || resolveOrcaSessionId ? (
         <>
           <DropdownMenuSeparator />

@@ -142,6 +142,7 @@ export function finalizeSession(
     createdAt: accumulator.createdAt,
     updatedAt: accumulator.updatedAt,
     modifiedAt: accumulator.modifiedAt,
+    ...(accumulator.codeMode ? { codeMode: true as const } : {}),
     messageCount: accumulator.messageCount,
     totalTokens: accumulator.totalTokens,
     previewMessages: accumulator.previewMessages,

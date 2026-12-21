@@ -11,12 +11,16 @@ export type MobileSessionItemOutcome = 'landed' | 'missing' | 'aborted'
 export type MobileSessionItemNavigation = {
   target: MobileSessionItemTarget
   pendingPrompt?: boolean
+  /** Picked from the full list of prompts, so it pages back as far as the item needs. */
+  anyAge?: true
   complete: (outcome: MobileSessionItemOutcome) => void
 }
 export type MobileSessionItemPresentation = { itemNavigation?: MobileSessionItemNavigation | null }
 export type MobileSessionItemLink = {
   selection: MobileSessionItemTarget | null
   navigation: MobileSessionItemNavigation | null
+  /** Scrolls this chat to one of its items, loading older pages on the way. */
+  jumpTo: (target: MobileSessionItemTarget) => void
   /** An access request the route asks to review, until `reviewed`. */
   access: { requestId: string; reviewed: () => void } | null
 }

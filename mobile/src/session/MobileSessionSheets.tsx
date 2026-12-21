@@ -15,6 +15,8 @@ import { useWorkspaceOnPairedHost } from '../navigation/workspace-execution-host
 import type { MobileSessionController } from './use-mobile-session-controller'
 import { MobileSessionBotItemsHost } from './MobileSessionBotItemsHost'
 import { MobileSessionLeaveDraftsSheet } from './MobileSessionLeaveDraftsSheet'
+import { MobileSessionDetailsSheet } from './details/MobileSessionDetailsSheet'
+import { MobileSessionPromptsSheet } from './details/MobileSessionPromptsSheet'
 import { MobileNewTabSheet } from './tabs/MobileNewTabSheet'
 import { MobileNewHomeChatConfirm } from './MobileNewHomeChatConfirm'
 import {
@@ -91,6 +93,8 @@ export const MobileSessionSheets = memo(function MobileSessionSheets({
         visible={showTerminalLayout}
         onClose={() => setShowTerminalLayout(false)}
       />
+      <MobileSessionDetailsSheet controller={controller} />
+      <MobileSessionPromptsSheet controller={controller} />
       <QuickCommandsSheet
         visible={showQuickCommands && quickCommandsSupported === true}
         onClose={() => setShowQuickCommands(false)}

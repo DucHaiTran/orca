@@ -213,6 +213,7 @@ export type SessionAccumulator = {
   copilotCumulativeShutdownTokens?: number
   firstUserPrompt: string | null
   lastUserPrompt: string | null
+  codeMode?: true
   // Recoverable signal for a zero-turn transcript (see AiVaultSession).
   queuedMessageCount: number
   subagentTranscriptCount: number

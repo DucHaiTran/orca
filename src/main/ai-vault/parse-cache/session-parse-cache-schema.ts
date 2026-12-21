@@ -83,7 +83,9 @@ const ROWS_REPAIR_ENTRIES: readonly [versionKey: string, rowFilter: string][] = 
   [
     'antigravity_invented_user_turn_rows_version',
     `instr(rows.session, '"agent":"antigravity"') > 0`
-  ]
+  ],
+  // Claude rows cached before the scan noted code mode; their resume points drop as orphans on open.
+  ['claude_code_mode_rows_version', `instr(rows.session, '"agent":"claude"') > 0`]
 ]
 
 export const SESSION_PARSE_CACHE_REPAIR_SQL = ROWS_REPAIR_ENTRIES.map(([key, filter]) =>

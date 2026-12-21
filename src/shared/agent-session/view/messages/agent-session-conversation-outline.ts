@@ -32,6 +32,8 @@ export type AgentSessionConversationOutlineEntry = {
   imageCount: number
   /** The opening message of this steer's running turn; absent on older hosts. */
   turnKey?: string
+  /** When it was sent; absent on older hosts. */
+  at?: number
   /** Reply prose; absent for no reply, an older host or omission to fit the reply. */
   reply?: string
 }
@@ -205,6 +207,7 @@ export function projectAgentSessionConversationOutline(
       sequence,
       preview: preview.text,
       imageCount: preview.imageCount,
+      ...(message.timestamp === null ? {} : { at: message.timestamp }),
       ...(turnKey === undefined || turnKey === message.id ? {} : { turnKey }),
       ...(reply === undefined ? {} : { reply })
     })

@@ -158,6 +158,7 @@ import {
   AiVaultPrepareSessionHandoffParams,
   AiVaultPrepareSessionHandoffPromptParams,
   AiVaultPrepareSessionResumeParams,
+  AiVaultSessionDetailsParams,
   AiVaultSessionTitlesParams
 } from './ai-vault/ai-vault-params'
 import {
@@ -1461,6 +1462,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'aiVault.resolveSessionTitles': AiVaultSessionTitlesParams,
   'aiVault.searchSessions': AiVaultSearchRequestSchema,
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
+  'aiVault.sessionDetails': AiVaultSessionDetailsParams,
   'aiVault.setSearchEnabled': AiVaultSetSearchEnabledParamsSchema,
   'artifacts.delete': ArtifactsDeleteParams,
   'artifacts.getPublishedLink': SourceRequest,

@@ -11,6 +11,9 @@ export type MobileNativeChatItemJump = {
   complete: () => void
 }
 
+const LINK_REACH = { pages: 8, ms: 15_000 }
+const ANY_AGE_REACH = { pages: 60, ms: 60_000 }
+
 // A link searches a bounded history window; only a real row scroll changes follow intent.
 export function useMobileNativeChatItemNavigation(args: {
   navigation?: MobileSessionItemNavigation | null
@@ -24,6 +27,7 @@ export function useMobileNativeChatItemNavigation(args: {
 }): MobileNativeChatItemJump | undefined {
   const { navigation, rows, rowKeys, ready, hasMore, olderPages, loadEarlier, tail } = args
   const target = navigation?.target
+  const reach = navigation?.anyAge ? ANY_AGE_REACH : LINK_REACH
   const attempt = useRef<{ target: typeof target; pages: number; head?: string } | null>(null)
   const missing = useEffectEvent(() => {
     navigation?.complete('missing')
@@ -33,12 +37,12 @@ export function useMobileNativeChatItemNavigation(args: {
       return
     }
     attempt.current = { target, pages: 0 }
-    const timer = setTimeout(() => missing(), 15_000)
+    const timer = setTimeout(() => missing(), reach.ms)
     return () => {
       clearTimeout(timer)
       navigation?.complete('aborted')
     }
-  }, [target])
+  }, [reach.ms, target])
   const row = target ? rows.find((row) => row.id === target.itemId) : undefined
   useEffect(() => {
     if (!navigation || !ready) {
@@ -53,14 +57,20 @@ export function useMobileNativeChatItemNavigation(args: {
     }
     const search = attempt.current
     const head = rows[0]?.id ?? ''
-    if (!hasMore || olderPages !== 'idle' || !search || search.pages >= 8 || search.head === head) {
+    if (
+      !hasMore ||
+      olderPages !== 'idle' ||
+      !search ||
+      search.pages >= reach.pages ||
+      search.head === head
+    ) {
       missing()
       return
     }
     search.head = head
     search.pages += 1
     loadEarlier()
-  }, [navigation, ready, row, rows, hasMore, olderPages, loadEarlier])
+  }, [navigation, ready, row, rows, hasMore, olderPages, loadEarlier, reach.pages])
   return navigation && ready && !navigation.pendingPrompt && row
     ? {
         rowKey: rowKeys.keyOf(row),

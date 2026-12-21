@@ -31,6 +31,7 @@ import { isTerminalPhoneDisplayMode } from '../terminal/session/pane-layout/term
 import { getMobileTerminalActionSheetActions } from '../terminal/session/tab-actions/mobile-terminal-action-sheet-actions'
 import { useMobileWorkerKeepOpenActions, workerSubjectOf } from './tabs/mobile-worker-auto-close'
 import type { MobileSessionTab } from './tabs/mobile-session-tabs'
+import { mobileSessionSheetActions } from './details/mobile-session-sheet-actions'
 import {
   mobileSessionHeaderMenuScopeKey,
   resolveMobileSessionHeaderMenu
@@ -298,7 +299,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       footer={browserProfileFooter}
       // A builder, so a closed menu scans no tabs on the header's renders.
       groups={() => [
-        [...tabRows(), ...workerActions],
+        [...tabRows(), ...mobileSessionSheetActions(menuTab, controller, t), ...workerActions],
         workspace,
         menuTab ? controller.closeWithBulkActions(menuTab) : []
       ]}

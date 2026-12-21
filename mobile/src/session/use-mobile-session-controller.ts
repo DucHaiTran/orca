@@ -56,6 +56,7 @@ export function useMobileSessionController() {
   const itemLink = useMobileSessionItemLink(feedbackCapabilities.showToast)
   const nativeChatDictation = Object.assign(
     feedbackCapabilities,
+    { jumpToSessionItem: itemLink.jumpTo },
     useMobileSessionNativeChatDictation(feedbackCapabilities, sendLiveTerminalInput, itemLink)
   )
   // Chat covers a split, so only its own terminal stays visible; this is the ref's one writer per commit.

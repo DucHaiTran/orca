@@ -78,6 +78,7 @@ export const EXECUTION_HOST_METHODS = [
   'aiVault.prepareSessionResume',
   'aiVault.resolveSessionTitles',
   'aiVault.searchSessions',
+  'aiVault.sessionDetails',
   'aiVault.searchStatus',
   'automation.list',
   'automation.show',

@@ -34,6 +34,7 @@ import { ClearPaneTitleMenuItem } from '../titles/ClearPaneTitleMenuItem'
 import { TerminalQuickCommandsSubmenu } from '../quick-commands/TerminalQuickCommandsSubmenu'
 import { AddToChatSubmenu } from '../../native-chat/selection-quotes/AddToChatMenu'
 import { OpenGitGraphMenuItem } from '@/components/editor/git-graph/OpenGitGraphMenuItem'
+import { SessionDetailsMenuItem } from '@/components/agent/session-details/SessionDetailsMenuItem'
 import { CopyOrcaIdMenuItem } from '../../native-chat/pane/actions/NativeChatCopyOrcaSessionIdMenuItem'
 
 // Build menu rows only when Radix mounts the open content, after terminal activation.
@@ -79,6 +80,7 @@ export function TerminalContextMenuItems({
   onCopyPaneId,
   canCopyAgentSessionId,
   onCopyAgentSessionId,
+  onShowSessionDetails,
   agentIdCopy
 }: TerminalContextMenuProps): React.JSX.Element {
   const t = useTranslate()
@@ -214,6 +216,7 @@ export function TerminalContextMenuItems({
         />
       ) : null}
       <OpenGitGraphMenuItem worktreeId={worktreeId} />
+      {canCopyAgentSessionId ? <SessionDetailsMenuItem onSelect={onShowSessionDetails} /> : null}
       {canCopyAgentSessionId ? (
         <DropdownMenuItem onSelect={onCopyAgentSessionId}>
           <Copy />

@@ -25461,6 +25461,19 @@
         "seconds": "{{seconds}}s",
         "minutesSeconds": "{{minutes}}m {{seconds}}s",
         "hoursMinutesSeconds": "{{hours}}h {{minutes}}m {{seconds}}s"
+      },
+      "prompts": {
+        "title": "Your prompts",
+        "count": "{{total}} prompts",
+        "oldest": "Go to oldest",
+        "newest": "Go to newest",
+        "none": "No prompts yet",
+        "readFailed": "Couldn’t read this prompt",
+        "copied": "Prompt copied",
+        "expand": "Show full prompt",
+        "collapse": "Show less",
+        "copy": "Copy prompt",
+        "open": "Your prompts…"
       }
     },
     "tab": {
@@ -35873,6 +35886,24 @@
       "bots": "Bots",
       "rest": "Sessions and screens",
       "other": "Other"
+    }
+  },
+  "sessionDetails": {
+    "unknown": "Unknown",
+    "title": "Session details",
+    "id": "Session ID",
+    "size": "Size",
+    "lastPrompt": "Last prompt",
+    "lastActivity": "Last activity",
+    "mode": "Mode",
+    "codeMode": "Code mode",
+    "open": "Session details…"
+  },
+  "workspaceCard": {
+    "quick": {
+      "agentHistory": "Agent history",
+      "gitGraph": "Git Graph",
+      "files": "Files"
     }
   }
 }

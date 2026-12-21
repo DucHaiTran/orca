@@ -1,3 +1,4 @@
+import { SessionDetailsMenuItem } from '@/components/agent/session-details/SessionDetailsMenuItem'
 import {
   Copy,
   Maximize2,
@@ -15,7 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ClearPaneTitleMenuItem } from '@/components/terminal-pane/titles/ClearPaneTitleMenuItem'
 import { useTranslate } from '@/i18n/use-translate'
-import type { NativeChatContextMenuActions } from './use-native-chat-context-menu'
+import type { NativeChatContextMenuActions } from './native-chat-context-menu-actions'
 
 export function NativeChatPaneMenuItems({
   actions,
@@ -63,6 +64,9 @@ export function NativeChatPaneMenuItems({
       </DropdownMenuItem>
       {actions.canClearPaneTitle ? (
         <ClearPaneTitleMenuItem onSelect={actions.onClearPaneTitle} />
+      ) : null}
+      {actions.canCopyAgentSessionId ? (
+        <SessionDetailsMenuItem onSelect={actions.onShowSessionDetails} />
       ) : null}
       {actions.canCopyAgentSessionId ? (
         <DropdownMenuItem onSelect={actions.onCopyAgentSessionId}>

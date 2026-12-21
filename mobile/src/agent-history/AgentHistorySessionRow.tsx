@@ -90,8 +90,10 @@ export function AgentHistorySessionRow({
           </Text>
           {busy ? (
             <ActivityIndicator size="small" color={colors.textSecondary} />
-          ) : card.timeAgo ? (
-            <Text style={styles.timeAgo}>{card.timeAgo}</Text>
+          ) : card.timeAgo || card.size ? (
+            <Text style={styles.timeAgo}>
+              {[card.size, card.timeAgo].filter(Boolean).join(' · ')}
+            </Text>
           ) : null}
         </View>
         <Text style={styles.detail} numberOfLines={1}>

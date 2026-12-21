@@ -110,6 +110,7 @@ const CLAUDE_RECORD_FIELDS: ReadonlySet<string> = new Set([
   'isMeta',
   'requestId',
   'message',
+  'replMode',
   ...CLAUDE_SYNTHETIC_METADATA_FIELDS
 ])
 
@@ -163,6 +164,10 @@ export function consumeClaudeSessionRecord(
   }
   updateTimeline(accumulator, extractString(record.timestamp))
   updateLatestLocation(accumulator, record)
+
+  if (record.type === 'repl-mode') {
+    accumulator.codeMode = record.replMode === true || undefined
+  }
 
   if (record.type === 'custom-title') {
     accumulator.title = normalizeTitleText(extractString(record.customTitle) ?? '')

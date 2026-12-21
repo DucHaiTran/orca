@@ -108,6 +108,21 @@ export const AiVaultSessionTitlesParams = lazyZodSchema(() =>
   })
 )
 
+// A chat is named by Orca's id, whose record holds the agent's; a terminal agent by the agent's own.
+export const AiVaultSessionDetailsParams = lazyZodSchema(() =>
+  z.union([
+    z.object({ chatSessionId: z.string().min(1).max(512) }).strict(),
+    z
+      .object({
+        agent: z.enum(AI_VAULT_AGENTS),
+        sessionId: z.string().min(1).max(512),
+        cwd: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH).optional(),
+        transcriptPath: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH).optional()
+      })
+      .strict()
+  ])
+)
+
 // The host revalidates the path against its own roots; no host id travels because the host deletes only its own files.
 export const AiVaultDeleteSessionParams = lazyZodSchema(() =>
   z.object({

@@ -12,6 +12,8 @@ import {
   searchSessionService,
   sessionSearchServiceStatus
 } from '../../../../ai-vault-search/session-search-service-registry'
+import { readAiVaultSessionDetails } from '../../../../ai-vault/session-details/session-details'
+import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { defineMethod } from '../../core'
 import { AI_VAULT_CHAT_ROWS_CLIENT_CAPABILITY } from '../../../../../shared/ai-vault/contracts/ai-vault-runtime-capabilities'
 import { conditionalAiVaultListResult } from '../../../../ai-vault/listing/session-list-fingerprint'
@@ -46,6 +48,7 @@ import {
   AiVaultPrepareSessionHandoffParams,
   AiVaultPrepareSessionHandoffPromptParams,
   AiVaultPrepareSessionResumeParams,
+  AiVaultSessionDetailsParams,
   AiVaultSessionTitlesParams
 } from '../../../../../shared/rpc-contract/ai-vault/ai-vault-params'
 
@@ -111,6 +114,20 @@ export const AI_VAULT_METHODS = [
     params: AiVaultSessionTitlesParams,
     handler: (params, { runtime, signal }) =>
       runtime.resolveAiVaultSessionTitles(params.requests, signal)
+  }),
+  defineMethod({
+    name: 'aiVault.sessionDetails',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AiVaultSessionDetailsParams,
+    handler: async (params, { runtime }) => {
+      if ('chatSessionId' in params) {
+        await ensurePersistedStructuredAgentSessionHostUnlessRefused(() =>
+          runtime.ensureStructuredAgentSessionHost()
+        )
+      }
+      return readAiVaultSessionDetails(params, getStructuredAgentSessionHost())
+    }
   }),
   defineMethod({
     name: 'aiVault.listSessions',

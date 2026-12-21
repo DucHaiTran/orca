@@ -27,6 +27,7 @@ import type { TerminalRecord as Terminal } from '../terminal/session/inventory/m
 import type { MobileSessionTab } from './tabs/mobile-session-tabs'
 import type { MobileSessionHeaderMenuTarget } from './mobile-header-menu-target'
 import type { MobileSessionFoundationModel } from './use-mobile-session-foundation'
+import type { MobileSessionSheetRequest } from './details/mobile-session-sheet-request'
 import { createBotItemsPageSlot } from '../bots/bot-items-page-host'
 
 export function useMobileSessionScreenState(scope: MobileSessionFoundationModel) {
@@ -76,6 +77,7 @@ export function useMobileSessionScreenState(scope: MobileSessionFoundationModel)
   const [headerMoreActionsTarget, setHeaderMoreActionsTarget] =
     useState<MobileSessionHeaderMenuTarget | null>(null)
   const [showTerminalLayout, setShowTerminalLayout] = useState(false)
+  const [sessionSheet, setSessionSheet] = useState<MobileSessionSheetRequest | null>(null)
   const [discardMarkdownTarget, setDiscardMarkdownTarget] = useState<Extract<
     MobileSessionTab,
     { type: 'markdown' }
@@ -170,6 +172,8 @@ export function useMobileSessionScreenState(scope: MobileSessionFoundationModel)
     setHeaderMoreActionsTarget,
     showTerminalLayout,
     setShowTerminalLayout,
+    sessionSheet,
+    setSessionSheet,
     discardMarkdownTarget,
     setDiscardMarkdownTarget,
     leaveDrafts,

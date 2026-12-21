@@ -1,3 +1,4 @@
+import { openPaneSessionDetails } from '@/components/agent/session-details/session-details-modal'
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import {
   copyTerminalPaneAgentSessionId,
@@ -46,6 +47,12 @@ export function createTerminalPaneMenuCopyActions({
 
   const onCopyAgentSessionId = async (): Promise<void> =>
     copyTerminalPaneAgentSessionId(resolveMenuPane(), tabId)
+  const onShowSessionDetails = (): void => {
+    const pane = resolveMenuPane()
+    if (pane) {
+      openPaneSessionDetails(makePaneKey(tabId, pane.leafId), worktreeId)
+    }
+  }
   let agentIdPane: ManagedPane | null = null
   const agentIdCopy: TerminalPaneAgentIdCopy = {
     // The pane's execution host names its agents, so ask the owner; a failed commit retries there.
@@ -82,6 +89,7 @@ export function createTerminalPaneMenuCopyActions({
     onCopyPaneId,
     onCopyTerminalId,
     onCopyAgentSessionId,
+    onShowSessionDetails,
     agentIdCopy
   }
 }

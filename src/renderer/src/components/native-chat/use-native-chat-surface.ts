@@ -1,4 +1,8 @@
 import {
+  emptyNativeChatContextMenuActions,
+  type NativeChatContextMenuActions
+} from './pane/actions/native-chat-context-menu-actions'
+import {
   useCallback,
   useRef,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -12,9 +16,7 @@ import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import type { NativeChatComposerHandle } from './composer/native-chat-composer-types'
 import type { NativeChatMessageListHandle } from './messages/actions/use-native-chat-reveal-latest'
 import {
-  emptyNativeChatContextMenuActions,
   useNativeChatContextMenu,
-  type NativeChatContextMenuActions,
   type UseNativeChatContextMenuArgs
 } from './pane/actions/use-native-chat-context-menu'
 import { useNativeChatLinkActions } from './links/actions/use-native-chat-link-actions'

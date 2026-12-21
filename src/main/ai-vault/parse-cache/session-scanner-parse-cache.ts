@@ -150,7 +150,10 @@ async function parseCachedInLane(
         signal
       )
       throwIfAiVaultScanCancelled(signal)
-      const session = reuseUnchangedSidecarSession(entry.session, enriched.session)
+      const session = reuseUnchangedSidecarSession(
+        entry.session,
+        withTranscriptSize(enriched.session, file)
+      )
       storeSessionParseCacheEntry(key, {
         ...entry,
         session,
@@ -215,14 +218,14 @@ async function parseCachedInLane(
       mtimeMs: file.mtimeMs,
       sizeBytes: fileVersionStamp(file) ?? null,
       platform,
-      session: enriched.session,
+      session: withTranscriptSize(enriched.session, file),
       // Preserve transcript work while refused sidecars stay unknown for a metadata-only retry.
       sidecar: enriched.refused ? 'unknown' : file.sidecar,
       foldSession: read.session,
       resume: read.resume
     })
     await persistResumePoint(candidate, key, read.resume, signal)
-    return { key, session: enriched.session }
+    return { key, session: withTranscriptSize(enriched.session, file) }
   }
 
   let skippedRecords: SkippedTranscriptRecord[] = []
@@ -252,13 +255,22 @@ async function parseCachedInLane(
     mtimeMs: file.mtimeMs,
     sizeBytes: fileVersionStamp(file) ?? null,
     platform,
-    session: enriched.session,
+    session: withTranscriptSize(enriched.session, file),
     sidecar: enriched.refused ? 'unknown' : file.sidecar,
     foldSession: session,
     resume: null,
     skippedRecords
   })
-  return { key, session: enriched.session }
+  return { key, session: withTranscriptSize(enriched.session, file) }
+}
+
+function withTranscriptSize(
+  session: AiVaultSession | null,
+  file: SessionFileCandidate['file']
+): AiVaultSession | null {
+  return session && file.sizeBytes !== undefined && session.sizeBytes !== file.sizeBytes
+    ? { ...session, sizeBytes: file.sizeBytes }
+    : session
 }
 
 async function reuseCachedSession(
@@ -271,7 +283,8 @@ async function reuseCachedSession(
   if (stats) {
     stats.reused++
   }
-  let session = entry.session
+  // Also fills in rows cached before the list showed a size.
+  let session = withTranscriptSize(entry.session, candidate.file)
   const isJournal = isOrcaJournalSessionPath(candidate.file.path)
   // Zero-turn parents may never change again; recount late subagent transcripts outside the cached file signature.
   if (session && session.messageCount === 0 && !isJournal) {

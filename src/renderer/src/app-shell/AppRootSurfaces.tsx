@@ -58,6 +58,7 @@ import {
   FeatureWallModal,
   FloatingTerminalPanel,
   NativeChatAccountUsageDialog,
+  SessionDetailsDialog,
   NodeDistMirrorDialog,
   NonGitFolderDialog,
   OnboardingFlow,
@@ -185,6 +186,11 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         {activeModal === 'agent-session-history' ? (
           <ModalBoundary boundaryId="modal.agent-session-history" resetKey>
             <AiVaultSessionHistoryDialog />
+          </ModalBoundary>
+        ) : null}
+        {activeModal === 'session-details' ? (
+          <ModalBoundary boundaryId="modal.session-details" resetKey>
+            <SessionDetailsDialog />
           </ModalBoundary>
         ) : null}
         {activeModal === 'chat-account-usage' ? (

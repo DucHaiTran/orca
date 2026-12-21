@@ -733,6 +733,7 @@
     "aiVault.resolveSessionTitles",
     "aiVault.searchSessions",
     "aiVault.searchStatus",
+    "aiVault.sessionDetails",
     "aiVault.setSearchEnabled",
     "artifacts.delete",
     "artifacts.getPublishedLink",
