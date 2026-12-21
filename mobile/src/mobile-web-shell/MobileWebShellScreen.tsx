@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { Alert, Linking, View } from 'react-native'
+import { useEffect, useLayoutEffect } from 'react'
+import { Alert, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationContainerRef, useRouter } from 'expo-router'
-import {
-  OrcaMobileWebShellView,
-  type OrcaMobileWebShellViewHandle
-} from '../../modules/orca-mobile-web-shell/src/index'
+import { OrcaMobileWebShellView } from '../../modules/orca-mobile-web-shell/src/index'
 import { parseMobileWebShellLoadState } from '../../modules/orca-mobile-web-shell/src/load-state'
 import { HostRouteNoticeBanner } from '../components/host-connection/HostRouteNoticeBanner'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
@@ -53,6 +50,8 @@ import {
 } from './bridge/native-capabilities/bridge-native-verbs'
 import { ShellPageCover } from './presentation/ShellWaitingFrame'
 import { ShellStateScreen } from './presentation/ShellStateScreen'
+import { openUrlForPage } from './open-url-for-page'
+import { useShellBar } from './presentation/use-shell-bar'
 import { ShellRecentButton, useShellPageTaps } from './presentation/ShellRecentButton'
 import { useShellRecordsRecentChat } from './presentation/use-shell-records-recent-chat'
 import {
@@ -185,13 +184,6 @@ export function MobileWebShellScreen({
           : verb === BRIDGE_STORE_VERB
             ? serveDeviceStoreVerb(processDeviceStore(), hostId, params)
             : serveDeviceVerb(verb, params)
-  // Both externalLink and cancelled navigation use this filtered opener. Report device-handler failure without throwing from a native frame callback; neither path has a reply.
-  const openUrlForPage = (url: string) => {
-    void Linking.openURL(url).catch((error: unknown) => {
-      console.warn('[web-shell] could not open a URL for the page', { url, error })
-    })
-  }
-
   // Push so Back reveals the mounted page without downloading or handshaking again, unless the page replaced itself.
   const openPageRoute = (href: string, replace = false) => {
     if (overlay) {
@@ -328,19 +320,7 @@ export function MobileWebShellScreen({
     onBinaryFramesDropped: reportDroppedBinaryFrames
   })
 
-  const shellViewRef = useRef<OrcaMobileWebShellViewHandle | null>(null)
-  const bridgeViewRef = bridge.viewRef
-  const bindShellView = useCallback(
-    (handle: OrcaMobileWebShellViewHandle | null) => {
-      shellViewRef.current = handle
-      bridgeViewRef(handle)
-    },
-    [bridgeViewRef]
-  )
-  const makeBarRoom = useCallback((x: number, y: number, toX: number) => {
-    // A view that is going away has no page left to move.
-    void shellViewRef.current?.makeBarRoom?.(x, y, toX)?.catch(() => {})
-  }, [])
+  const shellBar = useShellBar(bridge.viewRef)
 
   // paneKey changes keep the session mounted; the host deduplicates routes and preserves in-flight frames.
   useShellPageStorageRefresh(refreshStorage, bridge.publishStorage)
@@ -409,7 +389,8 @@ export function MobileWebShellScreen({
       {banner && <HostRouteNoticeBanner {...banner} onDismiss={dismissBanner} />}
       <OrcaMobileWebShellView
         key={state.sessionId}
-        ref={bindShellView}
+        ref={shellBar.bindView}
+        onBarSlot={shellBar.onBarSlot}
         // Overlays cannot cover the screen beneath; hide their opaque WebView until first paint.
         style={[styles.shellView, overlay && pageFrame !== 'painted' && styles.unpaintedOverlay]}
         onLayout={pageFold.onShellLayout}
@@ -446,7 +427,7 @@ export function MobileWebShellScreen({
           insets={pageInsets}
           covered={backClaimed}
           readTap={pageTaps.read}
-          makeBarRoom={makeBarRoom}
+          bar={shellBar.bar}
         />
       )}
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />

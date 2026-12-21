@@ -1,14 +1,6 @@
-import {
-  Children,
-  Fragment,
-  isValidElement,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  type ReactNode
-} from 'react'
+import { useCallback, useContext, useMemo, useRef, type ReactNode } from 'react'
 import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
+import { slotButtons } from './nav-bar-slot-buttons'
 import { useShellDrawsRecent } from './use-shell-draws-recent'
 import {
   Animated,
@@ -113,17 +105,6 @@ type NavBarProps = {
   chatBar?: boolean
 }
 
-/** A slot's buttons one by one, looking through fragments. */
-export function slotButtons(node: ReactNode): ReactNode[] {
-  return Children.toArray(node).flatMap<ReactNode>((child, index) =>
-    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
-      ? slotButtons(child.props.children).map((inner, at) => (
-          <Fragment key={`${index}.${at}`}>{inner}</Fragment>
-        ))
-      : [child]
-  )
-}
-
 // The one top bar: leading button, a centred compact title, and up to two trailing buttons.
 export function NavBar({
   leading,
@@ -146,7 +127,7 @@ export function NavBar({
   // The shell draws a chat bar's Recent itself, so older pages get one too.
   const shellDrawsRecent = useShellDrawsRecent()
   const showsRecent = recent && !onSheet
-  // Recent is always second from the right: the last button stays, any other moves beside Back.
+  // Recent is second from the right, or last on a bar with nothing there; any other button moves beside Back.
   const buttons = showsRecent ? slotButtons(trailing) : []
   return (
     <NavBarButtonOnSheetContext value={grouped || onSheet}>
@@ -204,7 +185,7 @@ export function NavBar({
                 ) : (
                   <RecentScreensButton />
                 )}
-                <View style={styles.place}>{buttons.at(-1)}</View>
+                {buttons.at(-1)}
               </>
             ) : (
               trailing
@@ -388,10 +369,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
   trailing: {
     justifyContent: 'flex-end'
   },
-  // Holds its width with nothing in it, so Recent keeps one x on every screen.
+  // Where the shell draws Recent.
   place: {
-    minWidth: NAV_BAR_BUTTON_SIZE,
-    alignItems: 'flex-end'
+    width: NAV_BAR_BUTTON_SIZE
   },
   center: {
     flexShrink: 1,

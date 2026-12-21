@@ -157,7 +157,7 @@ class OrcaMobileWebShellModule : Module() {
     }
 
     View(OrcaMobileWebShellView::class) {
-      Events("onLoadState", "onBridgeMessage", "onExternalNavigation")
+      Events("onLoadState", "onBridgeMessage", "onExternalNavigation", "onBarSlot")
 
       Prop("generationDirectory") { view: OrcaMobileWebShellView, value: String ->
         view.setGenerationDirectory(value)
@@ -177,6 +177,11 @@ class OrcaMobileWebShellModule : Module() {
 
       AsyncFunction("makeBarRoom") { view: OrcaMobileWebShellView, x: Double, y: Double, toX: Double ->
         view.makeBarRoom(x, y, toX)
+      }
+
+      AsyncFunction("watchBar") {
+          view: OrcaMobileWebShellView, y: Double, backX: Double, rightX: Double, step: Double ->
+        view.watchBar(y, backX, rightX, step)
       }
 
       OnViewDidUpdateProps { view: OrcaMobileWebShellView ->

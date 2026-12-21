@@ -1,5 +1,14 @@
 package expo.modules.orcamobilewebshell
 
+/** The page's one-way report of where its bar has room for the shell's Recent: a number, never page text. */
+internal const val MOBILE_WEB_SHELL_BAR_OBJECT = "orcaShellBar"
+
+/** Reads a report; anything but a plain finite number is dropped. */
+internal fun mobileWebShellBarSlot(message: String?): Double? {
+  if (message == null || message.length > 24) return null
+  return message.toDoubleOrNull()?.takeIf { it.isFinite() }
+}
+
 /**
  * Moves the page's own button out of the spot the shell draws Recent on. Pages come from the host, so an
  * older desktop's bar still has a button there; a page that leaves the spot empty is not touched.
@@ -8,6 +17,20 @@ package expo.modules.orcamobilewebshell
 internal fun mobileWebShellBarRoomScript(x: Double, y: Double, toX: Double): String? {
   if (!x.isFinite() || !y.isFinite() || !toX.isFinite()) return null
   return "$BAR_ROOM_SCRIPT($x,$y,$toX)"
+}
+
+/**
+ * Keeps reporting Recent's centre on the page's bar: far right on a bar with nothing there, else second from
+ * the right, with any other button moved beside Back. -1: the page draws its own Recent. -2: no bar in reach.
+ */
+internal fun mobileWebShellBarWatchScript(
+  y: Double,
+  backX: Double,
+  rightX: Double,
+  step: Double
+): String? {
+  if (!y.isFinite() || !backX.isFinite() || !rightX.isFinite() || !step.isFinite()) return null
+  return "$BAR_WATCH_SCRIPT($y,$backX,$rightX,$step)"
 }
 
 private val BAR_ROOM_SCRIPT = """
@@ -31,6 +54,66 @@ private val BAR_ROOM_SCRIPT = """
   window.__orcaBarRoom=function(){
     watch.disconnect();clearTimeout(timer);window.__orcaBarRoom=null;
     moved.forEach(function(b){b.style.transform=''});
+  };
+  place();
+  })
+""".trimIndent()
+
+// Each pass starts from the page's own layout, so a tab that drops or adds a button needs no bookkeeping.
+private val BAR_WATCH_SCRIPT = """
+  (function(y,backX,rightX,step){
+  if(window.__orcaBarRoom)window.__orcaBarRoom();
+  if(!document.body)return;
+  var moved=[],soon=0,settled=0;
+  function hitAt(x){return document.elementFromPoint(x,y)}
+  function controlAt(x){var h=hitAt(x);return h&&h.closest('[role="button"],[role="link"],button,a')}
+  function box(e){return e.getBoundingClientRect()}
+  function small(e){return e&&box(e).width<=72}
+  function report(x){var out=window.$MOBILE_WEB_SHELL_BAR_OBJECT;if(out)out.postMessage(String(x))}
+  function restore(){moved.forEach(function(b){b.style.transform=''});moved=[]}
+  function occupied(){
+    var h=hitAt(rightX);
+    if(!h)return null;
+    var c=controlAt(rightX);
+    if(c)return c;
+    if(h.closest('svg,img'))return h;
+    var text=Array.prototype.some.call(h.childNodes,function(n){return n.nodeType===3&&n.data.trim()});
+    return text&&box(h).left>innerWidth/2?h:null;
+  }
+  function place(){
+    // Under a menu the bar is only covered: what was moved stays moved.
+    if(!small(controlAt(backX)))return report(-2);
+    restore();
+    var last=occupied();
+    if(last&&last.closest('[data-testid="recent-button"]'))return report(-1);
+    if(!last)return report(rightX);
+    var r=box(last),spot=r.width<=72?rightX-step:r.left-step/2-4,aside=[];
+    for(var x=spot;x>innerWidth/2;x-=step){
+      var b=controlAt(x);
+      if(!b||b===last||!small(b)||aside.indexOf(b)>=0)break;
+      if(b.closest('[data-testid="recent-button"]'))return report(-1);
+      aside.unshift(b);
+    }
+    aside.forEach(function(b,i){
+      var c=box(b);
+      b.style.transform='translateX('+(backX+step*(i+1)-(c.left+c.right)/2)+'px)';
+    });
+    moved=aside;
+    report(spot);
+  }
+  // The second pass is for a slide that ends without touching the document's tree.
+  function changed(){
+    if(!soon)soon=setTimeout(function(){soon=0;place()},80);
+    clearTimeout(settled);settled=setTimeout(place,450);
+  }
+  var watch=new MutationObserver(changed);
+  watch.observe(document.body,{childList:true,subtree:true});
+  addEventListener('resize',changed);
+  document.addEventListener('touchend',changed,{capture:true,passive:true});
+  window.__orcaBarRoom=function(){
+    watch.disconnect();removeEventListener('resize',changed);
+    document.removeEventListener('touchend',changed,{capture:true});
+    clearTimeout(soon);clearTimeout(settled);window.__orcaBarRoom=null;restore();
   };
   place();
   })

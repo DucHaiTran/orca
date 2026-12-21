@@ -15,6 +15,7 @@ internal class OrcaMobileWebShellView(
   private val onLoadState by EventDispatcher<Map<String, Any>>()
   private val onBridgeMessage by EventDispatcher<Map<String, Any>>()
   private val onExternalNavigation by EventDispatcher<Map<String, Any>>()
+  private val onBarSlot by EventDispatcher<Map<String, Any>>()
 
   private var generationDirectory = ""
   private var sessionId = ""
@@ -56,6 +57,10 @@ internal class OrcaMobileWebShellView(
     document?.makeBarRoom(x, y, toX)
   }
 
+  fun watchBar(y: Double, backX: Double, rightX: Double, step: Double) {
+    document?.watchBar(y, backX, rightX, step)
+  }
+
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
     document?.resume()
@@ -77,4 +82,6 @@ internal class OrcaMobileWebShellView(
   override fun documentBridgeMessage(json: String) = onBridgeMessage(mapOf("json" to json))
 
   override fun documentExternalNavigation(url: String) = onExternalNavigation(mapOf("url" to url))
+
+  override fun documentBarSlot(x: Double) = onBarSlot(mapOf("x" to x))
 }

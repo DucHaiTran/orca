@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, View, useWindowDimensions } from 'react-native'
 import { History } from 'lucide-react-native'
 import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
@@ -10,21 +10,24 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { BridgeSafeAreaInsets } from '../bridge/page-geometry/bridge-safe-area-insets'
+import { shellRecentCentre } from './shell-bar-slot'
+import type { ShellBar } from './use-shell-bar'
 import { tapOpensViewer, type ShellPageTap } from './shell-page-taps'
 
 export { useShellPageTaps } from './shell-page-taps'
 
 // Chat screens: a session's or a bot room's bar.
 const CHAT_ROUTE = /^\/h\/[^/]+\/(?:session|group)\/[^/]+\/?$/
-// Second from the right on the page's bar, and the place after Back; see NavBar.
-const BAR_RIGHT = BAR_INSET + NAV_BAR_BUTTON_SIZE + spacing.sm
-const AFTER_BACK_LEFT = spacing.xs + NAV_BAR_BUTTON_SIZE + spacing.sm
+// The bar's button centres; see NavBar.
+const BAR_STEP = NAV_BAR_BUTTON_SIZE + spacing.sm
+const LAST_FROM_RIGHT = BAR_INSET + NAV_BAR_BUTTON_SIZE / 2
+const BACK_FROM_LEFT = spacing.xs + NAV_BAR_BUTTON_SIZE / 2
 // MobileImageViewer's round buttons from the right: Close, then this; the image's Share moves one on.
 const VIEWER_BUTTON = 44
 const VIEWER_STEP = VIEWER_BUTTON + spacing.sm
 const VIEWER_RIGHT = spacing.lg + VIEWER_STEP
 
-/** Recent drawn by the shell over a chat page, so pages from older desktops have it too.
+/** Recent drawn by the shell over the page, so every screen of an older desktop's page has it too.
  *  The page says only whether it holds Back, for its image viewer, a menu, a sheet or its own
  *  history. Recent moves beside the viewer's Close only when a quick tap in the chat
  *  took Back where it was last free; otherwise the bar is still there. */
@@ -33,14 +36,13 @@ export function ShellRecentButton({
   insets,
   covered,
   readTap,
-  makeBarRoom
+  bar
 }: {
   pathname: string
   insets: BridgeSafeAreaInsets
   covered: boolean
   readTap: () => ShellPageTap | null
-  /** Moves the page's button at a point aside, for pages whose bar still has one where Recent goes. */
-  makeBarRoom: (x: number, y: number, toX: number) => void
+  bar: ShellBar
 }) {
   const { width, height } = useWindowDimensions()
   const [viewer, setViewer] = useState(false)
@@ -64,26 +66,28 @@ export function ShellRecentButton({
   }
   const onChat = CHAT_ROUTE.test(pathname.split(/[?#]/)[0] ?? '')
   const onViewer = onChat && covered && viewer && freeAt === pathname
-  // Pages that hold shellRecent leave the bar's place empty; see useShellDrawsRecent.
+  const { slot, watch, makeRoom } = bar
+  const lastX = useRef<{ pathname: string; x: number } | null>(null)
   useEffect(() => {
-    if (!onChat) {
-      return
+    if (slot.kind === 'at') {
+      lastX.current = { pathname, x: slot.x }
     }
+  }, [slot, pathname])
+  // Asked again per location: the page swaps screens inside one document.
+  useEffect(() => {
     if (onViewer) {
       const x = width - insets.right - VIEWER_RIGHT - VIEWER_BUTTON / 2
-      makeBarRoom(x, insets.top + spacing.sm + VIEWER_BUTTON / 2, x - VIEWER_STEP)
+      makeRoom(x, insets.top + spacing.sm + VIEWER_BUTTON / 2, x - VIEWER_STEP)
     } else {
-      makeBarRoom(
-        width - insets.right - BAR_RIGHT - NAV_BAR_BUTTON_SIZE / 2,
+      watch(
         insets.top + NAV_BAR_HEIGHT / 2,
-        insets.left + AFTER_BACK_LEFT + NAV_BAR_BUTTON_SIZE / 2
+        insets.left + BACK_FROM_LEFT,
+        width - insets.right - LAST_FROM_RIGHT,
+        BAR_STEP
       )
     }
-    return () => makeBarRoom(-1, 0, 0)
-  }, [onChat, onViewer, width, insets.top, insets.left, insets.right, makeBarRoom])
-  if (!onChat) {
-    return null
-  }
+    return () => makeRoom(-1, 0, 0)
+  }, [pathname, onViewer, width, insets.top, insets.left, insets.right, watch, makeRoom])
   if (onViewer) {
     return (
       <Pressable
@@ -100,13 +104,21 @@ export function ShellRecentButton({
       </Pressable>
     )
   }
+  const x = shellRecentCentre(slot, {
+    onChat,
+    last: lastX.current?.pathname === pathname ? lastX.current.x : null,
+    usual: width - insets.right - LAST_FROM_RIGHT - BAR_STEP
+  })
+  if (x === null) {
+    return null
+  }
   return (
     <View
       style={[
         styles.barSlot,
         {
           top: insets.top + (NAV_BAR_HEIGHT - NAV_BAR_BUTTON_SIZE) / 2,
-          right: insets.right + BAR_RIGHT
+          left: x - NAV_BAR_BUTTON_SIZE / 2
         }
       ]}
     >

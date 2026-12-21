@@ -40,6 +40,7 @@ type NavBarButtonProps = {
   busy?: boolean
   /** The icon's colour, e.g. a PR state's. */
   iconColor?: string
+  testID?: string
 }
 
 // A top-bar button: a bare icon, filled only while what it opens is showing.
@@ -53,7 +54,8 @@ export function NavBarButton({
   active = false,
   disabled = false,
   busy = false,
-  iconColor
+  iconColor,
+  testID
 }: NavBarButtonProps) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -68,6 +70,7 @@ export function NavBarButton({
       ]}
       onPress={onPress}
       disabled={disabled}
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected: active, busy }}

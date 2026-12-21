@@ -40,6 +40,7 @@ internal interface MobileWebShellDocumentSink {
   fun documentLoadState(payload: Map<String, Any>)
   fun documentBridgeMessage(json: String)
   fun documentExternalNavigation(url: String)
+  fun documentBarSlot(x: Double)
 }
 
 /** One WebView and every fence on it, apart from React. The view hosts it and lays it out. */
@@ -138,6 +139,12 @@ internal class MobileWebShellDocument(private val context: Context) {
         setOf(origin),
         bridgeListener
       )
+      WebViewCompat.addWebMessageListener(
+        view,
+        MOBILE_WEB_SHELL_BAR_OBJECT,
+        setOf(origin),
+        barListener
+      )
       bridgeInstalled = true
     }.isSuccess
   }
@@ -147,6 +154,7 @@ internal class MobileWebShellDocument(private val context: Context) {
     val view = webView
     if (bridgeInstalled && view != null) {
       WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_BRIDGE_OBJECT)
+      WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_BAR_OBJECT)
     }
     bridgeInstalled = false
     replyProxy = null
@@ -170,6 +178,11 @@ internal class MobileWebShellDocument(private val context: Context) {
     }
   }
 
+  private val barListener = WebViewCompat.WebMessageListener { _, message, _, isMainFrame, _ ->
+    val slot = if (message.type == WebMessageCompat.TYPE_STRING) mobileWebShellBarSlot(message.data) else null
+    if (isMainFrame && slot != null) sink?.documentBarSlot(slot)
+  }
+
   /** Throw so a host chunking bug rejects rather than leaving its request unsettled. */
   fun postBridgeMessage(json: String) {
     val proxy = replyProxy ?: throw MobileWebShellBridgeUnavailableException()
@@ -182,6 +195,11 @@ internal class MobileWebShellDocument(private val context: Context) {
 
   fun makeBarRoom(x: Double, y: Double, toX: Double) {
     val script = mobileWebShellBarRoomScript(x, y, toX) ?: return
+    webView?.evaluateJavascript(script, null)
+  }
+
+  fun watchBar(y: Double, backX: Double, rightX: Double, step: Double) {
+    val script = mobileWebShellBarWatchScript(y, backX, rightX, step) ?: return
     webView?.evaluateJavascript(script, null)
   }
 

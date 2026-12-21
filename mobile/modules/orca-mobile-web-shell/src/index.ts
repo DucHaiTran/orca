@@ -28,6 +28,8 @@ export type OrcaMobileWebShellViewProps = ViewProps & {
   onExternalNavigation?: (
     event: NativeSyntheticEvent<MobileWebShellExternalNavigationPayload>
   ) => void
+  // Android only: the centre (CSS px) of the free place on the page's bar, as watchBar asked; -1 own Recent, -2 no bar.
+  onBarSlot?: (event: NativeSyntheticEvent<{ x: number }>) => void
   // iOS only: a left-edge swipe fires onBackEdgeSwipe instead of reaching the page. Android has the hardware key.
   backEdgeSwipe?: boolean
   onBackEdgeSwipe?: () => void
@@ -40,6 +42,8 @@ export type OrcaMobileWebShellViewHandle = {
   postBridgeMessage: (json: string) => Promise<void>
   // Android only: moves the page's button centred at x,y (CSS px) to toX, and keeps doing so as the page redraws; x < 0 puts it back.
   makeBarRoom?: (x: number, y: number, toX: number) => Promise<void>
+  // Android only: reports the bar's place for Recent through onBarSlot until makeBarRoom(-1, …) ends it. All in CSS px.
+  watchBar?: (y: number, backX: number, rightX: number, step: number) => Promise<void>
 }
 
 // Render activated generation at private origin; retry by remounting under a new key to reinstall fences. postBridgeMessage cannot report load success.

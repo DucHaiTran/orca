@@ -9,6 +9,8 @@ export function RecentScreensButton() {
   return (
     <NavBarButton
       icon={History}
+      // The shell's bar watcher looks for this, so it never draws a second one.
+      testID="recent-button"
       accessibilityLabel={t('recent.title', 'Recent')}
       onPress={openRecentScreens}
     />
