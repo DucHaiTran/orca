@@ -4,12 +4,12 @@ import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { showToast } from '../ui/components/Toast'
-// Through the menu module, so Agent history shares its web chunk instead of adding one.
+// Not the menu's operations: those would pull tab and details reads into this route's web chunks.
+import { deleteAgentTranscript } from '../session/menu/agent-transcript-delete'
 import {
-  deleteAgentTranscript,
   transcriptDeleteConfirmCopy,
   transcriptDeleteToast
-} from '../session/menu/use-session-menu-actions'
+} from '../session/menu/transcript-delete-copy'
 
 /** Delete history for one Agent history entry: two dialogs, then its computer deletes the transcript. */
 export function useAgentHistoryTranscriptDelete(

@@ -1,5 +1,5 @@
 import type { Translate } from '../../i18n/mobile-i18n'
-import type { DeleteHistoryOutcome } from './session-menu-operations'
+import type { DeleteHistoryOutcome } from './agent-transcript-delete'
 
 /** The two dialogs before a transcript is deleted; the second names the session and the loss. */
 export function transcriptDeleteConfirmCopy(

@@ -1,18 +1,14 @@
 import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
-import {
-  readRuntimeAiVaultDeleteSessionResponse,
-  runtimeAiVaultDeleteSessionParams
-} from '../../../../src/shared/ai-vault/contracts/ai-vault-runtime-session-delete'
-import {
-  isAiVaultAgent,
-  type AiVaultAgent
-} from '../../../../src/shared/ai-vault/contracts/ai-vault-types'
+import { isAiVaultAgent } from '../../../../src/shared/ai-vault/contracts/ai-vault-types'
 import { sessionResumeCommandLine } from '../../../../src/shared/ai-vault/resume/session-resume-command-line'
 import type { RuntimeRpcResponse } from '../../../../src/shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { makePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { sessionTabClose } from '../tabs/mobile-session-tab-write-operations'
 import { sessionDetailsRead } from '../details/mobile-session-sheet-reads'
+import { deleteAgentTranscript, type DeleteHistoryOutcome } from './agent-transcript-delete'
+
+export { deleteAgentTranscript, type DeleteHistoryOutcome } from './agent-transcript-delete'
 
 /** One session line a menu acts on, wherever it is listed. */
 export type SessionMenuTarget = {
@@ -164,8 +160,6 @@ export async function closeListedSession(
   return response.accepted && !response.value.refused ? 'closed' : 'failed'
 }
 
-export type DeleteHistoryOutcome = 'deleted' | 'not-found' | 'host-update-required' | 'failed'
-
 /** Deletes the session's transcript through Agent history's own delete, closing it first. */
 export async function deleteListedSessionHistory(
   client: RpcClient,
@@ -190,24 +184,4 @@ export async function deleteListedSessionHistory(
     sessionId: transcript.sessionId,
     filePath: transcript.filePath
   })
-}
-
-export type AgentTranscript = { agent: AiVaultAgent; sessionId?: string; filePath: string }
-
-/** Deletes an agent's own transcript file on its computer, which checks the path itself. */
-export async function deleteAgentTranscript(
-  client: RpcClient,
-  transcript: AgentTranscript
-): Promise<DeleteHistoryOutcome> {
-  const response = (await client.sendRequest(
-    'aiVault.deleteSession',
-    runtimeAiVaultDeleteSessionParams(transcript)
-  )) as RuntimeRpcResponse<unknown>
-  const result = readRuntimeAiVaultDeleteSessionResponse(response, transcript.agent)
-  if (result.outcome === 'deleted') {
-    return 'deleted'
-  }
-  return result.outcome === 'rejected' && result.reason === 'host-update-required'
-    ? 'host-update-required'
-    : 'failed'
 }
