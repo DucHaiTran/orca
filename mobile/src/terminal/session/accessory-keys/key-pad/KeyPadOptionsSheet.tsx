@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { BottomDrawer } from '../../../../components/bottom-drawer/BottomDrawer'
-import { ListGroup } from '../../../../components/list/ListGroup'
+import { ListGroup, ListRow } from '../../../../components/list/ListGroup'
 import { SheetHeader } from '../../../../components/nav-bar/SheetHeader'
 import { ConfirmContent } from '../../../../components/sheets/ConfirmModal'
 import { spacing } from '../../../../theme/mobile-theme'
@@ -22,12 +22,15 @@ export function KeyPadOptionsSheet({
   visible,
   pad,
   customKeys,
-  onClose
+  onClose,
+  onArrange
 }: {
   visible: boolean
   pad: TerminalKeyPad
   customKeys: readonly CustomKey[]
   onClose: () => void
+  /** Turns the pad into arranging mode: taps edit and any key holds to be dragged. */
+  onArrange: () => void
 }) {
   const styles = useThemedStyles(keyPadStylesSheet)
   const t = useMobileTranslation()
@@ -58,6 +61,19 @@ export function KeyPadOptionsSheet({
               'Swipe the pad to turn pages. On your own pages, tap + to add a key, hold a key to change it, or hold and drag to move it.'
             )}
           </Text>
+          <ListGroup>
+            <ListRow
+              key="arrange"
+              title={t('session.terminalKeyPad.arrange', 'Arrange keys')}
+              subtitle={t(
+                'session.terminalKeyPad.arrangeSubtitle',
+                'Hold any key and drag it to another slot or page'
+              )}
+              accent
+              onPress={onArrange}
+            />
+          </ListGroup>
+          <View style={{ height: spacing.lg }} />
           <ListGroup>{keyPadPageRows({ pad, customKeys, t, onConfirm: setConfirm })}</ListGroup>
           <View style={{ height: spacing.lg }} />
           <ListGroup>{[keyPadSwitchRow(pad, t)]}</ListGroup>

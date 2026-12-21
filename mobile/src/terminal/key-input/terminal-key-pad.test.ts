@@ -18,6 +18,8 @@ import {
   visibleTerminalKeyPadPages,
   type TerminalKeyPadPage
 } from './terminal-key-pad'
+import { fixedKeyPadPageKeyIds } from './terminal-key-pad-fixed-order'
+import { insertKeyOnPage, moveKeyPadKey } from './terminal-key-pad-arrange'
 
 const store = vi.hoisted(() => new Map<string, string>())
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -225,5 +227,52 @@ describe('editing pages', () => {
     expect(moveKeyToPage('a', 'full', 'tab')(pages)).toEqual(pages)
     expect(putKeyOnPage('full', 'tab', null)(pages)).toEqual(pages)
     expect(moveKeyToPage('a', 'b', 'tab')(pages)).toEqual([page('a'), full, page('b', 'tab')])
+  })
+
+  it('inserts a key at any slot and shifts the rest, but not onto a full page', () => {
+    const pages = [page('a', 'tab', 'enter', 'escape')]
+    expect(insertKeyOnPage('a', 'space', 1)(pages)).toEqual([
+      page('a', 'tab', 'space', 'enter', 'escape')
+    ])
+    expect(insertKeyOnPage('a', 'space', 0)(pages)).toEqual([
+      page('a', 'space', 'tab', 'enter', 'escape')
+    ])
+    expect(insertKeyOnPage('a', 'space', 99)(pages)).toEqual([
+      page('a', 'tab', 'enter', 'escape', 'space')
+    ])
+    expect(insertKeyOnPage('a', 'escape', 0)(pages)).toEqual([page('a', 'escape', 'tab', 'enter')])
+    const full = page('full', ...Array.from('|~/-_&*$;=+<>(', (symbol) => `chord::${symbol}`))
+    expect(insertKeyOnPage('full', 'tab', 3)([full])).toEqual([full])
+  })
+
+  it('drags a key to any slot of another page, and the fixed keys only among themselves', () => {
+    const full = page('full', ...Array.from('|~/-_&*$;=+<>(', (symbol) => `chord::${symbol}`))
+    const pages = [fixed(), page('a', 'tab', 'enter'), page('b', 'escape', 'space'), full]
+    expect(moveKeyPadKey('a', 'tab', 'b', 1)(pages)).toEqual([
+      fixed(),
+      page('a', 'enter'),
+      page('b', 'escape', 'tab', 'space'),
+      full
+    ])
+    expect(moveKeyPadKey('a', 'tab', 'a', 1)(pages)[1]).toEqual(page('a', 'enter', 'tab'))
+    expect(moveKeyPadKey('a', 'tab', 'full', 0)(pages)).toEqual(pages)
+    expect(moveKeyPadKey('a', 'tab', 'fixed', 0)(pages)).toEqual(pages)
+
+    const order = fixedKeyPadPageKeyIds({})
+    const moved = moveKeyPadKey('fixed', 'escape', 'fixed', 13)(pages)
+    const arranged = moved[0]
+    expect(arranged?.kind === 'fixed' && fixedKeyPadPageKeyIds(arranged)).toEqual([
+      ...order.slice(1),
+      'escape'
+    ])
+    expect(moveKeyPadKey('fixed', 'escape', 'a', 0)(pages)).toEqual(pages)
+    // The saved order survives a reload and keeps every fixed key once.
+    const reloaded = parseTerminalKeyPad(
+      JSON.stringify({ pages: [{ id: 'fixed', keyIds: ['tab', 'tab', 'nope'] }] })
+    ).pages?.[0]
+    expect(reloaded?.kind === 'fixed' && reloaded.keyIds).toEqual([
+      'tab',
+      ...order.filter((id) => id !== 'tab')
+    ])
   })
 })

@@ -21,6 +21,7 @@ import {
   type TerminalKeyPadKeysPage,
   type TerminalKeyPadPage
 } from '../../../key-input/terminal-key-pad'
+import { fixedKeyPadPageKeyIds } from '../../../key-input/terminal-key-pad-fixed-order'
 import { PhoneDockKey } from '../PhoneDockKey'
 import type { KeyRowTouch } from '../use-terminal-key-row-touch'
 import { KeyPadFace, keyPadKeyName } from './KeyPadFace'
@@ -28,14 +29,17 @@ import { keyPadStylesSheet } from './key-pad-styles'
 
 export const KEY_PAD_HOLD_MS = 450
 
-/** A key of the user's held by a finger: where it came from and the slot it would drop on. */
+/** A held key: where it came from and the slot of `toPageId` it would drop on (-1 for none). */
 export type KeyPadLift = {
-  page: TerminalKeyPadKeysPage
+  page: TerminalKeyPadPage
   keyId: string
   from: number
+  toPageId: string
   over: number
   dx: number
   dy: number
+  /** How far the pad has turned since the hold, so the key stays under the finger. */
+  shift: number
   dragged: boolean
 }
 
@@ -48,9 +52,12 @@ export function KeyPadPageGrid({
   hidden,
   touch,
   lift,
+  dropIndex,
+  arranging,
   sendKeyProps,
   onSendKey,
   onHoldKey,
+  onEditKey,
   onEmptySlot,
   onHistory,
   onShortcuts,
@@ -63,9 +70,14 @@ export function KeyPadPageGrid({
   hidden: boolean
   touch: KeyRowTouch
   lift: KeyPadLift | null
+  /** The slot a key held anywhere would drop on, on this page. */
+  dropIndex: number | null
+  /** Taps edit instead of typing and every key, fixed ones too, holds to be dragged. */
+  arranging: boolean
   sendKeyProps: (key: TerminalKeyPadSendKey, repeat: boolean, touch: KeyRowTouch) => PressableProps
   onSendKey: (key: TerminalKeyPadSendKey) => void
-  onHoldKey: (page: TerminalKeyPadKeysPage, keyId: string) => void
+  onHoldKey: (page: TerminalKeyPadPage, keyId: string) => void
+  onEditKey: (page: TerminalKeyPadKeysPage, keyId: string) => void
   onEmptySlot: (pageId: string) => void
   onHistory: () => void
   onShortcuts: () => void
@@ -150,7 +162,8 @@ export function KeyPadPageGrid({
         styles.slot,
         { height: keyHeight },
         look.lifted && lift && styles.slotLifted,
-        look.lifted && lift && { transform: [{ translateX: lift.dx }, { translateY: lift.dy }] }
+        look.lifted &&
+          lift && { transform: [{ translateX: lift.dx + lift.shift }, { translateY: lift.dy }] }
       ]}
     >
       <PhoneDockKey
@@ -186,9 +199,10 @@ export function KeyPadPageGrid({
   const padKey = (
     id: string,
     { label, repeat = false, holdId }: Omit<FixedTerminalKeyPadKey, 'id'>,
-    userPage: TerminalKeyPadKeysPage | null,
+    page: TerminalKeyPadPage,
     index: number
   ) => {
+    const userPage = page.kind === 'keys' ? page : null
     const key = terminalKeyPadKey(id)
     if (!key) {
       return null
@@ -198,6 +212,12 @@ export function KeyPadPageGrid({
     const alternate = holdId ? terminalKeyPadKey(holdId) : null
     const disabled = keyDisabled(key)
     const name = keyPadKeyName(key, customById, t)
+    const arrangeProps: PressableProps = {
+      accessibilityLabel: name,
+      ...fire(id, () => (userPage ? onEditKey(userPage, id) : undefined)),
+      ...hold(id, () => onHoldKey(page, id)),
+      accessibilityHint: t('session.terminalKeyPad.arrangeHint', 'Hold and drag to move this key.')
+    }
     return cell(
       id,
       <>
@@ -205,47 +225,56 @@ export function KeyPadPageGrid({
         {alternate?.kind === 'send' ? <Text style={styles.holdText}>{alternate.label}</Text> : null}
         {latch === 'locked' ? <View style={styles.lockBar} /> : null}
       </>,
-      {
-        // Named first: a typing key brings its own label.
-        accessibilityLabel: name,
-        ...pressProps(key, repeat),
-        // An offline key still holds, to be changed or moved.
-        disabled: disabled && !userPage,
-        ...(disabled && userPage ? { onPress: () => {}, 'aria-disabled': true } : null),
-        ...(key.kind === 'modifier' ? latchProps(key.id) : null),
-        ...(alternate?.kind === 'send'
-          ? {
-              ...hold(id, () => {
-                triggerMediumImpact()
-                onSendKey(alternate)
-              }),
-              accessibilityHint: t('session.terminalKeyPad.holdFor', 'Hold for {{key}}.', {
-                key: alternate.name
-              })
-            }
-          : null),
-        ...(userPage
-          ? {
-              ...hold(id, () => onHoldKey(userPage, id)),
-              accessibilityHint: t(
-                'session.terminalKeyPad.holdToChange',
-                'Hold to change this key, or hold and drag to move it.'
-              )
-            }
-          : null)
-      },
+      arranging
+        ? arrangeProps
+        : {
+            // Named first: a typing key brings its own label.
+            accessibilityLabel: name,
+            ...pressProps(key, repeat),
+            // An offline key still holds, to be changed or moved.
+            disabled: disabled && !userPage,
+            ...(disabled && userPage ? { onPress: () => {}, 'aria-disabled': true } : null),
+            ...(key.kind === 'modifier' ? latchProps(key.id) : null),
+            ...(alternate?.kind === 'send'
+              ? {
+                  ...hold(id, () => {
+                    triggerMediumImpact()
+                    onSendKey(alternate)
+                  }),
+                  accessibilityHint: t('session.terminalKeyPad.holdFor', 'Hold for {{key}}.', {
+                    key: alternate.name
+                  })
+                }
+              : null),
+            ...(userPage
+              ? {
+                  ...hold(id, () => onHoldKey(userPage, id)),
+                  accessibilityHint: t(
+                    'session.terminalKeyPad.holdToChange',
+                    'Hold to change this key, or hold and drag to move it.'
+                  )
+                }
+              : null)
+          },
       {
         armed,
-        dimmed: disabled,
+        dimmed: disabled && !arranging,
         lifted: lift?.keyId === id,
-        target: lift !== null && lift.over === index && lift.from !== index
+        target: dropIndex === index && !(lift?.toPageId === page.id && lift.from === index)
       }
     )
   }
 
   const cells =
     page.kind === 'fixed'
-      ? FIXED_TERMINAL_KEY_PAD_KEYS.map(({ id, ...key }, index) => padKey(id, key, null, index))
+      ? fixedKeyPadPageKeyIds(page).map((id, index) =>
+          padKey(
+            id,
+            FIXED_TERMINAL_KEY_PAD_KEYS.find((fixed) => fixed.id === id) ?? {},
+            page,
+            index
+          )
+        )
       : Array.from({ length: KEY_PAD_PAGE_KEYS }, (_, index) => {
           const id = page.keyIds[index]
           return id === undefined
@@ -262,7 +291,8 @@ export function KeyPadPageGrid({
         })
   return (
     <View
-      style={[styles.page, { width }]}
+      // A held key is drawn by its own page, which then has to sit over the page it was carried to.
+      style={[styles.page, { width }, lift && styles.slotLifted]}
       aria-hidden={hidden}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
     >

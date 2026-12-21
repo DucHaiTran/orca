@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Platform,
   Pressable,
@@ -10,10 +10,8 @@ import {
   type PressableProps,
   type ScrollViewInstance
 } from 'react-native'
-import { ListTree, SlidersHorizontal, type LucideIcon } from 'lucide-react-native'
-import { triggerMediumImpact, triggerSelection } from '../../../../platform/haptics/haptics'
+import { Check, ListTree, SlidersHorizontal, type LucideIcon } from 'lucide-react-native'
 import { useKeyboardPersistingTaps } from '../../../../platform/keyboard/keyboard-persisting-taps'
-import { attachDragReorderTouchScrollLock } from '../../../../components/reorder/drag-reorder-scroll-lock'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
@@ -21,12 +19,9 @@ import type { MobileSessionController } from '../../../../session/use-mobile-ses
 import { SIDEBAR_SWIPE_OWNER_ATTRIBUTE } from '../../../document/surface-input/sidebar-swipe-handoff'
 import type { TerminalKeyPadSendKey } from '../../../key-input/terminal-key-pad-keys'
 import {
-  moveKeyOnPage,
   terminalKeyPadPages,
-  updateTerminalKeyPadPages,
   visibleTerminalKeyPadPages,
-  type TerminalKeyPad,
-  type TerminalKeyPadKeysPage
+  type TerminalKeyPad
 } from '../../../key-input/terminal-key-pad'
 import { MobileTerminalHistorySheet } from '../MobileTerminalHistorySheet'
 import {
@@ -34,15 +29,13 @@ import {
   sendTerminalHistoryText
 } from '../send-terminal-history-text'
 import { touchPoint, useTerminalKeyRowTouch, type KeyRowTouch } from '../use-terminal-key-row-touch'
-import { keyPadDropIndex, keyPadIsShort, keyPadKeyHeight } from './key-pad-geometry'
+import { keyPadIsShort, keyPadKeyHeight } from './key-pad-geometry'
 import { keyPadStylesSheet } from './key-pad-styles'
-import { KeyPadPageGrid, type KeyPadLift } from './KeyPadPageGrid'
+import { KeyPadPageGrid } from './KeyPadPageGrid'
+import { useKeyPadDrag } from './use-key-pad-drag'
 import { KeyPadKeySheet, type KeyPadSlot } from './KeyPadKeySheet'
 import { KeyPadOptionsSheet } from './KeyPadOptionsSheet'
 import { KeyPadNumberSheet, sendNumber } from './KeyPadNumberSheet'
-
-// How far a held key moves before letting go of it is a drop and not a request to change it.
-const DRAG_SLOP = 8
 
 export type KeyPadControls = {
   trailing: ReactNode
@@ -95,6 +88,7 @@ export function MobileTerminalKeyPad({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the user's own swipes move the page without this.
   }, [pageWidth, pages.length])
 
+  const pagesRef = useRef<HostInstance>(null)
   const touch = useTerminalKeyRowTouch({
     scrollRef,
     latest: null,
@@ -103,65 +97,24 @@ export function MobileTerminalKeyPad({
   })
   const { rowTouchHandlers } = touch
 
-  // The user's key under a held finger. The ref answers touches that land before the next render.
-  const [lift, setLift] = useState<KeyPadLift | null>(null)
-  const liftRef = useRef<KeyPadLift | null>(null)
-  const fingerRef = useRef<{ x: number; y: number } | null>(null)
-  const putLift = useCallback((next: KeyPadLift | null) => {
-    liftRef.current = next
-    setLift(next)
-  }, [])
-  useEffect(() => attachDragReorderTouchScrollLock(regionRef, () => liftRef.current !== null), [])
+  const [arranging, setArranging] = useState(false)
   const [slot, setSlot] = useState<KeyPadSlot | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [numbersOpen, setNumbersOpen] = useState(false)
-
-  const holdKey = (page: TerminalKeyPadKeysPage, keyId: string) => {
-    triggerMediumImpact()
-    // Assistive tech asks for a long press with no finger to follow.
-    if (!fingerRef.current) {
-      setSlot({ pageId: page.id, keyId })
-      return
-    }
-    const from = page.keyIds.indexOf(keyId)
-    putLift({ page, keyId, from, over: from, dx: 0, dy: 0, dragged: false })
-  }
-  const dragTo = (x: number, y: number) => {
-    const held = liftRef.current
-    const start = fingerRef.current
-    if (!held || !start) {
-      return
-    }
-    const dx = x - start.x
-    const dy = y - start.y
-    const over = keyPadDropIndex({
-      from: held.from,
-      dx,
-      dy,
-      pageWidth,
-      keyHeight,
-      keyCount: held.page.keyIds.length
-    })
-    if (over !== held.over) {
-      triggerSelection()
-    }
-    putLift({ ...held, dx, dy, over, dragged: held.dragged || Math.hypot(dx, dy) > DRAG_SLOP })
-  }
-  const drop = () => {
-    const held = liftRef.current
-    if (!held) {
-      return
-    }
-    putLift(null)
-    if (!held.dragged) {
-      setSlot({ pageId: held.page.id, keyId: held.keyId })
-    } else if (held.over !== held.from) {
-      void updateTerminalKeyPadPages(moveKeyOnPage(held.page.id, held.keyId, held.over)).catch(
-        () => {}
-      )
-    }
-  }
+  const { lift, liftRef, fingerRef, putLift, stopTurn, holdKey, dragTo, drop } = useKeyPadDrag({
+    pages,
+    pageWidth,
+    keyHeight,
+    shownIndex,
+    regionRef,
+    pagesRef,
+    showPage: (index) => {
+      showPage(index, true)
+      setPageIndex(index)
+    },
+    onEditKey: (pageId, keyId) => setSlot({ pageId, keyId })
+  })
 
   const keepsKeyboard = useKeyboardPersistingTaps('always')
   const setRegion = useCallback(
@@ -191,7 +144,17 @@ export function MobileTerminalKeyPad({
       <Icon size={18} color={colors.textSecondary} strokeWidth={2} />
     </Pressable>
   )
-  const padButtons = (
+  const padButtons = arranging ? (
+    stripButton(
+      Check,
+      t('session.terminalKeyPad.doneArranging', 'Done arranging'),
+      () => {
+        putLift(null)
+        setArranging(false)
+      },
+      true
+    )
+  ) : (
     <>
       {stripButton(SlidersHorizontal, t('session.terminalKeyPad.options', 'Key pad options'), () =>
         setOptionsOpen(true)
@@ -237,6 +200,7 @@ export function MobileTerminalKeyPad({
     <View ref={setRegion} style={[styles.pad, short && styles.shortPad]}>
       <View style={short && styles.pages}>
         <View
+          ref={pagesRef}
           {...rowTouchHandlers}
           onTouchStart={(event: GestureResponderEvent) => {
             const { pageX, pageY } = touchPoint(event, true)
@@ -261,6 +225,7 @@ export function MobileTerminalKeyPad({
             rowTouchHandlers.onTouchEnd()
           }}
           onTouchCancel={() => {
+            stopTurn()
             putLift(null)
             fingerRef.current = null
             rowTouchHandlers.onTouchCancel()
@@ -298,9 +263,12 @@ export function MobileTerminalKeyPad({
                 hidden={index !== shownIndex}
                 touch={touch}
                 lift={lift?.page.id === page.id ? lift : null}
+                dropIndex={lift?.toPageId === page.id && lift.dragged ? lift.over : null}
+                arranging={arranging}
                 sendKeyProps={sendKeyProps}
                 onSendKey={onSendKey}
                 onHoldKey={holdKey}
+                onEditKey={(userPage, keyId) => setSlot({ pageId: userPage.id, keyId })}
                 onEmptySlot={(pageId) => setSlot({ pageId, keyId: null })}
                 onHistory={() => setHistoryOpen(true)}
                 onShortcuts={onShortcuts}
@@ -338,12 +306,17 @@ export function MobileTerminalKeyPad({
         pages={pages}
         customKeys={customKeys}
         onClose={() => setSlot(null)}
+        onSlot={setSlot}
       />
       <KeyPadOptionsSheet
         visible={optionsOpen}
         pad={pad}
         customKeys={customKeys}
         onClose={() => setOptionsOpen(false)}
+        onArrange={() => {
+          setOptionsOpen(false)
+          setArranging(true)
+        }}
       />
       <KeyPadNumberSheet
         visible={numbersOpen}

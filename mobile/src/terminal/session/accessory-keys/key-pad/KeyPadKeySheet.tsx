@@ -22,14 +22,19 @@ import {
   type TerminalKeyPadPage,
   type TerminalKeyPadPagesChange
 } from '../../../key-input/terminal-key-pad'
+import { insertKeyOnPage } from '../../../key-input/terminal-key-pad-arrange'
 import { customToolbarItemId } from '../../../key-input/terminal-toolbar-items'
 import { CustomKeyModal } from '../../../shortcuts/settings/CustomKeyModal'
 import { customKeyBytes } from '../../../shortcuts/settings/terminal-key-row-entries'
 import { KeyPadFace, keyPadKeyName } from './KeyPadFace'
 import { keyPadStylesSheet } from './key-pad-styles'
 
-/** The slot being filled: its key, or null for an empty one. */
-export type KeyPadSlot = { pageId: string; keyId: string | null }
+/** The slot being filled: its key, or null for an empty one; `index` inserts there and shifts the rest. */
+export type KeyPadSlot = { pageId: string; keyId: string | null; index?: number }
+
+function putInSlot({ pageId, keyId, index }: KeyPadSlot, id: string): TerminalKeyPadPagesChange {
+  return index === undefined ? putKeyOnPage(pageId, id, keyId) : insertKeyOnPage(pageId, id, index)
+}
 
 type CustomKeyRequest = { slot: KeyPadSlot; editKey: CustomKey | null }
 
@@ -51,13 +56,16 @@ export function KeyPadKeySheet({
   slot,
   pages,
   customKeys,
-  onClose
+  onClose,
+  onSlot
 }: {
   slot: KeyPadSlot | null
   /** The pages as numbered on the pad. */
   pages: readonly TerminalKeyPadPage[]
   customKeys: readonly CustomKey[]
   onClose: () => void
+  /** Opens another slot in this sheet's place. */
+  onSlot: (slot: KeyPadSlot) => void
 }) {
   const [customKey, setCustomKey] = useState<CustomKeyRequest | null>(null)
   const [customKeyOpen, setCustomKeyOpen] = useState(false)
@@ -75,7 +83,7 @@ export function KeyPadKeySheet({
     <>
       <KeyedBottomDrawer
         sheet={slot}
-        sheetKey={({ pageId, keyId }) => `${pageId}:${keyId ?? ''}`}
+        sheetKey={({ pageId, keyId, index }) => `${pageId}:${keyId ?? ''}:${index ?? ''}`}
         onClose={onClose}
         onAfterClose={() => {
           const next = nextRef.current
@@ -92,6 +100,7 @@ export function KeyPadKeySheet({
             pages={pages}
             customKeys={customKeys}
             onChange={change}
+            onSlot={onSlot}
             onCustomKey={(editKey) => openCustomKey({ slot: shown, editKey })}
           />
         )}
@@ -102,9 +111,8 @@ export function KeyPadKeySheet({
         onClose={() => setCustomKeyOpen(false)}
         onKeysChanged={(_keys, saved) => {
           if (customKey) {
-            const { pageId, keyId } = customKey.slot
             void updateTerminalKeyPadPages(
-              putKeyOnPage(pageId, customToolbarItemId(saved.id), keyId)
+              putInSlot(customKey.slot, customToolbarItemId(saved.id))
             ).catch(() => {})
           }
         }}
@@ -114,24 +122,29 @@ export function KeyPadKeySheet({
 }
 
 function KeySheetContent({
-  slot: { pageId, keyId },
+  slot,
   pages,
   customKeys,
   onChange,
+  onSlot,
   onCustomKey
 }: {
   slot: KeyPadSlot
   pages: readonly TerminalKeyPadPage[]
   customKeys: readonly CustomKey[]
   onChange: (edit: TerminalKeyPadPagesChange) => void
+  onSlot: (slot: KeyPadSlot) => void
   onCustomKey: (editKey: CustomKey | null) => void
 }) {
   const styles = useThemedStyles(keyPadStylesSheet)
   const t = useMobileTranslation()
+  const { pageId, keyId } = slot
+  const current = pages.find((page) => page.id === pageId)
+  const pageKeyIds = current?.kind === 'keys' ? current.keyIds : []
   const customById = new Map(customKeys.map((key) => [key.id, key]))
   const key = keyId === null ? null : terminalKeyPadKey(keyId)
   const editKey = key?.kind === 'custom' ? (customById.get(key.customId) ?? null) : null
-  const put = (id: string) => onChange(putKeyOnPage(pageId, id, keyId))
+  const put = (id: string) => onChange(putInSlot(slot, id))
   const otherPages = pages.flatMap((page, index) =>
     page.kind === 'keys' && page.id !== pageId && page.keyIds.length < KEY_PAD_PAGE_KEYS
       ? [{ id: page.id, number: index + 1 }]
@@ -141,7 +154,11 @@ function KeySheetContent({
     <>
       <SheetHeader
         title={
-          key ? keyPadKeyName(key, customById, t) : t('session.terminalKeyPad.addKey', 'Add a key')
+          key
+            ? keyPadKeyName(key, customById, t)
+            : slot.index !== undefined
+              ? t('session.terminalKeyPad.insertKeyTitle', 'Insert a key here')
+              : t('session.terminalKeyPad.addKey', 'Add a key')
         }
       />
       {key && keyId !== null ? (
@@ -154,6 +171,16 @@ function KeySheetContent({
                 value={customKeyBytes(editKey)}
                 navigates
                 onPress={() => onCustomKey(editKey)}
+              />
+            ) : null}
+            {pageKeyIds.length < KEY_PAD_PAGE_KEYS ? (
+              <ListRow
+                key="insertBefore"
+                title={t('session.terminalKeyPad.insertBefore', 'Insert a key before this one')}
+                navigates
+                onPress={() =>
+                  onSlot({ pageId, keyId: null, index: Math.max(0, pageKeyIds.indexOf(keyId)) })
+                }
               />
             ) : null}
             {otherPages.map((page) => (

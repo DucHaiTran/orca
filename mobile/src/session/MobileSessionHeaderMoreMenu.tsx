@@ -7,6 +7,7 @@ import {
   Copy,
   FileText,
   GitGraph,
+  Keyboard,
   Pencil,
   RefreshCw,
   RotateCw,
@@ -38,6 +39,7 @@ import {
 } from './mobile-header-menu-target'
 import { AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY } from '../../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
+import { useRouteHandoff } from '../navigation/route-handoff'
 
 type Props = {
   controller: MobileSessionController
@@ -51,6 +53,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
   const t = useMobileTranslation()
   const hostUpdateLine = useHostUpdateToast().message
   const copyPath = useCopyPathAction()
+  const router = useRouteHandoff()
   const {
     hostId,
     worktreeId,
@@ -198,23 +201,34 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
     switch (tab.type) {
       case 'terminal':
         return typeof tab.terminal === 'string'
-          ? getMobileTerminalActionSheetActions({
-              target: {
-                handle: tab.terminal,
-                title: tab.title,
-                isActive: tab.terminal === controller.activeHandle
-              },
-              tabs: [tab],
-              isTabChatView: controller.nativeChatController.isTabChatView,
-              nativeChatTranscriptIsLocalReadable: controller.nativeChatTranscriptIsLocalReadable,
-              onToggleChat: controller.toggleTabChatView,
-              chatContinuationActions: continueIn,
-              isPhoneMode: (handle) => isTerminalPhoneDisplayMode(handle, controller.terminalModes),
-              onToggleDisplayMode: (handle) => void controller.toggleDisplayMode(handle),
-              onRename: controller.setRenameTarget,
-              onClear: (target) => void controller.handleClearTerminal(target),
-              t
-            })
+          ? [
+              ...getMobileTerminalActionSheetActions({
+                target: {
+                  handle: tab.terminal,
+                  title: tab.title,
+                  isActive: tab.terminal === controller.activeHandle
+                },
+                tabs: [tab],
+                isTabChatView: controller.nativeChatController.isTabChatView,
+                nativeChatTranscriptIsLocalReadable: controller.nativeChatTranscriptIsLocalReadable,
+                onToggleChat: controller.toggleTabChatView,
+                chatContinuationActions: continueIn,
+                isPhoneMode: (handle) =>
+                  isTerminalPhoneDisplayMode(handle, controller.terminalModes),
+                onToggleDisplayMode: (handle) => void controller.toggleDisplayMode(handle),
+                onRename: controller.setRenameTarget,
+                onClear: (target) => void controller.handleClearTerminal(target),
+                t
+              }),
+              {
+                id: 'keyPadSettings',
+                label: t('session.header.keyPadSettings', 'Key pad settings'),
+                icon: Keyboard,
+                closeBeforePress: true,
+                // The key pad's section opens Settings > Terminal > Key row.
+                onPress: () => router.push('/terminal-keys')
+              }
+            ]
           : []
       case 'agent-session':
         return [

@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { useShellStorage } from '../../platform/shell-storage/shell-storage'
 import { persistMirroredReadBack, subscribeMirroredKey } from '../../storage/mirrored-storage-keys'
 import { readStoredCustomKeys, type CustomKey } from './terminal-custom-keys'
+import { fixedKeyOrder } from './terminal-key-pad-fixed-order'
 import { terminalKeyPadKey } from './terminal-key-pad-keys'
 import { customToolbarItemId } from './terminal-toolbar-items'
 
@@ -13,8 +14,8 @@ export const KEY_PAD_PAGE_KEYS = 2 * KEY_PAD_COLUMNS
 export const KEY_PAD_MAX_PAGES = 10
 
 export type TerminalKeyPadPage =
-  /** The keys that never move. It can be hidden, never removed. */
-  | { kind: 'fixed'; id: 'fixed'; hidden: boolean }
+  /** The built-in keys, in the user's order once arranged. It can be hidden, never removed. */
+  | { kind: 'fixed'; id: 'fixed'; hidden: boolean; keyIds?: string[] }
   /** The user's own page: up to 14 key ids in order, the empty slots after them. */
   | { kind: 'keys'; id: string; keyIds: string[] }
 export type TerminalKeyPadKeysPage = Extract<TerminalKeyPadPage, { kind: 'keys' }>
@@ -66,7 +67,13 @@ function parsePages(value: unknown): TerminalKeyPadPage[] | undefined {
       continue
     }
     if (id === 'fixed') {
-      pages.push({ kind: 'fixed', id, hidden: 'hidden' in entry && entry.hidden === true })
+      const order = 'keyIds' in entry && Array.isArray(entry.keyIds) ? entry.keyIds : null
+      pages.push({
+        kind: 'fixed',
+        id,
+        hidden: 'hidden' in entry && entry.hidden === true,
+        ...(order && { keyIds: fixedKeyOrder(order) })
+      })
     } else if ('keyIds' in entry && Array.isArray(entry.keyIds)) {
       const saved: unknown[] = entry.keyIds
       const known = saved.filter(
@@ -131,7 +138,7 @@ export function visibleTerminalKeyPadPages(
 
 export type TerminalKeyPadPagesChange = (pages: TerminalKeyPadPage[]) => TerminalKeyPadPage[]
 
-function changeKeys(pageId: string, change: (keyIds: string[]) => string[]) {
+export function changeKeys(pageId: string, change: (keyIds: string[]) => string[]) {
   return (pages: TerminalKeyPadPage[]): TerminalKeyPadPage[] =>
     pages.map((page) =>
       page.kind === 'keys' && page.id === pageId ? { ...page, keyIds: change(page.keyIds) } : page
