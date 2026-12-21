@@ -39,6 +39,7 @@ import {
   LazyNativeChatNamingFailedDialog,
   LazySortableTabContextMenu
 } from './sortable-tab-lazy-surfaces'
+import { tabRunsCodeMode } from './terminal-tab-code-mode'
 
 export default function SortableTab({
   tab,
@@ -146,9 +147,13 @@ export default function SortableTab({
   const showUnreadActivity =
     hasUnreadActivity && !isEditing && !isTerminalTabActivityLive(activityStatus)
 
+  const codeMode = useAppStoreFields(['agentStatusByPaneKey'], (s) =>
+    tabRunsCodeMode(s.agentStatusByPaneKey, statusTabId)
+  )
   const leadingIcon: TabLeadingIconSpec = {
     kind: 'terminal',
     agent: tabAgent,
+    codeMode,
     activityStatus,
     shell: shellForIcon,
     showUnreadActivity,

@@ -107,6 +107,11 @@ export function MobileNewTabSheet({
     action()
   }
   const showAgentRows = bot === null && agentStatusRow === null && agentOptions.length > 0
+  // Code mode is a chat of Claude's own, so it is offered only where Claude can open as a chat.
+  const claudeOption = agentOptions.find((option) => option.agent === 'claude' && !option.cliOnly)
+  const codeModeOption: MobileNewTabAgentOption | null = claudeOption
+    ? { ...claudeOption, codeMode: true, nativeChatDefault: true }
+    : null
   const iconColor = colors.textSecondary
   return (
     <BottomDrawer
@@ -196,6 +201,18 @@ export function MobileNewTabSheet({
               />
             ))
           : null}
+        {showAgentRows && codeModeOption ? (
+          <ListRow
+            key="claude-code-mode"
+            title={t('session.sheets.claudeCodeMode', 'Claude · Code mode')}
+            subtitle={t(
+              'session.sheets.claudeCodeModeHint',
+              'A Claude chat in Claude Code’s code mode, fixed from the first message'
+            )}
+            leading={<MobileAgentIcon agentId="claude" size={AGENT_MARK_SIZE} codeMode />}
+            onPress={() => closeAndRun(() => onCreateAgent(codeModeOption))}
+          />
+        ) : null}
         {terminalShells.length > 0 ? (
           terminalShells.map((shell) => (
             <ListRow

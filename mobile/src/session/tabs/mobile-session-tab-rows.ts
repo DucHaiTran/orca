@@ -33,6 +33,8 @@ export type MobileSessionTabSummary = {
   title: string
   /** The agent whose icon marks the tab; null draws the tab kind's icon. */
   agentId: string | null
+  /** A Claude session in code mode, marked on its agent icon. */
+  codeMode?: true
   /** The bot's avatar when this tab is its Home chat; replaces `agentId` in the tab mark. */
   botAvatar?: MobileBotAvatarSource
   dotState: AgentDotState | undefined
@@ -123,6 +125,12 @@ function tabAgentId(tab: MobileSessionTab, hostAgentIdentity: string | undefined
       : null
 }
 
+function tabCodeMode(tab: MobileSessionTab): boolean {
+  return tab.type === 'agent-session'
+    ? tab.codeMode === true
+    : tab.type === 'terminal' && tab.agentStatus?.codeMode === true
+}
+
 /** The agent whose icon marks the tab; null draws the tab kind's icon. */
 export function buildMobileSessionTabSummary(
   tab: MobileSessionTab,
@@ -136,6 +144,7 @@ export function buildMobileSessionTabSummary(
     tab,
     title: getMobileSessionTabTitle(tab, t, hostAgentIdentity),
     agentId: tabAgentId(tab, hostAgentIdentity),
+    ...(tabCodeMode(tab) ? { codeMode: true as const } : {}),
     dotState,
     group: tabGroup(dotState),
     unread: (tab.type === 'terminal' || tab.type === 'agent-session') && tab.unread === true

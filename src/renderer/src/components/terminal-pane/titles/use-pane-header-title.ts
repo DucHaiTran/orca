@@ -43,6 +43,7 @@ export type PaneHeaderTitleView = PaneHeaderTitleResult & {
   dotState: AgentDotState | null
   progress: number | undefined
   unread: boolean
+  codeMode: boolean
 }
 
 type StickyConversation = { identity: string | null; name: string | null }
@@ -160,6 +161,7 @@ export function usePaneHeaderTitle({
     isProgramStatus: Boolean(row && isProgramStatusRow(row.entry)),
     dotState: displayDotState ? terminalTabActivityToAgentDotState(displayDotState) : null,
     progress: programStatus?.presentation.progress,
-    unread
+    unread,
+    codeMode: status?.codeMode === true
   }
 }

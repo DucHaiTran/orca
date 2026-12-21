@@ -24,6 +24,11 @@ export const terminalCreateCopy = {
       'Terminal input is locked by another client.'
     ),
   notesSent: () => translate('session.useTerminalCreateActions.notesSent', 'Notes sent'),
+  codeModeUnavailable: () =>
+    translate(
+      'session.useTerminalCreateActions.codeModeUnavailable',
+      'This computer’s Orca can’t start a Claude chat in code mode. Update it and try again.'
+    ),
   sendNotesError: () =>
     translate('session.useTerminalCreateActions.sendNotesError', "Couldn't send notes")
 }

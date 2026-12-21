@@ -11,14 +11,14 @@ export function MobileSessionTabMark({
   row,
   size
 }: {
-  row: Pick<MobileSessionTabRow, 'tab' | 'agentId' | 'botAvatar'>
+  row: Pick<MobileSessionTabRow, 'tab' | 'agentId' | 'botAvatar' | 'codeMode'>
   size: number
 }) {
   if (row.botAvatar) {
     return <MobileBotAvatar avatar={row.botAvatar} size={size} />
   }
   if (row.agentId) {
-    return <MobileAgentIcon agentId={row.agentId} size={size} />
+    return <MobileAgentIcon agentId={row.agentId} size={size} codeMode={row.codeMode} />
   }
   if (row.tab.type === 'browser' && row.tab.faviconUrl) {
     // Keyed so a new icon gets a fresh load instead of the last one's failure.

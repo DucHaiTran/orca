@@ -13,6 +13,7 @@ import { randomV4Uuid } from '../../platform/random-v4-uuid'
 import { agentPromptNotSentMessage } from './mobile-prompted-agent-launch'
 import { readAgentLaunchNotice } from './agent-launch-request'
 import { translate } from '../../i18n/mobile-i18n'
+import { createCodeModeChat } from '../../terminal/session/creation/create-code-mode-chat'
 import {
   isLaunchedSurfaceListed,
   launchedSelection,
@@ -31,6 +32,8 @@ export type NewTabAgentLaunchOptions = MobileQuickCommandLaunch['options'] & {
   /** Show the tab as a terminal even when the agent it runs would open as a chat. */
   terminalView?: boolean
   chatOnly?: boolean
+  /** A Claude chat started in Claude Code's code mode. */
+  codeMode?: true
 }
 
 // Shell commands and unsent drafts require plain terminals rather than agent.launch.
@@ -69,6 +72,21 @@ export async function launchNewTabAgentThroughHost(args: {
   setCreateError: (message: string) => void
 }): Promise<boolean> {
   const { options, pendingSelectionRef, showToast } = args
+  // Code mode is fixed by the chat's first options, so it asks for the chat itself.
+  if (args.agent === 'claude' && options?.codeMode) {
+    const failure = await createCodeModeChat(
+      args.client,
+      args.worktreeId,
+      args.lock,
+      pendingSelectionRef
+    )
+    if (failure === null) {
+      void args.fetchSessionTabs()
+    } else {
+      args.reportCreateFailure(failure)
+    }
+    return true
+  }
   const prompt = options?.agentPrompt ?? options?.initialPrompt
   const reservation = reserveMobileAgentLaunch(args.agent, args.hostCapabilities, randomV4Uuid)
   const afterTabId = args.hostCapabilities?.includes(AGENT_LAUNCH_PLACEMENT_RUNTIME_CAPABILITY)

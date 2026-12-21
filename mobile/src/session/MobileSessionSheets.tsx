@@ -126,11 +126,13 @@ export const MobileSessionSheets = memo(function MobileSessionSheets({
         onCreateAgent={(option) =>
           void handleCreateTerminal(
             option.agent,
-            option.chatOnly
-              ? { chatOnly: true }
-              : option.terminalView
-                ? { terminalView: true }
-                : undefined,
+            option.codeMode
+              ? { codeMode: true }
+              : option.chatOnly
+                ? { chatOnly: true }
+                : option.terminalView
+                  ? { terminalView: true }
+                  : undefined,
             option.nativeChatDefault
           )
         }

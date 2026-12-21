@@ -64,6 +64,8 @@ type MobileStructuredAgentCreateResult = Exclude<
 type CreateSource = {
   forkFrom?: StructuredAgentSessionForkSource
   resumeFrom?: StructuredAgentSessionResumeSource
+  /** A fresh chat's first options, e.g. Claude's code mode, fixed before its first message. */
+  options?: Readonly<Record<string, string>>
 }
 
 /** What createSupport is asked about resuming: whether another terminal still runs it, apart from
@@ -181,13 +183,12 @@ async function createSupportRefusal(
 export async function createMobileStructuredAgentSession(
   client: RpcClient,
   worktreeId: string,
-  agent: TuiAgent
+  agent: TuiAgent,
+  options?: Readonly<Record<string, string>>
 ): Promise<MobileStructuredAgentLaunchResult> {
   const worktree = `id:${worktreeId}`
-  return (
-    (await createSupportRefusal(client, worktree, agent)) ??
-    requestStructuredAgentSessionCreate(client, worktree, agent)
-  )
+  const refusal = await createSupportRefusal(client, worktree, agent)
+  return refusal ?? requestStructuredAgentSessionCreate(client, worktree, agent, { options })
 }
 
 /** Asks the host whether a chat may take over a terminal's conversation, before anything closes. */

@@ -55,7 +55,7 @@ function AgentTerminalFrame({
     <>
       <div className="flex shrink-0 items-center gap-1.5 px-2.5 py-2">
         <span className="inline-flex shrink-0">
-          <AgentTypeIcon agentType={card.agentType} size={13} />
+          <AgentTypeIcon agentType={card.agentType} size={13} codeMode={card.codeMode} />
         </span>
         {title}
         <span className="shrink-0 text-[11px] text-muted-foreground">

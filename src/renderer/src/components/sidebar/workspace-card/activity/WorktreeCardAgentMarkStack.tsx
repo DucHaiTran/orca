@@ -24,6 +24,7 @@ type AgentMarkEntry = {
   paneKey: string
   kind: DashboardAgentRow['agentType']
   badge: MarkBadgeKind
+  codeMode?: true
 }
 
 export type AgentMarkStackSummary = {
@@ -212,7 +213,12 @@ export function buildAgentMarkStackSummary(
       childrenByParentPaneKey
     )
     if (index < displayCount) {
-      marks.push({ paneKey: row.paneKey, kind: row.agentType, badge })
+      marks.push({
+        paneKey: row.paneKey,
+        kind: row.agentType,
+        badge,
+        ...(row.entry?.codeMode ? { codeMode: true as const } : {})
+      })
     } else {
       overflowBadge = moreUrgentBadge(overflowBadge, badge)
     }
@@ -362,7 +368,7 @@ export const WorktreeCardAgentMarkStack = React.memo(function WorktreeCardAgentM
       className="group/agent-stack"
     >
       <span className="inline-flex items-center gap-0.5">
-        {marks.map(({ paneKey, kind, badge }) => (
+        {marks.map(({ paneKey, kind, badge, codeMode }) => (
           <span
             key={paneKey}
             className={cn(
@@ -373,6 +379,7 @@ export const WorktreeCardAgentMarkStack = React.memo(function WorktreeCardAgentM
             <AgentTypeIcon
               agentType={kind}
               size={12}
+              codeMode={codeMode}
               className={cn(
                 'size-3 shrink-0 grayscale contrast-125 transition-[opacity,filter] group-hover/agent-stack:opacity-100 group-hover/agent-stack:contrast-150 dark:group-hover/agent-stack:brightness-115 group-focus-visible/agent-stack:opacity-100 group-focus-visible/agent-stack:contrast-150 dark:group-focus-visible/agent-stack:brightness-115 motion-reduce:transition-none',
                 badge === null ? 'opacity-75' : 'opacity-90',

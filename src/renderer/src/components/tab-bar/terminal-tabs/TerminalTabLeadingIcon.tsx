@@ -1,5 +1,6 @@
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { CodeModeMark } from '@/components/agent/icons/agent-type-icon'
 import { cn } from '@/lib/class-names'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import type { TerminalAgent } from '../../../../../shared/agent-status/identity/terminal-agent'
@@ -22,26 +23,31 @@ type TerminalTabLeadingIconProps = {
   progress?: number
   /** Shown in place of the agent's icon: a bot's tabs show the bot's picture. */
   identity?: React.ReactNode
+  /** A Claude session in code mode wears the code-mode mark on its icon. */
+  codeMode?: boolean
 }
 
 type TerminalTabAgentIdentityIconProps = {
   agent: TerminalAgent
   isActive: boolean
   className?: string
+  codeMode?: boolean
 }
 
 function TerminalTabAgentIdentityIcon({
   agent,
   isActive,
-  className
+  className,
+  codeMode
 }: TerminalTabAgentIdentityIconProps): React.JSX.Element {
+  const icon = <AgentIcon agent={agent} size={12} />
   return (
     <span
       className={cn('inline-flex', !isActive && 'opacity-70', className)}
       data-agent-icon={agent}
       aria-hidden
     >
-      <AgentIcon agent={agent} size={12} />
+      {codeMode ? <CodeModeMark size={12}>{icon}</CodeModeMark> : icon}
     </span>
   )
 }
@@ -53,7 +59,8 @@ export function TerminalTabLeadingIcon({
   showUnreadActivity,
   isActive,
   progress,
-  identity
+  identity,
+  codeMode
 }: TerminalTabLeadingIconProps): React.JSX.Element {
   const t = useTranslate()
   const identityIcon = identity ? (
@@ -61,7 +68,7 @@ export function TerminalTabLeadingIcon({
       {identity}
     </span>
   ) : agent ? (
-    <TerminalTabAgentIdentityIcon agent={agent} isActive={isActive} />
+    <TerminalTabAgentIdentityIcon agent={agent} isActive={isActive} codeMode={codeMode} />
   ) : null
   if (showUnreadActivity) {
     return (
@@ -102,7 +109,12 @@ export function TerminalTabLeadingIcon({
 
   if (agent) {
     return (
-      <TerminalTabAgentIdentityIcon agent={agent} isActive={isActive} className="mr-1 shrink-0" />
+      <TerminalTabAgentIdentityIcon
+        agent={agent}
+        isActive={isActive}
+        className="mr-1 shrink-0"
+        codeMode={codeMode}
+      />
     )
   }
 

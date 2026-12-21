@@ -39,6 +39,7 @@ export function withStructuredChatStatus(
   return {
     ...tab,
     ...(row.agentType && isStructuredAgentId(row.agentType) ? { agent: row.agentType } : {}),
+    ...(row.codeMode ? { codeMode: true as const } : {}),
     chatStatus
   }
 }

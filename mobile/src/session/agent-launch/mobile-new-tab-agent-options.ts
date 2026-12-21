@@ -18,6 +18,8 @@ export type MobileNewTabAgentOption = {
   nativeChatDefault?: boolean
   /** CLI was picked, so the terminal opens as one even where this device shows chats. */
   terminalView?: boolean
+  /** A Claude chat in Claude Code's code mode. */
+  codeMode?: true
 }
 
 export function orderMobileNewTabAgents(
