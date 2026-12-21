@@ -4,7 +4,8 @@ import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-mark
 import { memo, type ReactNode } from 'react'
 import { Bell } from 'lucide-react-native'
 import { listedAgentVerdict } from '../../../agents/agent-list-rows'
-import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
+import { useMobileTranslation, useMobileUiLocale } from '../../../i18n/use-mobile-translation'
+import { formatPreviewByteLength } from '../../../files/preview/mobile-file-preview-response'
 import { Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '../../../../../src/shared/agent-status/presentation/agent-type-label'
 import { SessionLinePressable } from '../../session-lines/SessionLinePressable'
@@ -64,6 +65,7 @@ function WorktreeAgentRowComponent({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const locale = useMobileUiLocale()
   const dotState = childRow?.displayState ?? agentDotState(agent, now)
   // A session line is named as Agent history names it, once the host has said.
   const lineFact = useSessionLineFact(agent.paneKey)
@@ -83,7 +85,9 @@ function WorktreeAgentRowComponent({
     : null
   const forkedLead = sessionTitle ? null : agentDisplayForkedLead(agent, label)
   const childText = childRow ? mobileAgentChildRowText(childRow, now, t) : null
-  const timeAt = childRow ? childRow.firstObservedAt : agentRowTimeAt(agent)
+  const timeAt = childRow
+    ? childRow.firstObservedAt
+    : Math.max(agentRowTimeAt(agent), sessionLine ? (lineFact?.lastActivityAt ?? 0) : 0)
   // Like desktop, a silent row reports how long since its last update, not when its turn began.
   const ts =
     childRow && timeAt <= 0
@@ -91,28 +95,15 @@ function WorktreeAgentRowComponent({
       : !childRow && dotState === 'unverifiable'
         ? agentNoUpdateLabel(agent, now)
         : formatTimeAgo(timeAt, now, t)
+  // As 9remote's rows: when the session last moved and how big its transcript is, under the title.
+  const meta = sessionLine
+    ? [ts, lineFact?.sizeBytes ? formatPreviewByteLength(lineFact.sizeBytes, t, locale) : null]
+        .filter(Boolean)
+        .join(' · ')
+    : ''
 
-  const content = (
-    <View
-      style={[
-        styles.row,
-        sessionLine && styles.rowSession,
-        { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }
-      ]}
-    >
-      {sessionLine ? (
-        <SessionActivityDot active={isActiveSessionState(dotState)} />
-      ) : (
-        <AgentStateDot state={dotState} />
-      )}
-      {/* Use desktop-style agent identity logo instead of two-letter code. */}
-      {!childRow && agent.agentType ? (
-        <MobileAgentIcon
-          agentId={agent.agentType}
-          size={sessionLine ? 20 : prominent ? 16 : 13}
-          codeMode={agent.codeMode ?? lineFact?.codeMode}
-        />
-      ) : null}
+  const titleLine = (
+    <>
       <Text
         style={[
           styles.label,
@@ -149,8 +140,44 @@ function WorktreeAgentRowComponent({
           accessibilityLabel={t('agents.list.unread', 'Unread')}
         />
       ) : null}
+    </>
+  )
+
+  const content = (
+    <View
+      style={[
+        styles.row,
+        sessionLine && styles.rowSession,
+        { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }
+      ]}
+    >
+      {sessionLine ? (
+        <SessionActivityDot active={isActiveSessionState(dotState)} />
+      ) : (
+        <AgentStateDot state={dotState} />
+      )}
+      {/* Use desktop-style agent identity logo instead of two-letter code. */}
+      {!childRow && agent.agentType ? (
+        <MobileAgentIcon
+          agentId={agent.agentType}
+          size={sessionLine ? 20 : prominent ? 16 : 13}
+          codeMode={agent.codeMode ?? lineFact?.codeMode}
+        />
+      ) : null}
+      {sessionLine ? (
+        <View style={styles.sessionBody}>
+          <View style={styles.sessionTitleLine}>{titleLine}</View>
+          {meta ? (
+            <Text style={styles.meta} numberOfLines={1}>
+              {meta}
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        titleLine
+      )}
       {trailing}
-      <Text style={styles.time}>{ts}</Text>
+      {sessionLine ? null : <Text style={styles.time}>{ts}</Text>}
     </View>
   )
   return onPress ? (
@@ -187,6 +214,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
     minHeight: 52,
     gap: spacing.sm
   },
+  sessionBody: { flex: 1, minWidth: 0, gap: 2 },
+  sessionTitleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  meta: { fontSize: 12, color: colors.textMuted },
   labelProminent: {
     fontSize: 15,
     color: colors.textPrimary

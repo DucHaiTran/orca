@@ -13,11 +13,23 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
 import { paneProviderSession, type WorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
 
-/** What Agent history knows of an open session line: its title, and Claude's code mode. */
-export type SessionLineFacts = { title?: string; codeMode?: true }
+/** What Agent history knows of an open session line: its title, Claude's code mode, its transcript's size and last move. */
+export type SessionLineFacts = {
+  title?: string
+  codeMode?: true
+  sizeBytes?: number
+  lastActivityAt?: number
+}
 export type SessionLineFactsByPane = ReadonlyMap<string, SessionLineFacts>
 
-type SessionRef = { agent: string; sessionId: string; transcriptPath?: string; codeMode?: true }
+type SessionRef = {
+  agent: string
+  sessionId: string
+  transcriptPath?: string
+  codeMode?: true
+  sizeBytes?: number
+  lastActivityAt?: number
+}
 
 // Kept across list reads: a chat's own session id never changes, and each read costs the host a lookup.
 const refByPane = new Map<string, SessionRef>()
@@ -59,7 +71,9 @@ async function readRef(
     agent,
     sessionId,
     ...(provider?.transcriptPath ? { transcriptPath: provider.transcriptPath } : {}),
-    ...(details?.codeMode === true ? { codeMode: true as const } : {})
+    ...(details?.codeMode === true ? { codeMode: true as const } : {}),
+    ...(details?.sizeBytes != null ? { sizeBytes: details.sizeBytes } : {}),
+    ...(details?.lastActivityAt != null ? { lastActivityAt: details.lastActivityAt } : {})
   }
   refByPane.set(paneKey, ref)
   return ref
@@ -152,12 +166,13 @@ export function useSessionLineFacts({
         const next = new Map<string, SessionLineFacts>()
         for (const [paneKey, ref] of refs) {
           const title = titles.get(`${ref.agent}\0${ref.sessionId}`)
-          if (title || ref.codeMode) {
-            next.set(paneKey, {
-              ...(title ? { title } : {}),
-              ...(ref.codeMode ? { codeMode: true } : {})
-            })
-          }
+          const { codeMode, sizeBytes, lastActivityAt } = ref
+          next.set(paneKey, {
+            ...(title ? { title } : {}),
+            ...(codeMode ? { codeMode } : {}),
+            ...(sizeBytes !== undefined ? { sizeBytes } : {}),
+            ...(lastActivityAt !== undefined ? { lastActivityAt } : {})
+          })
         }
         setFacts(next)
         setLastNonce(reloadNonce)
