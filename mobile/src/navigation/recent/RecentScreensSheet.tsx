@@ -1,22 +1,19 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { useOpenMobileSession } from '../../session/use-open-mobile-session'
-import { botGroupRouteHref } from '../../bots/bot-group-room-host'
 import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { isFloatingWorkspaceWorktreeId } from '../../session/floating-workspace'
 import { parseWorkspaceKey } from '../../../../src/shared/workspace/identity/workspace-scope'
-import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
-import { workspaceRouteHref } from '../workspace-execution-host'
 import { useNow } from '../../hooks/use-now'
 import {
   RECENT_SCREENS_LIMIT,
+  clearRecentScreens,
   recentScreenKey,
   removeRecentScreen,
   useRecentScreens,
@@ -44,60 +41,10 @@ import {
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
-
-/** Opens a Recent row where it was: a session pane, a bot group, or a workspace screen. */
-function useOpenRecentScreen(): (entry: RecentScreen) => void {
-  const router = useRouter()
-  const openMobileSession = useOpenMobileSession()
-  return useCallback(
-    (entry: RecentScreen) => {
-      const executionHost = entry.executionHost as ExecutionHostId | undefined
-      const host = encodeURIComponent(entry.hostId)
-      const target = encodeURIComponent(entry.targetId)
-      const name = new URLSearchParams(entry.subtitle ? { name: entry.subtitle } : {}).toString()
-      const query = name ? `?${name}` : ''
-      switch (entry.kind) {
-        case 'agent':
-        case 'terminal':
-        case 'bot':
-        case 'workspace':
-          openMobileSession({
-            hostId: entry.hostId,
-            worktreeId: entry.targetId,
-            ...(entry.subtitle ? { name: entry.subtitle } : {}),
-            ...(entry.paneKey ? { paneKey: entry.paneKey } : {}),
-            ...(executionHost ? { executionHost } : {}),
-            standalone: true
-          })
-          return
-        case 'group':
-          router.push(botGroupRouteHref(entry.hostId, entry.targetId, executionHost))
-          return
-        case 'files':
-          router.push(workspaceRouteHref(`/h/${host}/files/${target}${query}`, executionHost))
-          return
-        case 'agentHistory':
-          router.push(
-            workspaceRouteHref(`/h/${host}/agent-history/${target}${query}`, executionHost)
-          )
-          return
-        case 'gitGraph': {
-          const params = new URLSearchParams({
-            ...(entry.subtitle ? { name: entry.subtitle } : {}),
-            tab: 'graph'
-          })
-          router.push(
-            workspaceRouteHref(
-              `/h/${host}/source-control/${target}?${params.toString()}`,
-              executionHost
-            )
-          )
-        }
-      }
-    },
-    [openMobileSession, router]
-  )
-}
+import { useOpenRecentScreen } from './use-open-recent-screen'
+import { ConfirmContent } from '../../components/sheets/ConfirmModal'
+import { requestHomeTab } from '../../home/home-tab-request'
+import { RecentQuickButtons, type RecentJump } from './RecentQuickButtons'
 
 /** What this device opened, with the hosts' open sessions merged in, newest first. */
 function useRecentItems(): RecentItem[] {
@@ -151,7 +98,9 @@ export function RecentScreensSheet({
   const items = useRecentItems()
   const open = useOpenRecentScreen()
   const [menuKey, setMenuKey] = useState<string | null>(null)
-  const [pending, setPending] = useState<RecentScreen | null>(null)
+  const [pending, setPending] = useState<RecentScreen | RecentJump | null>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const router = useRouter()
   const nowMs = useNow(30_000, visible)
   const view = useRecentScreensView()
   const folds = useRecentFolds()
@@ -162,10 +111,11 @@ export function RecentScreensSheet({
     () => (repoReads >= 0 ? groupRecentRepos(split.rest) : []),
     [split.rest, repoReads]
   )
-  const openLater = (entry: RecentScreen) => {
+  const openLater = (entry: RecentScreen | RecentJump) => {
     setPending(entry)
     onClose()
   }
+  const hasRecorded = items.some((item) => item.recorded)
   const renderRow = (item: RecentItem) => {
     const key = recentScreenKey(item.entry)
     return (
@@ -193,79 +143,109 @@ export function RecentScreensSheet({
       visible={visible}
       onClose={onClose}
       onAfterClose={() => {
+        setConfirmClear(false)
         // Navigate once the sheet is gone, so the next screen is not pushed under it.
-        if (pending) {
+        if (typeof pending === 'string') {
+          setPending(null)
+          // Home is the root: every screen above it closes, as a home button does.
+          router.dismissTo('/')
+          requestHomeTab(pending)
+        } else if (pending) {
           setPending(null)
           open(pending)
         }
       }}
+      scrollResetKey={confirmClear ? 'confirm' : null}
     >
-      <SheetHeader title={t('recent.title', 'Recent')} />
-      {items.length === 0 ? (
-        <View style={styles.empty}>
-          <Text style={styles.emptyText}>
-            {t('recent.empty', 'Screens you open show up here.')}
-          </Text>
-        </View>
+      {confirmClear ? (
+        <ConfirmContent
+          title={t('recent.clearTitle', 'Clear Recent?')}
+          message={t(
+            'recent.clearMessage',
+            'Forgets the screens this phone opened. Sessions still open on your computers stay listed.'
+          )}
+          confirmLabel={t('recent.clear', 'Clear')}
+          destructive
+          onCancel={() => setConfirmClear(false)}
+          onConfirm={() => {
+            setConfirmClear(false)
+            clearRecentScreens()
+          }}
+        />
       ) : (
-        <View style={styles.list}>
-          <MobileSegmentedControl
-            segments={[
-              { value: 'bots', label: t('recent.view.bots', 'Bots first') },
-              { value: 'computer', label: t('recent.view.grouped', 'By computer') },
-              { value: 'flat', label: t('recent.view.flat', 'Timeline') }
-            ]}
-            selected={view}
-            onSelect={setRecentScreensView}
-            fill
-            onSheet
-            style={styles.toggle}
+        <>
+          <SheetHeader title={t('recent.title', 'Recent')} />
+          <RecentQuickButtons
+            onJump={openLater}
+            onClear={hasRecorded ? () => setConfirmClear(true) : undefined}
           />
-          {view === 'computer'
-            ? groups.map((computer) => (
-                <View key={computer.hostId}>
-                  <RecentComputerHeader hostId={computer.hostId} />
-                  {computer.groups.map((group) => (
-                    <View key={group.key}>
-                      <Text style={styles.groupHeader} numberOfLines={1}>
-                        {groupLabel(group, t)}
-                      </Text>
-                      {group.items.map(renderRow)}
-                    </View>
-                  ))}
-                </View>
-              ))
-            : view === 'bots'
-              ? [
-                  split.bots.length > 0 ? (
-                    <View key="bots">
-                      <Text style={styles.groupHeader} numberOfLines={1}>
-                        {t('recent.group.bots', 'Bots')}
-                      </Text>
-                      {split.bots.map(renderRow)}
-                    </View>
-                  ) : null,
-                  repos.length > 0 ? (
-                    <View key="rest">
-                      <Text style={styles.groupHeader} numberOfLines={1}>
-                        {t('recent.group.rest', 'Sessions and screens')}
-                      </Text>
-                      {repos.map((group) => (
-                        <RecentRepoBranch
-                          key={group.key}
-                          label={groupLabel(group, t)}
-                          count={group.items.length}
-                          folded={folds.includes(group.key)}
-                          onToggle={() => toggleRecentFold(group.key)}
-                        >
+          {items.length === 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyText}>
+                {t('recent.empty', 'Screens you open show up here.')}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.list}>
+              <MobileSegmentedControl
+                segments={[
+                  { value: 'bots', label: t('recent.view.bots', 'Bots first') },
+                  { value: 'computer', label: t('recent.view.grouped', 'By computer') },
+                  { value: 'flat', label: t('recent.view.flat', 'Timeline') }
+                ]}
+                selected={view}
+                onSelect={setRecentScreensView}
+                fill
+                onSheet
+                style={styles.toggle}
+              />
+              {view === 'computer'
+                ? groups.map((computer) => (
+                    <View key={computer.hostId}>
+                      <RecentComputerHeader hostId={computer.hostId} />
+                      {computer.groups.map((group) => (
+                        <View key={group.key}>
+                          <Text style={styles.groupHeader} numberOfLines={1}>
+                            {groupLabel(group, t)}
+                          </Text>
                           {group.items.map(renderRow)}
-                        </RecentRepoBranch>
+                        </View>
                       ))}
                     </View>
-                  ) : null
-                ]
-              : items.map(renderRow)}
-        </View>
+                  ))
+                : view === 'bots'
+                  ? [
+                      split.bots.length > 0 ? (
+                        <View key="bots">
+                          <Text style={styles.groupHeader} numberOfLines={1}>
+                            {t('recent.group.bots', 'Bots')}
+                          </Text>
+                          {split.bots.map(renderRow)}
+                        </View>
+                      ) : null,
+                      repos.length > 0 ? (
+                        <View key="rest">
+                          <Text style={styles.groupHeader} numberOfLines={1}>
+                            {t('recent.group.rest', 'Sessions and screens')}
+                          </Text>
+                          {repos.map((group) => (
+                            <RecentRepoBranch
+                              key={group.key}
+                              label={groupLabel(group, t)}
+                              count={group.items.length}
+                              folded={folds.includes(group.key)}
+                              onToggle={() => toggleRecentFold(group.key)}
+                            >
+                              {group.items.map(renderRow)}
+                            </RecentRepoBranch>
+                          ))}
+                        </View>
+                      ) : null
+                    ]
+                  : items.map(renderRow)}
+            </View>
+          )}
+        </>
       )}
     </BottomDrawer>
   )

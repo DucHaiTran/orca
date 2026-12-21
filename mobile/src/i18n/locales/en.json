@@ -4082,7 +4082,13 @@
       "movePageEarlier": "Move {{page}} earlier",
       "movePageLater": "Move {{page}} later",
       "showFixedPage": "Show fixed keys",
-      "removePage": "Remove {{page}}"
+      "removePage": "Remove {{page}}",
+      "numberPad": "Number pad",
+      "numberPadAutoEnter": "Press Enter after each number",
+      "numberPadHintAuto": "Tap a number to send it with Enter.",
+      "numberPadHintCompose": "Tap numbers, then Enter",
+      "numberPadBackspace": "Delete last digit",
+      "numberPadEnter": "Send with Enter"
     }
   },
   "chat": {
@@ -10484,6 +10490,10 @@
     },
     "title": "Recent",
     "empty": "Screens you open show up here.",
+    "home": "Home",
+    "clear": "Clear",
+    "clearTitle": "Clear Recent?",
+    "clearMessage": "Forgets the screens this phone opened. Sessions still open on your computers stay listed.",
     "open": "Open",
     "copySessionId": "Copy session ID",
     "sessionIdCopied": "Session ID copied",

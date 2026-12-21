@@ -75,7 +75,14 @@ export function KeyPadFace({
 }
 
 function keyPadShortLabel(key: TerminalKeyPadKey): string {
-  return key.kind === 'send' ? key.label : key.kind === 'modifier' ? MODIFIER_LABELS[key.id] : ''
+  switch (key.kind) {
+    case 'send':
+      return key.label
+    case 'modifier':
+      return MODIFIER_LABELS[key.id]
+    default:
+      return key.id === 'numpad' ? 'NUM' : ''
+  }
 }
 
 /** A key's full name, for screen readers, sheet titles and page summaries. */
@@ -97,7 +104,8 @@ export function keyPadKeyName(
         paste: t('session.accessoryKeys.pasteFromClipboard', 'Paste from clipboard'),
         shortcuts: t('session.terminalToolbar.shortcuts', 'Shortcuts'),
         photo: t('session.terminalMoreKeys.photo', 'Photo'),
-        file: t('session.terminalMoreKeys.file', 'File')
+        file: t('session.terminalMoreKeys.file', 'File'),
+        numpad: t('session.terminalKeyPad.numberPad', 'Number pad')
       }
       return names[key.id]
     }

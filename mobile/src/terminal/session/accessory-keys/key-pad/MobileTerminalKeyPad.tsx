@@ -39,6 +39,7 @@ import { keyPadStylesSheet } from './key-pad-styles'
 import { KeyPadPageGrid, type KeyPadLift } from './KeyPadPageGrid'
 import { KeyPadKeySheet, type KeyPadSlot } from './KeyPadKeySheet'
 import { KeyPadOptionsSheet } from './KeyPadOptionsSheet'
+import { KeyPadNumberSheet, sendNumber } from './KeyPadNumberSheet'
 
 // How far a held key moves before letting go of it is a drop and not a request to change it.
 const DRAG_SLOP = 8
@@ -114,6 +115,7 @@ export function MobileTerminalKeyPad({
   const [slot, setSlot] = useState<KeyPadSlot | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [numbersOpen, setNumbersOpen] = useState(false)
 
   const holdKey = (page: TerminalKeyPadKeysPage, keyId: string) => {
     triggerMediumImpact()
@@ -302,6 +304,7 @@ export function MobileTerminalKeyPad({
                 onEmptySlot={(pageId) => setSlot({ pageId, keyId: null })}
                 onHistory={() => setHistoryOpen(true)}
                 onShortcuts={onShortcuts}
+                onNumberPad={() => setNumbersOpen(true)}
               />
             ))}
           </ScrollView>
@@ -341,6 +344,12 @@ export function MobileTerminalKeyPad({
         pad={pad}
         customKeys={customKeys}
         onClose={() => setOptionsOpen(false)}
+      />
+      <KeyPadNumberSheet
+        visible={numbersOpen}
+        autoEnter={pad.numAutoEnter !== false}
+        onClose={() => setNumbersOpen(false)}
+        onSend={(text, enter) => sendNumber(controller, text, enter)}
       />
       <MobileTerminalHistorySheet
         visible={historyOpen}

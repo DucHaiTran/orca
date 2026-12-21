@@ -23,9 +23,11 @@ describe('the fixed page', () => {
       FIXED_TERMINAL_KEY_PAD_KEYS.map(({ id, holdId }) =>
         terminalKeyPadKey(id)?.kind === 'modifier'
           ? id
-          : holdId
-            ? [bytes(id), bytes(holdId)]
-            : bytes(id)
+          : terminalKeyPadKey(id)?.kind === 'action'
+            ? [id, bytes(holdId!)]
+            : holdId
+              ? [bytes(id), bytes(holdId)]
+              : bytes(id)
       )
     ).toEqual([
       '\x1b',
@@ -33,7 +35,7 @@ describe('the fixed page', () => {
       '\x17',
       ['/', '\\'],
       '\x1b[A',
-      '\x1b[3~',
+      ['numpad', '\x1b[3~'],
       '\x1b[5~',
       ['\t', '\x1b[Z'],
       'ctrl',
