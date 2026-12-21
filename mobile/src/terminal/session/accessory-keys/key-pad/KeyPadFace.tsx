@@ -1,4 +1,4 @@
-import { Text } from 'react-native'
+import { Text, View } from 'react-native'
 import {
   ArrowDown,
   ArrowLeft,
@@ -34,6 +34,13 @@ const ICONS: Record<string, LucideIcon> = {
   photo: Image,
   file: Paperclip
 }
+// The same arrows on combo caps (^←, ⇧↑), so each matches its plain arrow key.
+const ARROW_GLYPHS: Record<string, LucideIcon> = {
+  '←': ArrowLeft,
+  '→': ArrowRight,
+  '↑': ArrowUp,
+  '↓': ArrowDown
+}
 const MODIFIER_LABELS = { ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift' } as const
 
 type CustomKeyLabels = ReadonlyMap<string, { label: string }>
@@ -63,7 +70,16 @@ export function KeyPadFace({
       </Text>
     )
   }
-  const text = label ?? keyPadShortLabel(padKey)
+  const text = label ?? keyPadKeyShortLabel(padKey)
+  const Arrow = text.length > 1 ? ARROW_GLYPHS[text.slice(-1)] : undefined
+  if (Arrow) {
+    return (
+      <View style={styles.keyFaceRow}>
+        <Text style={[styles.keyText, armed && styles.keyTextArmed]}>{text.slice(0, -1)}</Text>
+        <Arrow size={16} color={colors.textPrimary} strokeWidth={2} />
+      </View>
+    )
+  }
   return (
     <Text
       style={[styles.keyText, text.length > 3 && styles.keyTextLong, armed && styles.keyTextArmed]}
@@ -74,7 +90,7 @@ export function KeyPadFace({
   )
 }
 
-function keyPadShortLabel(key: TerminalKeyPadKey): string {
+export function keyPadKeyShortLabel(key: TerminalKeyPadKey): string {
   switch (key.kind) {
     case 'send':
       return key.label

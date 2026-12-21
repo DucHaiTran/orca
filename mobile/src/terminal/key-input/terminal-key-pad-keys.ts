@@ -138,19 +138,19 @@ export type FixedTerminalKeyPadKey = {
   label?: string
   /** Sends again and again while held. */
   repeat?: boolean
-  /** Sent instead when the key is held. */
+  /** Sent, or for an action run, instead when the key is held. */
   holdId?: string
 }
 
 /** The page whose keys never move, as on 9remote: arrows in an inverted T beside the modifiers. */
 export const FIXED_TERMINAL_KEY_PAD_KEYS: readonly FixedTerminalKeyPadKey[] = [
-  { id: 'escape', label: 'ESC' },
+  // The number pad is a hold away; DEL has the slot it had.
+  { id: 'escape', label: 'ESC', holdId: 'numpad' },
   { id: 'ctrlC', holdId: 'ctrlD' },
   { id: chordId('w', 'ctrl'), label: '⌫WORD', repeat: true },
   { id: chordId('/'), holdId: chordId('\\') },
   { id: 'arrowUp', repeat: true },
-  // Menus that number their entries (Claude's, fzf, byobu) are a tap away; DEL is the hold.
-  { id: 'numpad', label: 'NUM', holdId: 'delete' },
+  { id: 'delete', label: 'DEL', repeat: true },
   { id: chordId('pageUp'), label: 'PGUP', repeat: true },
   { id: 'tab', label: 'TAB', holdId: 'shiftTab' },
   { id: 'ctrl', label: 'CTRL' },

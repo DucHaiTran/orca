@@ -26,16 +26,16 @@ describe('the fixed page', () => {
           : terminalKeyPadKey(id)?.kind === 'action'
             ? [id, bytes(holdId!)]
             : holdId
-              ? [bytes(id), bytes(holdId)]
+              ? [bytes(id), terminalKeyPadKey(holdId)?.kind === 'action' ? holdId : bytes(holdId)]
               : bytes(id)
       )
     ).toEqual([
-      '\x1b',
+      ['\x1b', 'numpad'],
       ['\x03', '\x04'],
       '\x17',
       ['/', '\\'],
       '\x1b[A',
-      ['numpad', '\x1b[3~'],
+      '\x1b[3~',
       '\x1b[5~',
       ['\t', '\x1b[Z'],
       'ctrl',

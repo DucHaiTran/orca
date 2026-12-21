@@ -115,6 +115,11 @@ export function useTerminalLiveAccessoryInputCommit({
             fieldText,
             selection
           })
+          // Del with nothing after the field's caret: the terminal's cursor may be mid-line, so it gets ESC [3~.
+          if (decision.localEdit === 'delete' && editedText === fieldText) {
+            const sent = await endLiveInputSessionThenSend(activeHandle, input.bytes)
+            return sent ? { kind: 'handled' } : { kind: 'suppress-raw' }
+          }
           const start = Math.max(0, Math.min(selection.start, fieldText.length))
           const cursor =
             decision.localEdit === 'backspace' && selection.start === selection.end

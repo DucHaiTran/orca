@@ -471,7 +471,7 @@
   {
     "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
     "kind": "object-property:label",
-    "text": "NUM",
+    "text": "DEL",
     "dynamic": false,
     "count": 1
   },

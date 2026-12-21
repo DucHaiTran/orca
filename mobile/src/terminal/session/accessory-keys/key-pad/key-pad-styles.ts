@@ -66,6 +66,11 @@ export const keyPadStylesSheet = themedStyleSheet((colors) => ({
   disabled: {
     opacity: feedback.disabledOpacity
   },
+  keyFaceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 1
+  },
   keyText: {
     color: colors.textPrimary,
     fontSize: 13,

@@ -24,7 +24,7 @@ import {
 import { fixedKeyPadPageKeyIds } from '../../../key-input/terminal-key-pad-fixed-order'
 import { PhoneDockKey } from '../PhoneDockKey'
 import type { KeyRowTouch } from '../use-terminal-key-row-touch'
-import { KeyPadFace, keyPadKeyName } from './KeyPadFace'
+import { KeyPadFace, keyPadKeyName, keyPadKeyShortLabel } from './KeyPadFace'
 import { keyPadStylesSheet } from './key-pad-styles'
 
 export const KEY_PAD_HOLD_MS = 450
@@ -222,7 +222,11 @@ export function KeyPadPageGrid({
       id,
       <>
         <KeyPadFace padKey={key} label={label} armed={armed} customKeys={customById} />
-        {alternate?.kind === 'send' ? <Text style={styles.holdText}>{alternate.label}</Text> : null}
+        {alternate?.kind === 'send' || alternate?.kind === 'action' ? (
+          <Text style={styles.holdText}>
+            {alternate.kind === 'send' ? alternate.label : keyPadKeyShortLabel(alternate)}
+          </Text>
+        ) : null}
         {latch === 'locked' ? <View style={styles.lockBar} /> : null}
       </>,
       arranging
@@ -243,6 +247,17 @@ export function KeyPadPageGrid({
                   }),
                   accessibilityHint: t('session.terminalKeyPad.holdFor', 'Hold for {{key}}.', {
                     key: alternate.name
+                  })
+                }
+              : null),
+            ...(alternate?.kind === 'action'
+              ? {
+                  ...hold(id, () => {
+                    triggerMediumImpact()
+                    runAction(alternate.id)
+                  }),
+                  accessibilityHint: t('session.terminalKeyPad.holdFor', 'Hold for {{key}}.', {
+                    key: keyPadKeyName(alternate, customById, t)
                   })
                 }
               : null),
