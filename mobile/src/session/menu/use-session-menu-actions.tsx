@@ -14,6 +14,7 @@ import {
   readSessionResumeCommand,
   type SessionMenuTarget
 } from './session-menu-operations'
+import { transcriptDeleteConfirmCopy, transcriptDeleteToast } from './transcript-delete-copy'
 
 export type { SessionMenuTarget } from './session-menu-operations'
 
@@ -70,20 +71,8 @@ function confirmCopy(step: Step, botName: string | null, t: Translate) {
           confirmLabel: t('session.menu.closeAction', 'Close session')
         }
   }
-  return step.stage === 1
-    ? {
-        title: t('session.menu.deleteTitle', 'Delete the history of {{title}}?', { title }),
-        message: `${t('session.menu.deleteMessage', 'The conversation is deleted from its computer. If the session is open, it closes first.')}${owned}`,
-        confirmLabel: t('session.menu.continue', 'Continue')
-      }
-    : {
-        title: t('session.menu.deleteSureTitle', 'Delete it for good?'),
-        message: t(
-          'session.menu.deleteLoss',
-          'You lose: every message of this conversation. It can no longer be resumed, not from Orca and not from the agent’s own command line. This cannot be undone.'
-        ),
-        confirmLabel: t('session.menu.deleteAction', 'Delete history')
-      }
+  const copy = transcriptDeleteConfirmCopy(step.stage, title, null, t)
+  return step.stage === 1 ? { ...copy, message: `${copy.message}${owned}` } : copy
 }
 
 /** Close session, Delete history and Copy resume command for a listed session, each confirmed twice. */
@@ -122,21 +111,7 @@ export function useSessionMenuActions() {
     const outcome = await deleteListedSessionHistory(client, done.target).catch(
       () => 'failed' as const
     )
-    showToast(
-      outcome === 'deleted'
-        ? { message: t('session.menu.deleted', 'History deleted'), tone: 'success' }
-        : {
-            message:
-              outcome === 'not-found'
-                ? t('session.menu.deleteNotFound', 'Orca could not find this session’s history')
-                : outcome === 'host-update-required'
-                  ? t(
-                      'session.menu.deleteNeedsUpdate',
-                      'Update Orca on that computer to delete history from here'
-                    )
-                  : t('session.menu.deleteFailed', 'Could not delete the history')
-          }
-    )
+    showToast(transcriptDeleteToast(outcome, t))
   }
 
   const copyResume = async (target: SessionMenuTarget) => {

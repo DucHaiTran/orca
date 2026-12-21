@@ -1,6 +1,12 @@
 import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
-import { readRuntimeAiVaultDeleteSessionResponse } from '../../../../src/shared/ai-vault/contracts/ai-vault-runtime-session-delete'
-import { isAiVaultAgent } from '../../../../src/shared/ai-vault/contracts/ai-vault-types'
+import {
+  readRuntimeAiVaultDeleteSessionResponse,
+  runtimeAiVaultDeleteSessionParams
+} from '../../../../src/shared/ai-vault/contracts/ai-vault-runtime-session-delete'
+import {
+  isAiVaultAgent,
+  type AiVaultAgent
+} from '../../../../src/shared/ai-vault/contracts/ai-vault-types'
 import { sessionResumeCommandLine } from '../../../../src/shared/ai-vault/resume/session-resume-command-line'
 import type { RuntimeRpcResponse } from '../../../../src/shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { makePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
@@ -179,11 +185,24 @@ export async function deleteListedSessionHistory(
   if (tab && (await closeListedSession(client, target, tab.tabId)) === 'failed') {
     return 'failed'
   }
-  const response = (await client.sendRequest('aiVault.deleteSession', {
+  return deleteAgentTranscript(client, {
     agent: transcript.agent,
     sessionId: transcript.sessionId,
     filePath: transcript.filePath
-  })) as RuntimeRpcResponse<unknown>
+  })
+}
+
+export type AgentTranscript = { agent: AiVaultAgent; sessionId?: string; filePath: string }
+
+/** Deletes an agent's own transcript file on its computer, which checks the path itself. */
+export async function deleteAgentTranscript(
+  client: RpcClient,
+  transcript: AgentTranscript
+): Promise<DeleteHistoryOutcome> {
+  const response = (await client.sendRequest(
+    'aiVault.deleteSession',
+    runtimeAiVaultDeleteSessionParams(transcript)
+  )) as RuntimeRpcResponse<unknown>
   const result = readRuntimeAiVaultDeleteSessionResponse(response, transcript.agent)
   if (result.outcome === 'deleted') {
     return 'deleted'

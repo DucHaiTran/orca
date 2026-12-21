@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { deleteListedSessionHistory, type SessionMenuTarget } from './session-menu-operations'
+import {
+  deleteAgentTranscript,
+  deleteListedSessionHistory,
+  type SessionMenuTarget
+} from './session-menu-operations'
 
 const LEAF = '7f0c3b8e-2d4a-4c1b-9e5f-0a1b2c3d4e5f'
 const PANE = `tab-1:${LEAF}`
@@ -65,5 +69,39 @@ describe('deleteListedSessionHistory', () => {
     const { client, calls } = fakeHost(true)
     expect(await deleteListedSessionHistory(client, target)).toBe('failed')
     expect(calls).not.toContain('aiVault.deleteSession')
+  })
+})
+
+describe('deleteAgentTranscript', () => {
+  const transcript = {
+    agent: 'claude' as const,
+    sessionId: 'abc-123',
+    filePath: '/home/me/.claude/projects/x/abc-123.jsonl'
+  }
+
+  it('asks the host to delete exactly that transcript, nothing from the phone', async () => {
+    const sent: unknown[] = []
+    const client = {
+      sendRequest: async (method: string, params: unknown) => {
+        sent.push([method, params])
+        return { id: '1', ok: true, result: { outcome: 'deleted' }, _meta: { runtimeId: 'r' } }
+      }
+    } as unknown as RpcClient
+    expect(await deleteAgentTranscript(client, transcript)).toBe('deleted')
+    expect(sent).toEqual([['aiVault.deleteSession', transcript]])
+  })
+
+  it('tells an older host apart from a refused delete', async () => {
+    const reply = (error: { code: string; message: string }) =>
+      ({
+        sendRequest: async () => ({ id: '1', ok: false, error, _meta: { runtimeId: 'r' } })
+      }) as unknown as RpcClient
+    const old = reply({
+      code: 'method_not_found',
+      message: 'Unknown method: aiVault.deleteSession'
+    })
+    const refused = reply({ code: 'forbidden', message: 'no' })
+    expect(await deleteAgentTranscript(old, transcript)).toBe('host-update-required')
+    expect(await deleteAgentTranscript(refused, transcript)).toBe('failed')
   })
 })

@@ -691,6 +691,9 @@
       "noContext": "No session context is available to continue in a new session.",
       "launchFailed": "Could not start a new session.",
       "promptCopied": "Prompt copied. Open the agent to paste it."
+    },
+    "delete": {
+      "message": "The conversation is deleted from its computer."
     }
   },
   "diagnostics": {
@@ -4111,8 +4114,6 @@
       "closeAction": "Close session",
       "deleteTitle": "Delete the history of {{title}}?",
       "deleteMessage": "The conversation is deleted from its computer. If the session is open, it closes first.",
-      "deleteSureTitle": "Delete it for good?",
-      "deleteLoss": "You lose: every message of this conversation. It can no longer be resumed, not from Orca and not from the agent’s own command line. This cannot be undone.",
       "deleteAction": "Delete history",
       "offline": "That computer is not connected",
       "closed": "Session closed",
@@ -4124,7 +4125,9 @@
       "resumeUnknown": "Orca does not know this session’s id yet",
       "resumeCopied": "Resume command copied",
       "copyResume": "Copy resume command",
-      "botOwned": "Owned by {{bot}}: closing or deleting it can break the bot’s work."
+      "botOwned": "Owned by {{bot}}: closing or deleting it can break the bot’s work.",
+      "deleteTranscriptLoss": "The agent’s transcript file for this session is deleted from its computer (a desktop moves it to the Trash). Every message is lost, and the session can no longer be resumed, not from Orca and not from the agent’s own command line.",
+      "deleteTranscriptSureTitle": "Delete the transcript of {{title}} for good?"
     }
   },
   "chat": {
@@ -10554,7 +10557,10 @@
     },
     "removeRepo": "Remove repo from recent",
     "repoMore": "Repo actions",
-    "botOwned": "Bot session: {{bot}}"
+    "botOwned": "Bot session: {{bot}}",
+    "computer": {
+      "open": "Open {{name}}"
+    }
   },
   "agent": {
     "codeMode": "Code mode"

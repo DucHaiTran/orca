@@ -1,7 +1,14 @@
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, History, MessageSquarePlus, Play, RefreshCw } from 'lucide-react-native'
+import {
+  ChevronLeft,
+  History,
+  MessageSquarePlus,
+  Play,
+  RefreshCw,
+  Trash2
+} from 'lucide-react-native'
 import { triggerSelection } from '../platform/haptics/haptics'
 import { NavBar } from '../components/nav-bar/NavBar'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
@@ -48,6 +55,7 @@ import { latestSessionConversationTurn } from '../../../src/shared/ai-vault/sess
 import { blockingAiVaultScanIssue } from '../../../src/shared/ai-vault/scanning/ai-vault-scan-issue-state'
 import { useAgentHistorySessionResume } from './use-agent-history-session-resume'
 import { useThemedStyles } from '../theme/themed-styles'
+import { useAgentHistoryTranscriptDelete } from './use-agent-history-transcript-delete'
 
 export type MobileAgentSessionHistoryPanelProps = {
   hostId: string
@@ -135,6 +143,10 @@ function MobileAgentSessionHistoryPanelContent({
   )
 
   const showRefreshLine = useRefreshHint(revalidating)
+  const transcriptDelete = useAgentHistoryTranscriptDelete(
+    connState === 'connected' ? client : null,
+    () => void onRefresh()
+  )
   const restartOffer = useAgentHistoryRestartOffer(client, connState === 'connected')
   const owner = { hostId, worktreeId, client, connState, worktrees }
   const resume = useAgentHistorySessionResume({ ...owner, origin, claimResumeOwnership })
@@ -304,12 +316,21 @@ function MobileAgentSessionHistoryPanelContent({
                   icon: MessageSquarePlus,
                   closeBeforePress: true,
                   onPress: () => void handoff.open(actionSession)
+                },
+                {
+                  id: 'delete',
+                  label: t('session.menu.deleteAction', 'Delete history'),
+                  icon: Trash2,
+                  destructive: true,
+                  closeBeforePress: true,
+                  onPress: () => transcriptDelete.start(actionSession)
                 }
               ]
             : []
         }
       />
       {handoff.sheet ? <AgentHistoryHandoffDrawer {...handoff.sheet} /> : null}
+      {transcriptDelete.element}
     </View>
   )
 }
