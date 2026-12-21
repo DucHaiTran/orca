@@ -12,6 +12,7 @@ import {
   resetTerminalKeyPadPages,
   setFixedKeyPadPageHidden,
   setTerminalKeyPadEnabled,
+  setTerminalNumPadAutoEnter,
   terminalKeyPadPages,
   updateTerminalKeyPadPages,
   visibleTerminalKeyPadPages,
@@ -114,12 +115,13 @@ describe('saving', () => {
     expect(store.get(PAD)).toBe(before)
   })
 
-  it('resets the pages without forgetting custom keys or the switch', async () => {
+  it('resets the pages without forgetting custom keys or the switches', async () => {
     store.set(CUSTOM, JSON.stringify([custom('build')]))
     await setTerminalKeyPadEnabled(false)
+    await setTerminalNumPadAutoEnter(false)
     await updateTerminalKeyPadPages(removeKeyPadPage('page-1'))
     await resetTerminalKeyPadPages()
-    expect(savedPad()).toEqual({ enabled: false })
+    expect(savedPad()).toEqual({ enabled: false, numAutoEnter: false })
     expect(JSON.parse(store.get(CUSTOM)!)).toHaveLength(1)
   })
 })

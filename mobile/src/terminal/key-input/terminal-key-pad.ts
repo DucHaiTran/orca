@@ -20,7 +20,12 @@ export type TerminalKeyPadPage =
 export type TerminalKeyPadKeysPage = Extract<TerminalKeyPadPage, { kind: 'keys' }>
 
 /** `pages` is absent until the user edits one, so the default keeps following their custom keys. */
-export type TerminalKeyPad = { enabled: boolean; pages?: TerminalKeyPadPage[] }
+export type TerminalKeyPad = {
+  enabled: boolean
+  pages?: TerminalKeyPadPage[]
+  /** The number pad presses Enter after a number unless this is false. */
+  numAutoEnter?: boolean
+}
 
 const DEFAULT_KEY_PAD: TerminalKeyPad = { enabled: true }
 // Kept first on the default page, as 9remote does with its history key.
@@ -84,7 +89,11 @@ export function parseTerminalKeyPad(raw: string | null): TerminalKeyPad {
       return DEFAULT_KEY_PAD
     }
     const pages = parsePages('pages' in value ? value.pages : undefined)
-    return { enabled: !('enabled' in value && value.enabled === false), ...(pages && { pages }) }
+    return {
+      enabled: !('enabled' in value && value.enabled === false),
+      ...(pages && { pages }),
+      ...('numAutoEnter' in value && value.numAutoEnter === false && { numAutoEnter: false })
+    }
   } catch {
     return DEFAULT_KEY_PAD
   }
@@ -286,6 +295,16 @@ export function setTerminalKeyPadEnabled(enabled: boolean): Promise<void> {
   return updatePad((pad) => ({ ...pad, enabled }))
 }
 
+export function setTerminalNumPadAutoEnter(numAutoEnter: boolean): Promise<void> {
+  return updatePad((pad) => {
+    const next: TerminalKeyPad = { ...pad, numAutoEnter }
+    if (numAutoEnter) {
+      delete next.numAutoEnter
+    }
+    return next
+  })
+}
+
 /** The first edit saves the default pages, with the custom keys stored at that moment. */
 export function updateTerminalKeyPadPages(change: TerminalKeyPadPagesChange): Promise<void> {
   return updatePad(async (pad) => ({
@@ -296,5 +315,9 @@ export function updateTerminalKeyPadPages(change: TerminalKeyPadPagesChange): Pr
 
 /** Back to the default pages. Custom keys themselves are kept. */
 export function resetTerminalKeyPadPages(): Promise<void> {
-  return updatePad(({ enabled }) => ({ enabled }))
+  return updatePad((pad) => {
+    const next = { ...pad }
+    delete next.pages
+    return next
+  })
 }

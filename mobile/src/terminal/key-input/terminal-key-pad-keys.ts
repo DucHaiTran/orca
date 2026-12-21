@@ -4,13 +4,14 @@ import { createTerminalKeyChordInput } from './terminal-key-chord-input'
 import { hasStickyModifier, type StickyModifiers } from './terminal-sticky-modifiers'
 import { terminalToolbarItem } from './terminal-toolbar-items'
 
-/** Pad keys that open or do something; the toolbar's actions, minus its D-pad, plus attachments. */
+/** Pad keys that open or do something; the toolbar's actions, minus its D-pad, plus attachments and the number pad. */
 export const TERMINAL_KEY_PAD_ACTION_IDS = [
   'history',
   'paste',
   'shortcuts',
   'photo',
-  'file'
+  'file',
+  'numpad'
 ] as const
 export type TerminalKeyPadActionId = (typeof TERMINAL_KEY_PAD_ACTION_IDS)[number]
 
@@ -148,7 +149,8 @@ export const FIXED_TERMINAL_KEY_PAD_KEYS: readonly FixedTerminalKeyPadKey[] = [
   { id: chordId('w', 'ctrl'), label: '⌫WORD', repeat: true },
   { id: chordId('/'), holdId: chordId('\\') },
   { id: 'arrowUp', repeat: true },
-  { id: 'delete', label: 'DEL', repeat: true },
+  // Menus that number their entries (Claude's, fzf, byobu) are a tap away; DEL is the hold.
+  { id: 'numpad', label: 'NUM', holdId: 'delete' },
   { id: chordId('pageUp'), label: 'PGUP', repeat: true },
   { id: 'tab', label: 'TAB', holdId: 'shiftTab' },
   { id: 'ctrl', label: 'CTRL' },

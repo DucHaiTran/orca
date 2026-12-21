@@ -53,7 +53,8 @@ export function KeyPadPageGrid({
   onHoldKey,
   onEmptySlot,
   onHistory,
-  onShortcuts
+  onShortcuts,
+  onNumberPad
 }: {
   controller: MobileSessionController
   page: TerminalKeyPadPage
@@ -68,6 +69,7 @@ export function KeyPadPageGrid({
   onEmptySlot: (pageId: string) => void
   onHistory: () => void
   onShortcuts: () => void
+  onNumberPad: () => void
 }) {
   const styles = useThemedStyles(keyPadStylesSheet)
   const colors = useMobileColors()
@@ -90,6 +92,8 @@ export function KeyPadPageGrid({
         return void controller.attachImage('library')
       case 'file':
         return void controller.attachImage('files')
+      case 'numpad':
+        return onNumberPad()
     }
   }
   const keyDisabled = (key: TerminalKeyPadKey) =>
