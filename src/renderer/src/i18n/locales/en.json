@@ -34940,6 +34940,19 @@
     "rerunUnsuccessful": "Rerun unsuccessful"
   },
   "gitGraph": {
+    "remotes": {
+      "open": "Remotes…",
+      "title": "Remotes",
+      "none": "No remotes yet",
+      "rename": "Rename",
+      "renameNamed": "Rename {{name}}",
+      "renamed": "Renamed to {{name}}",
+      "newName": "New name",
+      "cancel": "Cancel",
+      "nameEmpty": "Enter a name.",
+      "nameInvalid": "Git can’t use “{{name}}” as a remote name. Leave out spaces and ~ ^ : ? * [ \\.",
+      "nameTaken": "There is already a remote named {{name}}."
+    },
     "copyHash": "Copy commit hash",
     "parents": "Parents",
     "files": "Files",
@@ -35848,6 +35861,8 @@
   },
   "recent": {
     "title": "Recent",
+    "open": "Open",
+    "openGitGraph": "Open Git Graph",
     "empty": "Tabs you open show up here.",
     "view": {
       "bots": "Bots first",

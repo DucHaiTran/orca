@@ -5993,6 +5993,10 @@
       "remoteSaved": "Saved {{name}}",
       "renameRemote": "Rename…",
       "renameRemoteTitle": "Rename remote",
+      "renameRemoteConfirm": "Rename",
+      "remoteNameEmpty": "Enter a name.",
+      "remoteNameInvalid": "Git can’t use “{{name}}” as a remote name. Leave out spaces and ~ ^ : ? * [ \\.",
+      "remoteNameTaken": "There is already a remote named {{name}}.",
       "removeRemote": "Remove remote",
       "removeRemoteTitle": "Remove {{name}}?",
       "removeRemoteMessage": "Its remote-tracking branches are removed from this repository. The remote itself is untouched.",
@@ -10414,6 +10418,7 @@
     "open": "Open",
     "copySessionId": "Copy session ID",
     "sessionIdCopied": "Session ID copied",
+    "openGitGraph": "Open Git Graph",
     "remove": "Remove from recent",
     "more": "More actions",
     "view": {

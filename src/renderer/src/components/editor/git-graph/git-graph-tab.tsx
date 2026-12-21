@@ -18,6 +18,7 @@ import { loadMoreInView } from './git-graph-viewport-paging'
 import { GitGraphDetails } from './git-graph-details'
 import { useGitGraphWorkspaces } from './git-graph-ref-menu'
 import { GitGraphRow } from './git-graph-row'
+import { GitGraphRemotesDialog } from './GitGraphRemotesDialog'
 import { GitGraphViewControls } from './git-graph-view-controls'
 import { useGitGraphViewOptions } from './git-graph-view-options'
 import { useAppStore } from '@/store'
@@ -45,6 +46,7 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
   const workspaces = useGitGraphWorkspaces(scope)
   const viewOptions = useGitGraphViewOptions()
   const [flash, setFlash] = useState<{ id: string; token: number }>()
+  const [remotesOpen, setRemotesOpen] = useState(false)
   const headId = result?.currentRef?.revision ?? result?.items[0]?.id
   const goHead = () => {
     if (headId) {
@@ -139,7 +141,11 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
           showRemotes={viewOptions.showRemotes}
         />
         <div className="flex shrink-0 items-center gap-1">
-          <GitGraphViewControls canGoHead={Boolean(headId)} onGoHead={goHead} />
+          <GitGraphViewControls
+            canGoHead={Boolean(headId)}
+            onGoHead={goHead}
+            onOpenRemotes={() => setRemotesOpen(true)}
+          />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -155,6 +161,13 @@ export function GitGraphTab({ worktreeId, tabId }: { worktreeId: string; tabId: 
           </Tooltip>
         </div>
       </div>
+      {remotesOpen && scope ? (
+        <GitGraphRemotesDialog
+          scope={scope}
+          onClose={() => setRemotesOpen(false)}
+          onChanged={() => void history.refresh()}
+        />
+      ) : null}
       {history.error && (
         <div className="shrink-0 px-3 py-2 text-xs text-destructive [overflow-wrap:anywhere]">
           {history.error}

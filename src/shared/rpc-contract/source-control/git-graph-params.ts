@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { isValidGitRemoteName } from '../../git/graph/git-remote-name'
 import { FullGitObjectId, WorktreeSelector } from './git-core-params'
 
 function hasControlCharacter(value: string): boolean {
@@ -21,6 +22,11 @@ const GitRefName = lazyZodSchema(() =>
     .max(255)
     .refine((value) => !value.startsWith('-'), 'Name must not start with -')
     .refine((value) => !hasControlCharacter(value) && !/[\s~^:?*[\\]/.test(value), 'Invalid name')
+)
+
+// A name git will write, so a bad one is refused before it reaches the config.
+const NewGitRemoteName = lazyZodSchema(() =>
+  z.string().trim().min(1).max(255).refine(isValidGitRemoteName, 'Invalid remote name')
 )
 
 const GitRemoteUrl = lazyZodSchema(() =>
@@ -54,14 +60,14 @@ export const GitGraphOperationSchema = lazyZodSchema(() =>
     z.object({ kind: z.literal('deleteRemoteBranch'), remote: GitRefName, name: GitRefName }),
     z.object({ kind: z.literal('renameBranch'), name: GitRefName, newName: GitRefName }),
     z.object({ kind: z.literal('fetchAll'), prune: z.boolean().optional() }),
-    z.object({ kind: z.literal('addRemote'), name: GitRefName, url: GitRemoteUrl }),
+    z.object({ kind: z.literal('addRemote'), name: NewGitRemoteName, url: GitRemoteUrl }),
     z.object({
       kind: z.literal('setRemoteUrl'),
       name: GitRefName,
       url: GitRemoteUrl,
       push: z.boolean().optional()
     }),
-    z.object({ kind: z.literal('renameRemote'), name: GitRefName, newName: GitRefName }),
+    z.object({ kind: z.literal('renameRemote'), name: GitRefName, newName: NewGitRemoteName }),
     z.object({ kind: z.literal('removeRemote'), name: GitRefName })
   ])
 )

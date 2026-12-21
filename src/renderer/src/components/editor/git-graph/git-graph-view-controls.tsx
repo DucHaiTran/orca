@@ -4,6 +4,8 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -12,10 +14,12 @@ import { setGitGraphViewOptions, useGitGraphViewOptions } from './git-graph-view
 
 export function GitGraphViewControls({
   canGoHead,
-  onGoHead
+  onGoHead,
+  onOpenRemotes
 }: {
   canGoHead: boolean
   onGoHead: () => void
+  onOpenRemotes: () => void
 }) {
   const t = useTranslate()
   const options = useGitGraphViewOptions()
@@ -61,6 +65,10 @@ export function GitGraphViewControls({
           >
             {t('gitGraph.showWorktrees', 'Show worktrees')}
           </DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={onOpenRemotes}>
+            {t('gitGraph.remotes.open', 'Remotes…')}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>

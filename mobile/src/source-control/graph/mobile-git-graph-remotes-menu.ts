@@ -1,16 +1,57 @@
 import { Pencil, Plus, RefreshCw, Server, Trash2 } from 'lucide-react-native'
 import type { GitGraphRemote } from '../../../../src/shared/git/graph/git-graph-operation-types'
+import {
+  gitRemoteNameProblem,
+  type GitRemoteNameProblem
+} from '../../../../src/shared/git/graph/git-remote-name'
+import type { Translate } from '../../i18n/mobile-i18n'
 import type { GitGraphMenuContext } from './mobile-git-graph-menu-context'
+
+function remoteNameProblemLine(problem: GitRemoteNameProblem, name: string, t: Translate): string {
+  switch (problem) {
+    case 'empty':
+      return t('sourceControl.gitGraph.remoteNameEmpty', 'Enter a name.')
+    case 'invalid':
+      return t(
+        'sourceControl.gitGraph.remoteNameInvalid',
+        'Git can’t use “{{name}}” as a remote name. Leave out spaces and ~ ^ : ? * [ \\.',
+        { name }
+      )
+    case 'duplicate':
+      return t(
+        'sourceControl.gitGraph.remoteNameTaken',
+        'There is already a remote named {{name}}.',
+        { name }
+      )
+  }
+}
 
 export async function openGitGraphRemotes(ctx: GitGraphMenuContext) {
   const { t, item, confirm, ask, show, operation, request, toast } = ctx
-  const remoteNameInput = (title: string, defaultValue: string, onSubmit: (v: string) => void) =>
+  // Asks again with the reason until the name is one git takes and no other remote has.
+  const remoteNameInput = (
+    spec: { title: string; submitLabel: string; others: readonly string[]; message?: string },
+    defaultValue: string,
+    onSubmit: (v: string) => void
+  ) =>
     ask({
-      title,
+      title: spec.title,
+      message: spec.message,
       defaultValue,
       placeholder: 'origin',
-      submitLabel: t('sourceControl.gitGraph.next', 'Next'),
-      onSubmit
+      submitLabel: spec.submitLabel,
+      onSubmit: (name) => {
+        const problem = gitRemoteNameProblem(name, spec.others)
+        if (problem) {
+          remoteNameInput(
+            { ...spec, message: remoteNameProblemLine(problem, name, t) },
+            name,
+            onSubmit
+          )
+          return
+        }
+        onSubmit(name)
+      }
     })
 
   {
@@ -71,9 +112,14 @@ export async function openGitGraphRemotes(ctx: GitGraphMenuContext) {
             icon: Pencil,
             onPress: () =>
               remoteNameInput(
-                t('sourceControl.gitGraph.renameRemoteTitle', 'Rename remote'),
+                {
+                  title: t('sourceControl.gitGraph.renameRemoteTitle', 'Rename remote'),
+                  submitLabel: t('sourceControl.gitGraph.renameRemoteConfirm', 'Rename'),
+                  others: remotes.map((other) => other.name).filter((name) => name !== remote.name)
+                },
                 remote.name,
                 (newName) =>
+                  newName !== remote.name &&
                   void operation(
                     t('sourceControl.gitGraph.renamed', 'Renamed to {{name}}', { name: newName }),
                     {
@@ -136,7 +182,11 @@ export async function openGitGraphRemotes(ctx: GitGraphMenuContext) {
           group: 'manage',
           onPress: () =>
             remoteNameInput(
-              t('sourceControl.gitGraph.addRemoteTitle', 'New remote name'),
+              {
+                title: t('sourceControl.gitGraph.addRemoteTitle', 'New remote name'),
+                submitLabel: t('sourceControl.gitGraph.next', 'Next'),
+                others: remotes.map((remote) => remote.name)
+              },
               remotes.length === 0 ? 'origin' : '',
               (name) =>
                 ask({
