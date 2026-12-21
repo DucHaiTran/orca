@@ -1,6 +1,8 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import {
   Bot,
+  ChevronDown,
+  ChevronRight,
   FileDiff,
   FileText,
   GitGraph,
@@ -10,6 +12,12 @@ import {
   Users
 } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger
+} from '@/components/ui/context-menu'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -18,12 +26,17 @@ import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { activateWorkspaceTabPaletteResult } from '@/lib/workspace/search/tabs/workspace-tab-palette-activation'
+import { gitGraphSupport, openGitGraph } from '@/lib/source-control/graph/git-graph-tab'
 import { cn } from '@/lib/class-names'
 import { readBots } from '@/lib/bot-catalog'
 import { readBotGroups } from '@/lib/bot-group-catalog-snapshot'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
-import { groupRecentByComputer, splitRecentBots } from '../../../../shared/recent/recent-grouping'
+import {
+  groupRecentByComputer,
+  groupRecentByRepo,
+  splitRecentBots
+} from '../../../../shared/recent/recent-grouping'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { TabContentType } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import {
@@ -33,9 +46,11 @@ import {
 } from './desktop-recent-items'
 import { HOST_TONE_TEXT, HostColorDot, hostToneStyle, useHostColorSlot } from './HostColorDot'
 import {
+  readRecentFolds,
   readRecentView,
   setRecentView,
   subscribeRecentView,
+  toggleRecentFold,
   type RecentView
 } from './recent-view-store'
 
@@ -65,13 +80,14 @@ function useHostLabel(hostId: ExecutionHostId): string {
 }
 
 function RecentRow({ item, onOpen }: { item: DesktopRecentItem; onOpen: () => void }) {
+  const t = useTranslate()
   const hostLabel = useHostLabel(item.hostId)
   const slot = useHostColorSlot(item.hostId)
   const Icon = item.isBot && item.tab.contentType !== 'room' ? Bot : ICONS[item.tab.contentType]
   const place = item.isBot
     ? item.workspace
     : [item.repo, item.workspace].filter(Boolean).join(' · ')
-  return (
+  const row = (
     <button
       type="button"
       onClick={onOpen}
@@ -90,6 +106,57 @@ function RecentRow({ item, onOpen }: { item: DesktopRecentItem; onOpen: () => vo
       </span>
       <span className="shrink-0 text-2xs text-muted-foreground">{ago(item.at)}</span>
     </button>
+  )
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem onSelect={onOpen}>{t('recent.open', 'Open')}</ContextMenuItem>
+        {!item.isBot && gitGraphSupport(item.tab.worktreeId) ? (
+          <ContextMenuItem
+            onSelect={() => {
+              // Its own workspace first, so the graph opens beside the session it belongs to.
+              onOpen()
+              void openGitGraph(item.tab.worktreeId)
+            }}
+          >
+            {t('recent.openGitGraph', 'Open Git Graph')}
+          </ContextMenuItem>
+        ) : null}
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+}
+
+/** One repo of the lower section, folded or with its rows hung off a tree line. */
+function RepoBranch({
+  groupKey,
+  label,
+  count,
+  children
+}: {
+  groupKey: string
+  label: string
+  count: number
+  children: React.ReactNode
+}) {
+  const folds = useSyncExternalStore(subscribeRecentView, readRecentFolds, readRecentFolds)
+  const folded = folds.includes(groupKey)
+  const Chevron = folded ? ChevronRight : ChevronDown
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={!folded}
+        onClick={() => toggleRecentFold(groupKey)}
+        className="flex w-full min-w-0 items-center gap-1 rounded-md px-2 py-1 text-left text-xs font-medium transition-colors hover:bg-accent active:bg-accent/70 focus-visible:bg-accent focus-visible:outline-none"
+      >
+        <Chevron className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="truncate">{label}</span>
+        <span className="text-2xs text-muted-foreground">{count}</span>
+      </button>
+      {folded ? null : <div className="ml-3.5 border-l border-border pl-1">{children}</div>}
+    </div>
   )
 }
 
@@ -162,7 +229,16 @@ function RecentList({ view, onDone }: { view: RecentView; onDone: () => void }) 
         {rest.length ? (
           <SectionLabel>{t('recent.group.rest', 'Sessions and screens')}</SectionLabel>
         ) : null}
-        {rows(rest)}
+        {groupRecentByRepo(rest, desktopRecentFacts).map((group) => (
+          <RepoBranch
+            key={group.key}
+            groupKey={group.key}
+            label={group.kind === 'repo' ? group.label : t('recent.group.other', 'Other')}
+            count={group.items.length}
+          >
+            {rows(group.items)}
+          </RepoBranch>
+        ))}
       </>
     )
   }

@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
+import { OpenGitGraphMenuItem } from '@/components/editor/git-graph/OpenGitGraphMenuItem'
 import { NativeChatProviderSessionIdMenuItem } from './NativeChatProviderSessionIdMenuItem'
 import { NativeChatCopyOrcaSessionIdMenuItem } from './NativeChatCopyOrcaSessionIdMenuItem'
 import { useStructuredChatPaneActions } from './use-structured-chat-pane-actions'
@@ -42,6 +43,7 @@ export function NativeChatStructuredPaneMenuItems({
         {t('components.native-chat.splitDown', 'Split Down')}
         <DropdownMenuShortcut>{splitShortcutLabels?.down}</DropdownMenuShortcut>
       </DropdownMenuItem>
+      <OpenGitGraphMenuItem worktreeId={pane.worktreeId} />
       {providerSessionId || resolveOrcaSessionId ? (
         <>
           <DropdownMenuSeparator />

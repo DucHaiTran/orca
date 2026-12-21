@@ -1,8 +1,10 @@
 import type { RecentScreen } from './recent-screens'
 import {
   groupRecentByComputer,
+  groupRecentByRepo,
   splitRecentBots as splitRecentBotsBy,
   type RecentComputer,
+  type RecentGroup,
   type RecentRowFacts
 } from '../../../../src/shared/recent/recent-grouping'
 
@@ -48,6 +50,13 @@ export function groupRecentItems<T extends { entry: RecentScreen }>(
   items: readonly T[]
 ): RecentComputer<T>[] {
   return groupRecentByComputer(items, factsOf)
+}
+
+/** Bots first's lower section: its rows under their repos. */
+export function groupRecentRepos<T extends { entry: RecentScreen }>(
+  items: readonly T[]
+): RecentGroup<T>[] {
+  return groupRecentByRepo(items, factsOf)
 }
 
 /** Every computer's bot chats and rooms, newest first, then the rest, newest first. */

@@ -62,6 +62,21 @@ export function groupRecentByComputer<T>(
   }))
 }
 
+/** Rows by repo across computers, the repo with the newest row first; rows without one come last. */
+export function groupRecentByRepo<T>(
+  items: readonly T[],
+  factsOf: (item: T) => RecentRowFacts
+): RecentGroup<T>[] {
+  const groups = new Map<string, RecentGroup<T>>()
+  for (const item of [...items].sort((a, b) => factsOf(b).at - factsOf(a).at)) {
+    const { key, kind, label } = groupOf(factsOf(item))
+    const group = groups.get(key) ?? { key, kind, label, items: [] }
+    groups.set(key, group)
+    group.items.push(item)
+  }
+  return [...groups.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
+}
+
 /** Every computer's bot chats and rooms, newest first, then the rest, newest first. */
 export function splitRecentBots<T>(
   items: readonly T[],

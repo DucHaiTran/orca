@@ -26,21 +26,38 @@ function parse(raw: string | null): RecentScreensView {
   }
 }
 
+const NO_FOLDS: readonly string[] = []
+
+/** Repos folded in Bots first, by group key. */
+function parseFolds(raw: string | null): readonly string[] {
+  try {
+    const value = raw ? (JSON.parse(raw) as { folded?: unknown }) : null
+    const folded = Array.isArray(value?.folded)
+      ? value.folded.filter((key): key is string => typeof key === 'string')
+      : []
+    return folded.length > 0 ? folded : NO_FOLDS
+  } catch {
+    return NO_FOLDS
+  }
+}
+
 let view: RecentScreensView = DEFAULT_VIEW
+let folds: readonly string[] = NO_FOLDS
 let revision = 0
 let loading: Promise<void> | null = null
 const listeners = new Set<() => void>()
 
-function publish(next: RecentScreensView): void {
-  if (next !== view) {
+function publish(next: RecentScreensView, nextFolds: readonly string[]): void {
+  if (next !== view || nextFolds.join('\n') !== folds.join('\n')) {
     view = next
+    folds = nextFolds
     for (const listener of listeners) {
       listener()
     }
   }
 }
 
-subscribeMirroredKey(RECENT_SCREENS_VIEW_STORAGE_KEY, (raw) => publish(parse(raw)))
+subscribeMirroredKey(RECENT_SCREENS_VIEW_STORAGE_KEY, (raw) => publish(parse(raw), parseFolds(raw)))
 
 function subscribe(listener: () => void): () => void {
   const loadRevision = revision
@@ -48,7 +65,7 @@ function subscribe(listener: () => void): () => void {
     .then((raw) => {
       // A choice made while reading is newer than what storage held.
       if (revision === loadRevision) {
-        publish(parse(raw))
+        publish(parse(raw), parseFolds(raw))
       }
     })
     .catch(() => {})
@@ -61,10 +78,18 @@ function subscribe(listener: () => void): () => void {
 const read = (): RecentScreensView => view
 
 export function setRecentScreensView(next: RecentScreensView): void {
+  save(next, folds)
+}
+
+export function toggleRecentFold(key: string): void {
+  save(view, folds.includes(key) ? folds.filter((other) => other !== key) : [...folds, key])
+}
+
+function save(next: RecentScreensView, nextFolds: readonly string[]): void {
   revision += 1
-  publish(next)
+  publish(next, nextFolds)
   // `grouped` keeps a page from before Bots first on its grouped list.
-  const saved = { mode: next, grouped: next !== 'flat' }
+  const saved = { mode: next, grouped: next !== 'flat', folded: nextFolds }
   void persistMirrored(RECENT_SCREENS_VIEW_STORAGE_KEY, JSON.stringify(saved)).catch(
     (error: unknown) => console.warn('Recent view could not be saved', error)
   )
@@ -72,4 +97,10 @@ export function setRecentScreensView(next: RecentScreensView): void {
 
 export function useRecentScreensView(): RecentScreensView {
   return useSyncExternalStore(subscribe, read, read)
+}
+
+const readFolds = (): readonly string[] => folds
+
+export function useRecentFolds(): readonly string[] {
+  return useSyncExternalStore(subscribe, readFolds, readFolds)
 }

@@ -222,6 +222,7 @@ export function TerminalPaneSurface({
       {Boolean(terminalManager) && (contextMenu.open || (isActive && hasOpenedContextMenu)) ? (
         <Suspense fallback={null}>
           <TerminalContextMenu
+            worktreeId={worktreeId}
             open={contextMenu.open}
             onOpenChange={contextMenu.setOpen}
             onRestoreTerminalFocus={contextMenu.onRestoreTerminalFocus}

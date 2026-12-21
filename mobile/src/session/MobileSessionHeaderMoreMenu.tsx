@@ -6,6 +6,7 @@ import {
   Columns2,
   Copy,
   FileText,
+  GitGraph,
   Pencil,
   RefreshCw,
   RotateCw,
@@ -58,6 +59,9 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
     setHeaderMoreActionsTarget,
     showAgentSessionHistoryAction,
     openAgentSessionHistory,
+    showGitGraphAction,
+    openGitGraph,
+    routeBot,
     canSplitTerminals,
     terminalSplitActive,
     setShowTerminalLayout,
@@ -128,6 +132,17 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
               <MobileAgentSessionHistoryIcon size={17} color={colors.textPrimary} strokeWidth={2} />
             ),
             onPress: openAgentSessionHistory
+          }
+        ]
+      : []),
+    ...(showGitGraphAction && !routeBot
+      ? [
+          {
+            id: 'gitGraph',
+            label: t('sourceControl.gitGraph.title', 'Git Graph'),
+            icon: GitGraph,
+            closeBeforePress: true,
+            onPress: openGitGraph
           }
         ]
       : []),

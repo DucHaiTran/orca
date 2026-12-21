@@ -1,13 +1,17 @@
-import { useCallback, useMemo, useState } from 'react'
-import { Text, View } from 'react-native'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { Pressable, Text, View } from 'react-native'
+import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useOpenMobileSession } from '../../session/use-open-mobile-session'
 import { botGroupRouteHref } from '../../bots/bot-group-room-host'
-import { spacing, typography } from '../../theme/mobile-theme'
+import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { isFloatingWorkspaceWorktreeId } from '../../session/floating-workspace'
+import { parseWorkspaceKey } from '../../../../src/shared/workspace/identity/workspace-scope'
 import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import { workspaceRouteHref } from '../workspace-execution-host'
 import { useNow } from '../../hooks/use-now'
@@ -20,13 +24,23 @@ import {
 } from './recent-screens'
 import { useRecentLiveSessions, type RecentLiveSession } from './recent-live-sessions'
 import { RecentScreenRow, type RecentItem } from './RecentScreenRow'
-import { groupRecentItems, splitRecentBots, type RecentGroup } from './recent-repos'
+import {
+  groupRecentItems,
+  groupRecentRepos,
+  splitRecentBots,
+  type RecentGroup
+} from './recent-repos'
 import { HostColorDot } from '../../host-descriptors/HostColorMark'
 import { useHostColor } from '../../host-descriptors/host-colors'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { useHostProfile } from '../../host-catalog/use-host-profile'
 import { useRecentRepoLookup } from './use-recent-repo-lookup'
-import { setRecentScreensView, useRecentScreensView } from './recent-screens-view'
+import {
+  setRecentScreensView,
+  toggleRecentFold,
+  useRecentFolds,
+  useRecentScreensView
+} from './recent-screens-view'
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
@@ -140,9 +154,18 @@ export function RecentScreensSheet({
   const [pending, setPending] = useState<RecentScreen | null>(null)
   const nowMs = useNow(30_000, visible)
   const view = useRecentScreensView()
-  const repoReads = useRecentRepoLookup(items, visible && view === 'computer')
+  const folds = useRecentFolds()
+  const repoReads = useRecentRepoLookup(items, visible && view !== 'flat')
   const groups = useMemo(() => (repoReads >= 0 ? groupRecentItems(items) : []), [items, repoReads])
   const split = useMemo(() => splitRecentBots(items), [items])
+  const repos = useMemo(
+    () => (repoReads >= 0 ? groupRecentRepos(split.rest) : []),
+    [split.rest, repoReads]
+  )
+  const openLater = (entry: RecentScreen) => {
+    setPending(entry)
+    onClose()
+  }
   const renderRow = (item: RecentItem) => {
     const key = recentScreenKey(item.entry)
     return (
@@ -152,10 +175,12 @@ export function RecentScreensSheet({
         nowMs={nowMs}
         expanded={menuKey === key}
         onToggleMenu={() => setMenuKey((current) => (current === key ? null : key))}
-        onOpen={() => {
-          setPending(item.entry)
-          onClose()
-        }}
+        onOpen={() => openLater(item.entry)}
+        onOpenGraph={
+          hasGitGraph(item.entry)
+            ? () => openLater({ ...item.entry, kind: 'gitGraph', paneKey: undefined })
+            : undefined
+        }
         onRemove={() => {
           setMenuKey(null)
           removeRecentScreen(item.entry)
@@ -212,26 +237,87 @@ export function RecentScreensSheet({
               ))
             : view === 'bots'
               ? [
-                  { key: 'bots', label: t('recent.group.bots', 'Bots'), rows: split.bots },
-                  {
-                    key: 'rest',
-                    label: t('recent.group.rest', 'Sessions and screens'),
-                    rows: split.rest
-                  }
-                ]
-                  .filter((part) => part.rows.length > 0)
-                  .map((part) => (
-                    <View key={part.key}>
+                  split.bots.length > 0 ? (
+                    <View key="bots">
                       <Text style={styles.groupHeader} numberOfLines={1}>
-                        {part.label}
+                        {t('recent.group.bots', 'Bots')}
                       </Text>
-                      {part.rows.map(renderRow)}
+                      {split.bots.map(renderRow)}
                     </View>
-                  ))
+                  ) : null,
+                  repos.length > 0 ? (
+                    <View key="rest">
+                      <Text style={styles.groupHeader} numberOfLines={1}>
+                        {t('recent.group.rest', 'Sessions and screens')}
+                      </Text>
+                      {repos.map((group) => (
+                        <RecentRepoBranch
+                          key={group.key}
+                          label={groupLabel(group, t)}
+                          count={group.items.length}
+                          folded={folds.includes(group.key)}
+                          onToggle={() => toggleRecentFold(group.key)}
+                        >
+                          {group.items.map(renderRow)}
+                        </RecentRepoBranch>
+                      ))}
+                    </View>
+                  ) : null
+                ]
               : items.map(renderRow)}
         </View>
       )}
     </BottomDrawer>
+  )
+}
+
+/** The graph reads the workspace's checked-out branch; folders, bots and rooms have none. */
+function hasGitGraph(entry: RecentScreen): boolean {
+  return (
+    entry.kind !== 'bot' &&
+    entry.kind !== 'group' &&
+    entry.kind !== 'gitGraph' &&
+    // A server's Orca may predate the graph.
+    !entry.executionHost &&
+    !isFloatingWorkspaceWorktreeId(entry.targetId) &&
+    parseWorkspaceKey(entry.targetId)?.type !== 'folder'
+  )
+}
+
+/** One repo of the lower section, folded or with its rows hung off a tree line. */
+function RecentRepoBranch({
+  label,
+  count,
+  folded,
+  onToggle,
+  children
+}: {
+  label: string
+  count: number
+  folded: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const Chevron = folded ? ChevronRight : ChevronDown
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ expanded: !folded }}
+        onPress={onToggle}
+        style={({ pressed }) => [styles.repoHeader, pressed && pressedStyle]}
+      >
+        <Chevron size={16} color={colors.textSecondary} strokeWidth={2.2} />
+        <Text style={styles.repoName} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={styles.repoCount}>{count}</Text>
+      </Pressable>
+      {folded ? null : <View style={styles.repoRows}>{children}</View>}
+    </View>
   )
 }
 
@@ -278,6 +364,21 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingHorizontal: spacing.sm,
     paddingTop: spacing.sm,
     paddingBottom: spacing.xs
+  },
+  repoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 40,
+    paddingHorizontal: spacing.sm,
+    borderRadius: 8
+  },
+  repoName: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
+  repoCount: { fontSize: 13, color: colors.textMuted },
+  repoRows: {
+    marginLeft: spacing.lg,
+    borderLeftWidth: 1,
+    borderLeftColor: colors.borderSubtle
   },
   empty: { paddingVertical: spacing.xl, alignItems: 'center' },
   list: { paddingHorizontal: spacing.sm, paddingBottom: spacing.lg },

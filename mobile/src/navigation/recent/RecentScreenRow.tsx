@@ -96,6 +96,7 @@ export function RecentScreenRow({
   expanded,
   onToggleMenu,
   onOpen,
+  onOpenGraph,
   onRemove
 }: {
   item: RecentItem
@@ -103,6 +104,8 @@ export function RecentScreenRow({
   expanded: boolean
   onToggleMenu: () => void
   onOpen: () => void
+  /** Absent where the row has no git branch of its own. */
+  onOpenGraph?: () => void
   onRemove: () => void
 }) {
   const t = useMobileTranslation()
@@ -125,6 +128,16 @@ export function RecentScreenRow({
   }
   const actions: { key: string; icon: LucideIcon; label: string; onPress: () => void }[] = [
     { key: 'open', icon: SquareArrowOutUpRight, label: t('recent.open', 'Open'), onPress: onOpen },
+    ...(onOpenGraph
+      ? [
+          {
+            key: 'graph',
+            icon: GitGraph,
+            label: t('recent.openGitGraph', 'Open Git Graph'),
+            onPress: onOpenGraph
+          }
+        ]
+      : []),
     ...(path
       ? [
           {

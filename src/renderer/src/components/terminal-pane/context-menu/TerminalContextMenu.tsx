@@ -14,6 +14,7 @@ import type { TerminalPaneAgentIdCopy } from './terminal-pane-context-menu-types
 import { TerminalContextMenuItems } from './TerminalContextMenuItems'
 
 export type TerminalContextMenuProps = {
+  worktreeId: string
   open: boolean
   onOpenChange: (open: boolean) => void
   menuPoint: { x: number; y: number }

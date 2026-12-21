@@ -126,6 +126,21 @@ export function useMobileSessionPanelRouteActions(scope: MobileSessionPresentati
       )
     )
   }
+  // Its own screen even where Source Control docks, so Back returns to this session.
+  const openGitGraph = () => {
+    const params = new URLSearchParams({
+      name: worktreeName || '',
+      origin: 'session',
+      tab: 'graph'
+    })
+    router.push(
+      workspaceRouteHref(
+        `/h/${encodeURIComponent(hostId)}/source-control/${encodeURIComponent(worktreeId)}?${params.toString()}`,
+        executionHost
+      )
+    )
+  }
+  const showGitGraphAction = !isFolderWorkspaceRoute && !isFloatingWorkspaceRoute
   const showAgentSessionHistoryAction =
     !isFolderWorkspaceRoute && !isFloatingWorkspaceRoute && agentSessionHistorySupported === true
   const showChecksAction = shouldShowSessionHeaderChecksAction({
@@ -159,6 +174,8 @@ export function useMobileSessionPanelRouteActions(scope: MobileSessionPresentati
     handleSessionContentRowLayout,
     handlePanelTap,
     openAgentSessionHistory,
+    openGitGraph,
+    showGitGraphAction,
     showAgentSessionHistoryAction,
     showChecksAction,
     createTabBusy,
