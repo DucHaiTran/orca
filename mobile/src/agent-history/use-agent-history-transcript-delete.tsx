@@ -1,10 +1,11 @@
 import { useState, type ReactElement } from 'react'
+import { Trash2 } from 'lucide-react-native'
 import type { AiVaultSession } from '../../../src/shared/ai-vault/contracts/ai-vault-types'
-import { ConfirmModal } from '../components/sheets/ConfirmModal'
+// The sheet and toast this screen already loads, so the delete adds no web chunk of its own.
+import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
+import { TransientToast, useTransientToast } from '../components/feedback/TransientToast'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
-import { showToast } from '../ui/components/Toast'
-// Not the menu's operations: those would pull tab and details reads into this route's web chunks.
 import { deleteAgentTranscript } from '../session/menu/agent-transcript-delete'
 import {
   transcriptDeleteConfirmCopy,
@@ -14,13 +15,15 @@ import {
 /** Delete history for one Agent history entry: two dialogs, then its computer deletes the transcript. */
 export function useAgentHistoryTranscriptDelete(
   client: RpcClient | null,
-  onDeleted: () => void
+  onDeleted: () => void,
+  bottomInset: number
 ): { start: (session: AiVaultSession) => void; element: ReactElement } {
   const t = useMobileTranslation()
+  const toast = useTransientToast()
   const [step, setStep] = useState<{ session: AiVaultSession; stage: 1 | 2 } | null>(null)
   const run = async (session: AiVaultSession) => {
     if (!client) {
-      showToast({ message: t('session.menu.offline', 'That computer is not connected') })
+      toast.showToast(t('session.menu.offline', 'That computer is not connected'))
       return
     }
     const outcome = await deleteAgentTranscript(client, {
@@ -28,7 +31,7 @@ export function useAgentHistoryTranscriptDelete(
       sessionId: session.sessionId,
       filePath: session.filePath
     }).catch(() => 'failed' as const)
-    showToast(transcriptDeleteToast(outcome, t))
+    toast.showToast(transcriptDeleteToast(outcome, t).message)
     if (outcome === 'deleted') {
       onDeleted()
     }
@@ -42,25 +45,38 @@ export function useAgentHistoryTranscriptDelete(
       )
     : null
   const element = (
-    <ConfirmModal
-      visible={step !== null}
-      title={copy?.title ?? ''}
-      message={copy?.message}
-      confirmLabel={copy?.confirmLabel}
-      destructive
-      onConfirm={() => {
-        if (!step) {
-          return
+    <>
+      <ActionSheetModal
+        visible={step !== null}
+        title={copy?.title}
+        message={copy?.message}
+        cancelLabel={t('common.cancel', 'Cancel')}
+        onClose={() => setStep(null)}
+        actions={
+          step && copy
+            ? [
+                {
+                  id: 'confirm',
+                  label: copy.confirmLabel,
+                  icon: Trash2,
+                  destructive: true,
+                  skipAutoClose: step.stage === 1,
+                  closeBeforePress: step.stage === 2,
+                  onPress: () => {
+                    if (step.stage === 1) {
+                      setStep({ ...step, stage: 2 })
+                      return
+                    }
+                    setStep(null)
+                    void run(step.session)
+                  }
+                }
+              ]
+            : []
         }
-        if (step.stage === 1) {
-          setStep({ ...step, stage: 2 })
-          return
-        }
-        setStep(null)
-        void run(step.session)
-      }}
-      onCancel={() => setStep(null)}
-    />
+      />
+      <TransientToast message={toast.message} bottomInset={bottomInset} />
+    </>
   )
   return { start: (session) => setStep({ session, stage: 1 }), element }
 }

@@ -145,7 +145,8 @@ function MobileAgentSessionHistoryPanelContent({
   const showRefreshLine = useRefreshHint(revalidating)
   const transcriptDelete = useAgentHistoryTranscriptDelete(
     connState === 'connected' ? client : null,
-    () => void onRefresh()
+    () => void onRefresh(),
+    searchBarHeight
   )
   const restartOffer = useAgentHistoryRestartOffer(client, connState === 'connected')
   const owner = { hostId, worktreeId, client, connState, worktrees }
