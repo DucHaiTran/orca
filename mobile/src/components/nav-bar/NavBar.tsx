@@ -32,7 +32,7 @@ import { NAV_BAR_BUTTON_SIZE, NAV_BAR_ICON_SIZE, NavBarButtonOnSheetContext } fr
 export const NAV_BAR_HEIGHT = 52
 const HAIRLINE_FADE_PX = 12
 /** Puts a trailing icon's edge, not its button's, on the page margin. */
-const BAR_INSET = layout.screenInset - (NAV_BAR_BUTTON_SIZE - NAV_BAR_ICON_SIZE) / 2
+export const BAR_INSET = layout.screenInset - (NAV_BAR_BUTTON_SIZE - NAV_BAR_ICON_SIZE) / 2
 
 export type NavBarScrollProps = {
   ref: (node: unknown) => void
@@ -109,19 +109,18 @@ type NavBarProps = {
   refreshing?: boolean
   /** Every screen's bar offers Recent; off for sheets and the pairing flow. */
   recent?: boolean
-  /** Recent sits right after Back whatever the trailing side holds, as on a chat's bar. */
-  recentLeading?: boolean
+  /** A chat's bar: inside the shell, the shell draws Recent over the empty place this leaves. */
+  chatBar?: boolean
 }
 
-/** Buttons a slot renders, looking through fragments. */
-function slotButtonCount(node: ReactNode): number {
-  return Children.toArray(node).reduce<number>(
-    (count, child) =>
-      count +
-      (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
-        ? slotButtonCount(child.props.children)
-        : 1),
-    0
+/** A slot's buttons one by one, looking through fragments. */
+export function slotButtons(node: ReactNode): ReactNode[] {
+  return Children.toArray(node).flatMap<ReactNode>((child, index) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? slotButtons(child.props.children).map((inner, at) => (
+          <Fragment key={`${index}.${at}`}>{inner}</Fragment>
+        ))
+      : [child]
   )
 }
 
@@ -140,15 +139,15 @@ export function NavBar({
   dividerOpacity,
   refreshing = false,
   recent = true,
-  recentLeading = false
+  chatBar = false
 }: NavBarProps) {
   const styles = useThemedStyles(stylesSheet)
   const onSheet = useContext(NavBarButtonOnSheetContext)
   // The shell draws a chat bar's Recent itself, so older pages get one too.
   const shellDrawsRecent = useShellDrawsRecent()
-  const showsRecent = recent && !onSheet && !(recentLeading && shellDrawsRecent)
-  // A full trailing side keeps its two buttons; Recent then sits after Back.
-  const recentLeads = showsRecent && (recentLeading || slotButtonCount(trailing) >= 2)
+  const showsRecent = recent && !onSheet
+  // Recent is always second from the right: the last button stays, any other moves beside Back.
+  const buttons = showsRecent ? slotButtons(trailing) : []
   return (
     <NavBarButtonOnSheetContext value={grouped || onSheet}>
       <View
@@ -162,7 +161,7 @@ export function NavBar({
         <View style={styles.bar}>
           <View style={[styles.side, styles.leading]}>
             {leading}
-            {recentLeads ? <RecentScreensButton /> : null}
+            {buttons.slice(0, -1)}
           </View>
           <View style={styles.center}>
             {center ?? (
@@ -198,8 +197,18 @@ export function NavBar({
             )}
           </View>
           <View style={[styles.side, styles.trailing]}>
-            {showsRecent && !recentLeads ? <RecentScreensButton /> : null}
-            {trailing}
+            {showsRecent ? (
+              <>
+                {chatBar && shellDrawsRecent ? (
+                  <View style={styles.place} />
+                ) : (
+                  <RecentScreensButton />
+                )}
+                <View style={styles.place}>{buttons.at(-1)}</View>
+              </>
+            ) : (
+              trailing
+            )}
           </View>
         </View>
         {accessory !== undefined && accessory !== null ? (
@@ -378,6 +387,11 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   trailing: {
     justifyContent: 'flex-end'
+  },
+  // Holds its width with nothing in it, so Recent keeps one x on every screen.
+  place: {
+    minWidth: NAV_BAR_BUTTON_SIZE,
+    alignItems: 'flex-end'
   },
   center: {
     flexShrink: 1,

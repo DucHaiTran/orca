@@ -180,6 +180,11 @@ internal class MobileWebShellDocument(private val context: Context) {
     proxy.postMessage(json)
   }
 
+  fun makeBarRoom(x: Double, y: Double, toX: Double) {
+    val script = mobileWebShellBarRoomScript(x, y, toX) ?: return
+    webView?.evaluateJavascript(script, null)
+  }
+
   /** Counts UTF-8 bytes without allocating a temporary ByteArray copy on the UI thread per frame. */
   private fun utf8ByteLength(value: String): Int {
     var bytes = 0

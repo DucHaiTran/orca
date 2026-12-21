@@ -52,6 +52,10 @@ internal class OrcaMobileWebShellView(
     current.postBridgeMessage(json)
   }
 
+  fun makeBarRoom(x: Double, y: Double, toX: Double) {
+    document?.makeBarRoom(x, y, toX)
+  }
+
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
     document?.resume()

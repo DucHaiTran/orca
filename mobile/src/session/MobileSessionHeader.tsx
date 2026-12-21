@@ -229,7 +229,7 @@ export function MobileSessionHeader({
               leading={leading}
               center={title}
               trailing={trailing}
-              recentLeading
+              chatBar
               style={barStyles.inChrome}
             />
             {showRefreshLine ? <NavBarRefreshLine /> : null}

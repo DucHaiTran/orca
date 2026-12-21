@@ -1,8 +1,11 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { Alert, Linking, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationContainerRef, useRouter } from 'expo-router'
-import { OrcaMobileWebShellView } from '../../modules/orca-mobile-web-shell/src/index'
+import {
+  OrcaMobileWebShellView,
+  type OrcaMobileWebShellViewHandle
+} from '../../modules/orca-mobile-web-shell/src/index'
 import { parseMobileWebShellLoadState } from '../../modules/orca-mobile-web-shell/src/load-state'
 import { HostRouteNoticeBanner } from '../components/host-connection/HostRouteNoticeBanner'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
@@ -325,6 +328,20 @@ export function MobileWebShellScreen({
     onBinaryFramesDropped: reportDroppedBinaryFrames
   })
 
+  const shellViewRef = useRef<OrcaMobileWebShellViewHandle | null>(null)
+  const bridgeViewRef = bridge.viewRef
+  const bindShellView = useCallback(
+    (handle: OrcaMobileWebShellViewHandle | null) => {
+      shellViewRef.current = handle
+      bridgeViewRef(handle)
+    },
+    [bridgeViewRef]
+  )
+  const makeBarRoom = useCallback((x: number, y: number, toX: number) => {
+    // A view that is going away has no page left to move.
+    void shellViewRef.current?.makeBarRoom?.(x, y, toX)?.catch(() => {})
+  }, [])
+
   // paneKey changes keep the session mounted; the host deduplicates routes and preserves in-flight frames.
   useShellPageStorageRefresh(refreshStorage, bridge.publishStorage)
   useEffect(() => bridge.publishRoute(pageRoute), [bridge.publishRoute, pageRoute])
@@ -392,7 +409,7 @@ export function MobileWebShellScreen({
       {banner && <HostRouteNoticeBanner {...banner} onDismiss={dismissBanner} />}
       <OrcaMobileWebShellView
         key={state.sessionId}
-        ref={bridge.viewRef}
+        ref={bindShellView}
         // Overlays cannot cover the screen beneath; hide their opaque WebView until first paint.
         style={[styles.shellView, overlay && pageFrame !== 'painted' && styles.unpaintedOverlay]}
         onLayout={pageFold.onShellLayout}
@@ -429,6 +446,7 @@ export function MobileWebShellScreen({
           insets={pageInsets}
           covered={backClaimed}
           readTap={pageTaps.read}
+          makeBarRoom={makeBarRoom}
         />
       )}
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />

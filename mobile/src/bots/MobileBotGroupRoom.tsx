@@ -187,7 +187,7 @@ export function MobileBotGroupRoom({
         />
       ))}
       <NavBar
-        recentLeading
+        chatBar
         leading={
           <NavBarButton
             icon={ChevronLeft}

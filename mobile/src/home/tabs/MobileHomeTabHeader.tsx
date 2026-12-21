@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
 import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
 import { Animated, StyleSheet, Text, View } from 'react-native'
-import { NAV_BAR_HEIGHT, useNavBarScrollDivider } from '../../components/nav-bar/NavBar'
+import {
+  NAV_BAR_HEIGHT,
+  slotButtons,
+  useNavBarScrollDivider
+} from '../../components/nav-bar/NavBar'
 import {
   NAV_BAR_BUTTON_SIZE,
   NAV_BAR_ICON_SIZE,
@@ -30,6 +34,10 @@ export function MobileHomeTabHeader(props: {
   computer?: HomeTabComputer | null
 }) {
   const styles = useThemedStyles(stylesSheet)
+  // Recent is second from the right on every screen; see NavBar.
+  const buttons = slotButtons(props.trailing)
+  const others = buttons.slice(0, -1)
+  const last = buttons.at(-1)
   return (
     <NavBarButtonOnSheetContext value={true}>
       <View style={styles.chrome}>
@@ -38,8 +46,9 @@ export function MobileHomeTabHeader(props: {
             {props.title}
           </Text>
           <View style={styles.trailing}>
+            {others}
             <RecentScreensButton />
-            {props.trailing}
+            <View style={styles.place}>{last}</View>
           </View>
         </View>
         {props.computer ? (
@@ -83,6 +92,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexShrink: 0,
     marginRight: TRAILING_EDGE_OFFSET
   },
+  place: { minWidth: NAV_BAR_BUTTON_SIZE, alignItems: 'flex-end' },
   subtitleRow: {
     flexDirection: 'row',
     alignItems: 'center',

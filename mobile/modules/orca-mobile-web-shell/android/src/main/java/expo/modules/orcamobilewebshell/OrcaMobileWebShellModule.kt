@@ -175,6 +175,10 @@ class OrcaMobileWebShellModule : Module() {
         view.postBridgeMessage(json)
       }
 
+      AsyncFunction("makeBarRoom") { view: OrcaMobileWebShellView, x: Double, y: Double, toX: Double ->
+        view.makeBarRoom(x, y, toX)
+      }
+
       OnViewDidUpdateProps { view: OrcaMobileWebShellView ->
         view.propsDidUpdate()
       }

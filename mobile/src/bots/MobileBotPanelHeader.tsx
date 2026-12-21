@@ -64,7 +64,7 @@ export function MobileBotPanelHeader(props: {
         )
       }
       grouped
-      recentLeading
+      chatBar
       dividerOpacity={props.dividerOpacity}
       style={styles.bar}
       title={props.name}
