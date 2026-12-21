@@ -17,6 +17,8 @@ import {
 import { transcriptDeleteConfirmCopy, transcriptDeleteToast } from './transcript-delete-copy'
 
 export type { SessionMenuTarget } from './session-menu-operations'
+export { deleteAgentTranscript } from './session-menu-operations'
+export { transcriptDeleteConfirmCopy, transcriptDeleteToast } from './transcript-delete-copy'
 
 /** One item of a session's menu; `note` is a line to read, not a button. */
 export type SessionMenuItem = {
