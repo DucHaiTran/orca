@@ -45,6 +45,8 @@ export type RuntimeWorktreeAgentRow = {
   state: AgentStatusState
   workingMode?: AgentWorkingMode
   agentType: AgentType | null
+  /** The chat runs in Claude Code's code mode; old hosts omit it. */
+  codeMode?: true
   prompt: string
   taskTitle: string | null
   displayName: string | null

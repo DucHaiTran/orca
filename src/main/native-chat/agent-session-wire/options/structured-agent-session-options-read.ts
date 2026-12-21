@@ -1,3 +1,4 @@
+import { savedCodeMode } from '../../../../shared/agent-session/options/code-mode/agent-session-code-mode'
 import { readAcpForkSupport } from '../../../acp/capabilities/acp-fork-support'
 import { supportsSessionAccountUsage } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-usage'
 import { structuredAgentSessionCatalogScopeOwned } from './structured-agent-session-catalog-reads'
@@ -191,6 +192,7 @@ export async function readStructuredAgentSessionOptions(
             saved.interactionMode === 'plan' ? ('plan' as const) : ('default' as const)
         }
       : {}),
+    ...savedCodeMode(context.deps.agents.definition(agent)?.restingOptions, saved),
     serviceTier:
       saved.serviceTier !== undefined
         ? selected.current.serviceTier

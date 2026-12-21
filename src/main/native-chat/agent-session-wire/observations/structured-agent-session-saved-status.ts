@@ -42,6 +42,7 @@ export function savedStructuredAgentSessionStatus(
     turn?.state === 'open' || (!turn && markerAt !== undefined) ? 'cancellation' : turn?.outcome
   const model = normalizeOptionalField(record.options?.model, AGENT_MODEL_MAX_LENGTH)
   const interactionMode = record.options?.interactionMode
+  const codeMode = record.options?.codeMode === 'true'
   const launchDirectory = agentSessionPinnedLaunchDirectory(record)
   const reply = turn?.reply && (botSession ? quietBotResultText(turn.reply).trim() : turn.reply)
   return {
@@ -56,6 +57,7 @@ export function savedStructuredAgentSessionStatus(
     ...(at !== undefined ? { statusStartedAt: at } : {}),
     ...(model ? { model } : {}),
     ...(isAgentSessionInteractionMode(interactionMode) ? { interactionMode } : {}),
+    ...(codeMode ? { codeMode: true as const } : {}),
     ...(record.stagedTargetSelection
       ? { stagedTargetSelection: record.stagedTargetSelection }
       : {}),

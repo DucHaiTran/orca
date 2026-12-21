@@ -89,6 +89,8 @@ export type DashboardCard = {
   /** Live preview PTY; null does not imply that the agent's destination is closed. */
   ptyId: string | null
   agentType: AgentType
+  /** A Claude chat in code mode. */
+  codeMode?: true
   bucket: DashboardBucket
   dotState: DashboardCardDotState
   /** Additive discriminator; older pop-outs render this as ordinary working. */

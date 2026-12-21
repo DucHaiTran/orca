@@ -350,7 +350,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         {/* Why: subagent rows skip the icon — agentType holds a child's name, which AgentTypeIcon would draw as a misleading letter; nesting conveys identity. */}
         {!hideIdentityIcon && agent.rowSource !== 'subagent' && (
           <span className="inline-flex shrink-0" title={identityTitle}>
-            <AgentTypeIcon agentType={agent.agentType} size={14} />
+            <AgentTypeIcon agentType={agent.agentType} size={14} codeMode={agent.entry.codeMode} />
           </span>
         )}
         {showModel && model ? (

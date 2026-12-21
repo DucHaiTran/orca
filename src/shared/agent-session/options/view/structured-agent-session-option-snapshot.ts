@@ -28,6 +28,7 @@ import { unlistedModelLabel } from '../model-catalog/model-id-label'
 import { listedModelDescribing } from '../model-catalog/structured-agent-session-listed-model'
 import { structuredAgentSessionPermissionDescriptor } from '../permissions/structured-agent-session-permission-option'
 import { structuredAgentSessionInteractionDescriptor } from '../permissions/agent-session-interaction-mode'
+import { structuredAgentSessionCodeModeDescriptor } from '../code-mode/agent-session-code-mode'
 import type { StructuredAgentSessionOptionState } from '../structured-agent-session-options'
 import { modelPlaceholder } from './structured-agent-session-model-placeholder'
 
@@ -271,7 +272,13 @@ export function structuredAgentSessionOptionSnapshot(
         : option
   )
   const interaction = structuredAgentSessionInteractionDescriptor(state)
-  return [...options, ...(permission ? [permission] : []), ...(interaction ? [interaction] : [])]
+  const codeMode = structuredAgentSessionCodeModeDescriptor(state)
+  return [
+    ...options,
+    ...(permission ? [permission] : []),
+    ...(interaction ? [interaction] : []),
+    ...(codeMode ? [codeMode] : [])
+  ]
 }
 
 /** Presentation only until a launch or fence can carry picks. */
@@ -296,6 +303,9 @@ export function canSetStructuredAgentSessionOption(
 ): boolean {
   if (!interactionReady || pending || (id === 'fastMode' && state.fastModeRestricted)) {
     return false
+  }
+  if (id === 'codeMode') {
+    return typeof value === 'boolean' && snapshot.some((entry) => entry.id === id && entry.settable)
   }
   if (id === 'permissionMode' || id === 'interactionMode') {
     const descriptor = snapshot.find((entry) => entry.id === id)

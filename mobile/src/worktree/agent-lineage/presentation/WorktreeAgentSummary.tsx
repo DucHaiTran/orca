@@ -54,7 +54,9 @@ export function WorktreeAgentSummary({ agents, expanded, unread, now, onToggle }
           {visibleAgents.map((agent) => (
             <View key={agent.paneKey} style={styles.agentStatus}>
               <AgentStateDot state={agentDotState(agent, now)} />
-              {agent.agentType ? <MobileAgentIcon agentId={agent.agentType} size={13} /> : null}
+              {agent.agentType ? (
+                <MobileAgentIcon agentId={agent.agentType} size={13} codeMode={agent.codeMode} />
+              ) : null}
             </View>
           ))}
           {hiddenCount > 0 ? <Text style={styles.hiddenCount}>+{hiddenCount}</Text> : null}

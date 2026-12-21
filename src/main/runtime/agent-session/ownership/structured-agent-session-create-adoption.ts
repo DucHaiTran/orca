@@ -3,6 +3,7 @@ import {
   isAgentSessionRefusalError
 } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { prepareCodexAdoption } from '../../../native-chat/conversation-adoption/codex-adoption-preparation'
+import { readClaudeTranscriptCodeMode } from '../../../ai-vault/session-details/claude-transcript-code-mode'
 import { isAiVaultTitleAgent } from '../../../../shared/ai-vault/contracts/ai-vault-session-title'
 import { resolveLocalAiVaultSessionTitles } from '../../../ai-vault/session-titles/session-title-resolver'
 import type { StructuredAgentSessionResumeSource } from '../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
@@ -119,7 +120,7 @@ export async function resolveStructuredAgentSessionAdoptionForCreate(
   try {
     const { adoption, candidates } = await findStructuredAgentSessionAdoptionTranscript(input)
     // Title from where History found the transcript: Codex preparation may copy it to another home.
-    const [prepared, conversationName, folder] = await Promise.all([
+    const [prepared, conversationName, folder, codeMode] = await Promise.all([
       input.agent === 'codex'
         ? prepareCodexAdoption(
             adoption,
@@ -139,9 +140,11 @@ export async function resolveStructuredAgentSessionAdoptionForCreate(
         agent: input.agent,
         filePath: adoption.transcriptPath,
         source: { providerSessionId: input.providerSessionId, workspaceCwd: input.workspaceCwd }
-      })
+      }),
+      // Claude keeps the mode a conversation was born in, so the chat opens in that one.
+      input.agent === 'claude' ? readClaudeTranscriptCodeMode(adoption.transcriptPath) : null
     ])
-    return { ...prepared, conversationName, folder }
+    return { ...prepared, conversationName, folder, codeMode: codeMode === true }
   } catch (error) {
     if (isAgentSessionRefusalError(error)) {
       throw error
@@ -207,5 +210,17 @@ export function structuredAgentSessionAdoptAttach(input: {
         : {})
     },
     conversationName: input.conversationName
+  }
+}
+
+/** What an adopted conversation pins over a fresh create's defaults: its account home, and Claude's code mode. */
+export function adoptedCreateFields<Home>(
+  fresh: { accountHome: Home; options: Readonly<Record<string, string>> | undefined },
+  adoption: { accountHome: Home; codeMode?: boolean } | null | undefined
+): { accountHome: Home; options?: Record<string, string> } {
+  const options = adoption?.codeMode ? { ...fresh.options, codeMode: 'true' } : fresh.options
+  return {
+    accountHome: adoption ? adoption.accountHome : fresh.accountHome,
+    ...(options ? { options: { ...options } } : {})
   }
 }

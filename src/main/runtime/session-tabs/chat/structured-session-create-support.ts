@@ -13,6 +13,7 @@ import {
   requireUnownedStructuredAgentSessionAdoption,
   resolveStructuredAgentSessionAdoptionForCreate,
   structuredAgentSessionAdoptAttach,
+  adoptedCreateFields,
   type StructuredAgentSessionCreateIntentInput
 } from '../../agent-session/ownership/structured-agent-session-create-adoption'
 import type { AgentSessionAttachParams } from '../../../native-chat/agent-session-wire/acquisition/structured-agent-session-attach'
@@ -236,8 +237,7 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
       location,
       provider: input.agent,
       agent: input.agent,
-      accountHome: adoption ? adoption.accountHome : selectedAccountHome,
-      ...(options ? { options } : {}),
+      ...adoptedCreateFields({ accountHome: selectedAccountHome, options }, adoption),
       ...(input.resumeFrom && adoption
         ? {
             adopt: structuredAgentSessionAdoptAttach({

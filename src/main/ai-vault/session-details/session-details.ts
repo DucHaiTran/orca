@@ -67,7 +67,10 @@ export async function readAiVaultSessionDetails(
         sizeBytes: stats.size,
         lastActivityAt: Math.trunc(stats.mtimeMs),
         lastPromptAt: await readTranscriptLastPromptAt(handle, stats.size),
-        codeMode: ref.agent === 'claude' ? await readClaudeTranscriptHandleCodeMode(handle) : null
+        codeMode:
+          ref.agent === 'claude'
+            ? await readClaudeTranscriptHandleCodeMode(handle, stats.size)
+            : null
       }
     } finally {
       await handle.close()

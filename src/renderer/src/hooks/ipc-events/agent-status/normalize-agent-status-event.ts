@@ -15,6 +15,7 @@ export function normalizeAgentStatusEvent(
     agentType: data.agentType,
     model: data.model,
     modelSwitchCommand: data.modelSwitchCommand,
+    codeMode: data.codeMode,
     toolName: data.toolName,
     toolInput: data.toolInput,
     interactivePrompt: data.interactivePrompt,

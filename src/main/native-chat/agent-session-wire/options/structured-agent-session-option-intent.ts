@@ -16,6 +16,8 @@ import type {
   AgentSessionTurnContext,
   TurnOutcome
 } from '../operations/structured-agent-session-turns'
+import { CODE_MODE_OPTION_ID } from '../../../../shared/agent-session/options/code-mode/agent-session-code-mode'
+import { agentSessionNeverStarted } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { isAgentSessionInteractionMode } from '../../../../shared/agent-session/options/permissions/agent-session-interaction-mode'
 import {
   type savedAgentSessionCatalogModels,
@@ -37,7 +39,8 @@ function acceptsOptionPick(
         (value === 'own' ||
           agentChatPermissionModes(provider)?.modes.some((mode) => mode === value) === true)
     : definition?.restingOptions.acceptsKey(key) === true &&
-        (key !== 'interactionMode' || isAgentSessionInteractionMode(value))
+        (key !== 'interactionMode' || isAgentSessionInteractionMode(value)) &&
+        (key !== CODE_MODE_OPTION_ID || value === 'true' || value === 'false')
 }
 
 export function structuredAgentSessionOptionOverridesRefusal(
@@ -96,6 +99,16 @@ export async function recordStructuredAgentSessionOptionIntent(
         'agent_session_operation_invalid',
         { reason: 'optionRejected' },
         `${record?.provider ?? 'This session'} has no session option named ${input.key}`
+      )
+    }
+  }
+  if (input.key === CODE_MODE_OPTION_ID && !agentSessionNeverStarted(record)) {
+    return {
+      ok: false,
+      refusal: refuse(
+        'agent_session_operation_invalid',
+        { reason: 'optionRejected' },
+        'Code mode is set before the first message.'
       )
     }
   }

@@ -10,6 +10,8 @@ export function mobileNativeChatSessionOptionSay(t: Translate): NativeChatSessio
         return t('chat.sessionOptionCopy.effort', 'Effort')
       case 'fastMode':
         return t('chat.sessionOptionCopy.fastMode', 'Fast mode')
+      case 'codeMode':
+        return t('chat.sessionOptionCopy.codeMode', 'Code mode')
       case 'speed':
         return t('chat.sessionOptionCopy.speed', 'Speed')
       case 'thinking':

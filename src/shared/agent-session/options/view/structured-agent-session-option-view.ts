@@ -45,21 +45,27 @@ export function structuredAgentSessionOptionView(
   const {
     [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: heldPermission,
     interactionMode,
+    codeMode,
     ...heldSelection
   } = held
   const {
     [AGENT_CHAT_PERMISSION_MODE_OPTION_ID]: _requestedPermission,
     interactionMode: _requestedInteractionMode,
+    codeMode: _requestedCodeMode,
     ...requestedSelection
   } = requested ?? {}
   const modelView = modelOptionView(state, seed, { ...requestedSelection, ...heldSelection })
   const requestedMode = interactionMode ?? requested?.interactionMode
+  const requestedCodeMode = codeMode ?? requested?.codeMode
   const view =
-    requestedMode === undefined
+    requestedMode === undefined && requestedCodeMode === undefined
       ? modelView
       : commitStructuredAgentSessionOptionValues(
           { ...modelView, record: cloneStructuredAgentSessionOptionRecord(modelView.record) },
-          { interactionMode: requestedMode }
+          {
+            ...(requestedMode === undefined ? {} : { interactionMode: requestedMode }),
+            ...(requestedCodeMode === undefined ? {} : { codeMode: requestedCodeMode })
+          }
         )
   const permissionMode =
     heldPermission ??

@@ -1,4 +1,6 @@
 import { withOrcaClaudeChatEntrypoint } from '../../../shared/agent-launch/startup/claude-chat-entrypoint'
+import { claudeOptionsCodeMode } from '../structured/launch/claude-code-mode-settings'
+import type { ClaudeStructuredSdkOptions } from '../structured/launch/claude-structured-launch-types'
 import { awaitProviderChildSpawn, type ProviderChild } from '../../provider-process/provider-child'
 import type { ProviderProcessSpawner } from '../../provider-process/provider-process-spawn'
 import type {
@@ -99,8 +101,11 @@ export function createClaudeCodeProcessSpawn(
     prefixArgs?: readonly string[]
     /** The chat whose agent should run under the terminal daemon, so it outlives a restart. */
     relayChatKey?: string
-    /** Its MCP servers, keyed in the relay's note so a reattach knows the set it launched with. */
-    options?: { mcpServers?: Readonly<Record<string, McpServerConfig>> }
+    /** Its MCP servers, keyed in the relay's note so a reattach knows the set it launched with;
+     *  its settings say whether Claude runs in code mode, which needs Claude's own SDK entrypoint. */
+    options?: Pick<ClaudeStructuredSdkOptions, 'settings' | 'extraArgs'> & {
+      mcpServers?: Readonly<Record<string, McpServerConfig>>
+    }
   },
   onStdout?: (chunk: Buffer | string) => void
 ): ClaudeCodeProcessSpawn {
@@ -120,7 +125,11 @@ export function createClaudeCodeProcessSpawn(
         args,
         ...(options.cwd === undefined ? {} : { cwd: options.cwd })
       }
-      const inheritedEnv = withOrcaClaudeChatEntrypoint(definedEnv(options.env), platform)
+      const inheritedEnv = withOrcaClaudeChatEntrypoint(
+        definedEnv(options.env),
+        platform,
+        claudeOptionsCodeMode(launch?.options ?? {})
+      )
       // SDK abort would kill the child outside Orca's ladder, losing observed exit proof.
       const direct = (): ManagedProviderProcess =>
         spawnManagedProviderProcess(processLaunch, {

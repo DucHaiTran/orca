@@ -288,7 +288,11 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           />
           {!hideIcon && (
             <span className="inline-flex shrink-0" title={formatAgentTypeLabel(agent.agentType)}>
-              <AgentTypeIcon agentType={agent.agentType} size={13} />
+              <AgentTypeIcon
+                agentType={agent.agentType}
+                size={13}
+                codeMode={agent.entry.codeMode}
+              />
             </span>
           )}
           {modelChip ? (

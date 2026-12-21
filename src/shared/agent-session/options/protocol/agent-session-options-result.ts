@@ -71,6 +71,8 @@ export type AgentSessionOptionsResult = {
     serviceTier?: string
     /** Present only on hosts offering native Build/Plan; display alone is not accepted intent. */
     interactionMode?: 'default' | 'plan'
+    /** Claude's code mode, fixed once the chat starts; absent from a host or agent without it. */
+    codeMode?: boolean
     /** The permission mode a start runs now; absent from a host or agent with no picker. */
     permissionMode?: string
     /** Current startup report or accepted fresh-turn policy: null means reported but not a named Orca mode. */

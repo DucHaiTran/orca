@@ -8,6 +8,7 @@ import { WorktreeHostContextBadge } from '@/components/sidebar/workspace-card/ho
 import RepoBadgeLabel from '@/components/repo/RepoBadgeLabel'
 import { AgentStateDot, type AgentDotState } from '@/components/agent/status/AgentStateDot'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { CodeModeMark } from '@/components/agent/icons/agent-type-icon'
 
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { resolveRepoBadgeColor } from '../../../../../../shared/repository/appearance/repo-badge-color'
@@ -61,7 +62,13 @@ export function SessionMetadata({
       className="mt-1 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-muted-foreground"
     >
       <span className="flex size-4 shrink-0 items-center justify-center text-muted-foreground">
-        <AgentIcon agent={session.agent} size={14} />
+        {session.codeMode ? (
+          <CodeModeMark size={14}>
+            <AgentIcon agent={session.agent} size={14} />
+          </CodeModeMark>
+        ) : (
+          <AgentIcon agent={session.agent} size={14} />
+        )}
       </span>
       <div className="flex min-w-0 items-center gap-1.5">
         {/* Most finished panes are done; reserve dots for live attention states. */}

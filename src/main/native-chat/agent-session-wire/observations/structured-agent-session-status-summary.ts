@@ -73,6 +73,7 @@ export function structuredAgentSessionStatusSummary({
   const fastMode = record?.options?.fastMode
   const serviceTier = record?.options?.serviceTier
   const interactionMode = record?.options?.interactionMode
+  const codeMode = record?.options?.codeMode === 'true'
   const fallbackModel = session.child
     ? structuredAgentSessionRuntimeFallbackModel(session.child)
     : undefined
@@ -115,6 +116,7 @@ export function structuredAgentSessionStatusSummary({
     ...(fastMode ? { fastMode } : {}),
     ...(serviceTier ? { serviceTier } : {}),
     ...(isAgentSessionInteractionMode(interactionMode) ? { interactionMode } : {}),
+    ...(codeMode ? { codeMode: true as const } : {}),
     ...(record?.stagedTargetSelection
       ? { stagedTargetSelection: record.stagedTargetSelection }
       : {}),
@@ -202,6 +204,7 @@ export function renamedStructuredStatusSummary(
     fastMode: prevFastMode,
     serviceTier: prevServiceTier,
     interactionMode: prevInteractionMode,
+    codeMode: prevCodeMode,
     stagedTargetSelection: prevStagedTargetSelection,
     ...rest
   } = previous
@@ -216,6 +219,7 @@ export function renamedStructuredStatusSummary(
       ? record.options.interactionMode
       : undefined
     : prevInteractionMode
+  const codeMode = record ? record.options?.codeMode === 'true' : prevCodeMode
   const stagedTargetSelection = record ? record.stagedTargetSelection : prevStagedTargetSelection
   const summary: AgentSessionStatusSummary = {
     ...rest,
@@ -226,6 +230,7 @@ export function renamedStructuredStatusSummary(
     ...(fastMode ? { fastMode } : {}),
     ...(serviceTier ? { serviceTier } : {}),
     ...(interactionMode ? { interactionMode } : {}),
+    ...(codeMode ? { codeMode: true as const } : {}),
     ...(stagedTargetSelection ? { stagedTargetSelection } : {})
   }
   return structuredStatusSummariesEqual(previous, summary) ? null : summary

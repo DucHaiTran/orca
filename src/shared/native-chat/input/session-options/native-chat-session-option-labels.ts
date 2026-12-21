@@ -10,6 +10,7 @@ export const NATIVE_CHAT_SESSION_OPTION_COPY = {
   model: 'Model',
   effort: 'Effort',
   fastMode: 'Fast mode',
+  codeMode: 'Code mode',
   speed: 'Speed',
   thinking: 'Thinking',
   standard: 'Standard',
@@ -104,6 +105,8 @@ export function nativeChatSessionOptionLabel(
       return say('effort')
     case 'fastMode':
       return say('fastMode')
+    case 'codeMode':
+      return say('codeMode')
     case 'serviceTier':
       return say('speed')
     case 'thinking':

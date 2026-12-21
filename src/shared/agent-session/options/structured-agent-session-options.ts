@@ -63,6 +63,7 @@ export type StructuredAgentSessionOptionState = AgentSessionChildPermissionField
   /** The permission mode the host or launch last stated; null shows no picker. */
   permissionMode: string | null
   interactionModeSupported?: boolean
+  codeModeSupported?: boolean
   reportedPermissionMode?: string | null
   permissionOwnSupported?: boolean | null
   reportedEffort?: string
@@ -195,7 +196,8 @@ export function applyStructuredAgentSessionOptions(
       ...(!policyEffort && current.effort ? { effort: current.effort } : {}),
       ...(current.fastMode !== undefined ? { fastMode: current.fastMode } : {}),
       ...(current.serviceTier ? { serviceTier: current.serviceTier } : {}),
-      ...(current.interactionMode ? { interactionMode: current.interactionMode } : {})
+      ...(current.interactionMode ? { interactionMode: current.interactionMode } : {}),
+      ...(current.codeMode !== undefined ? { codeMode: current.codeMode } : {})
     },
     (id) =>
       current.defaulted?.some((key) => key === id)
@@ -212,6 +214,7 @@ export function applyStructuredAgentSessionOptions(
     optionsAnswerPresent: true,
     acceptedInputsStale: undefined,
     interactionModeSupported: current.interactionMode !== undefined,
+    codeModeSupported: current.codeMode !== undefined,
     sessionNeverStarted: result.sessionNeverStarted,
     reportedEffort: state.record.agent === 'pi' ? current.reportedEffort : undefined,
     fallbackModel: current.fallbackModel,
@@ -256,7 +259,7 @@ export function commitStructuredAgentSessionOption(
   if (id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID) {
     return { ...state, permissionMode: value, reportedPermissionMode: undefined }
   }
-  if (!state.catalog && id !== 'interactionMode') {
+  if (!state.catalog && id !== 'interactionMode' && id !== 'codeMode') {
     return state
   }
   const decoded = decodeStructuredAgentSessionOptionValue(id, value)

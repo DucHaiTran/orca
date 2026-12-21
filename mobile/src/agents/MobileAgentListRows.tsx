@@ -277,7 +277,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
                     size={13}
                   />
                 ) : agent.agentType ? (
-                  <MobileAgentIcon agentId={agent.agentType} size={13} />
+                  <MobileAgentIcon agentId={agent.agentType} size={13} codeMode={agent.codeMode} />
                 ) : null}
                 <HostColorDot hostId={row.hostId} />
                 <Text style={styles.place} numberOfLines={1}>

@@ -81,7 +81,7 @@ export function AgentHistorySessionRow({
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
     >
       <View style={styles.leading}>
-        <MobileAgentIcon agentId={card.agent} size={18} />
+        <MobileAgentIcon agentId={card.agent} size={18} codeMode={card.codeMode} />
       </View>
       <View style={styles.main}>
         <View style={styles.titleRow}>

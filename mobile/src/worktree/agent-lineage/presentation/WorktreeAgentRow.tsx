@@ -90,7 +90,11 @@ function WorktreeAgentRowComponent({
       <AgentStateDot state={dotState} />
       {/* Use desktop-style agent identity logo instead of two-letter code. */}
       {!childRow && agent.agentType ? (
-        <MobileAgentIcon agentId={agent.agentType} size={prominent ? 16 : 13} />
+        <MobileAgentIcon
+          agentId={agent.agentType}
+          size={prominent ? 16 : 13}
+          codeMode={agent.codeMode}
+        />
       ) : null}
       <Text
         style={[

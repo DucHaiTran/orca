@@ -14,6 +14,7 @@ export type MobileAgentHistoryCard = {
   id: string
   agent: AiVaultSession['agent']
   agentLabel: string
+  codeMode: boolean
   title: string
   /** The session is a forked chat, so its title follows the fork mark. */
   forked: boolean
@@ -54,6 +55,7 @@ export function buildMobileAgentHistoryCard(
     id: session.id,
     agent: session.agent,
     agentLabel: aiVaultAgentLabel(session.agent),
+    codeMode: session.codeMode === true,
     title: session.title || t('agentHistory.sessionCard.untitledSession', 'Untitled session'),
     forked: session.forked === true,
     lastMessage: latestTurn?.text.trim() ?? '',

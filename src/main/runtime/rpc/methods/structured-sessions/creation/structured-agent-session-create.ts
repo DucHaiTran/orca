@@ -7,6 +7,7 @@ import { seededPermissionMode } from '../../../../../../shared/native-chat/input
 // Resolve the host launch identity, then commit an at-rest create or the compatible acquired path.
 
 import { assertAgentPromptRequestActive } from '../../../../terminal/input/agent-prompt-signals'
+import { CODE_MODE_OPTION_ID } from '../../../../../../shared/agent-session/options/code-mode/agent-session-code-mode'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode-option-id'
 import {
   refuse,
@@ -137,10 +138,17 @@ export async function prepareStructuredAgentSessionCreateForWorktree(args: {
   const overlays = atRest
     ? args.optionsMode !== 'replace-model-selection'
     : Object.keys(args.options ?? {}).every((id) => id === AGENT_CHAT_PERMISSION_MODE_OPTION_ID)
-  const picked = args.options
+  // A resumed conversation keeps its own code mode, whatever the create asked for.
+  const { [CODE_MODE_OPTION_ID]: _requestedCodeMode, ...withoutCodeMode } = args.options ?? {}
+  const explicit = args.options && args.resumeFrom ? withoutCodeMode : args.options
+  const resumedCodeMode: Readonly<Record<string, string>> =
+    args.resumeFrom && resolved.options?.codeMode
+      ? { [CODE_MODE_OPTION_ID]: resolved.options.codeMode }
+      : {}
+  const picked = explicit
     ? overlays
-      ? { ...resolved.options, ...args.options }
-      : { ...seededPermissionMode(resolved.options), ...args.options }
+      ? { ...resolved.options, ...explicit }
+      : { ...seededPermissionMode(resolved.options), ...resumedCodeMode, ...explicit }
     : resolved.options
   return {
     host,

@@ -7,6 +7,7 @@ import { radii } from '../../theme/mobile-theme'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { MOBILE_AGENT_CATALOG } from '../../agents/mobile-agent-catalog'
 import { MOBILE_AGENT_ICON_ASSETS } from './mobile-agent-icon-assets'
+import { MobileCodeModeBadge } from './MobileCodeModeBadge'
 import { ClaudeIcon, MiniMaxIcon, OpenAIIcon, OpenCodeGoIcon } from './AgentIcons'
 
 const iconAssets: Partial<Record<string, ImageSourcePropType>> = MOBILE_AGENT_ICON_ASSETS
@@ -96,7 +97,21 @@ function AgentLetterIcon({ letter, size = 16 }: { letter: string; size?: number 
   )
 }
 
-export function MobileAgentIcon({ agentId, size = 16 }: { agentId: string; size?: number }) {
+export function MobileAgentIcon({
+  agentId,
+  size = 16,
+  codeMode
+}: {
+  agentId: string
+  size?: number
+  /** The chat runs in Claude Code's code mode. */
+  codeMode?: boolean
+}) {
+  const icon = <MobileAgentGlyph agentId={agentId} size={size} />
+  return codeMode ? <MobileCodeModeBadge size={size}>{icon}</MobileCodeModeBadge> : icon
+}
+
+function MobileAgentGlyph({ agentId, size }: { agentId: string; size: number }) {
   const colors = useMobileColors()
   if (agentId === 'claude' || agentId === 'claude-agent-teams') {
     return <ClaudeIcon size={size} />

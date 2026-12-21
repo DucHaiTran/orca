@@ -190,7 +190,7 @@ export function RecentScreenRow({
           {entry.kind === 'bot' && entry.botId ? (
             <RecentBotFace name={entry.title} avatar={entry.botAvatar} />
           ) : agentType ? (
-            <MobileAgentIcon agentId={agentType} size={20} />
+            <MobileAgentIcon agentId={agentType} size={20} codeMode={live?.agent?.codeMode} />
           ) : (
             <Icon
               size={20}

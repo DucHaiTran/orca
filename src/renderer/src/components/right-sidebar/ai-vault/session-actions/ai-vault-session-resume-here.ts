@@ -15,6 +15,10 @@ import {
   requestNativeChatComposerFocus
 } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 import { translate } from '@/i18n/i18n'
+import {
+  aiVaultResumeCodeModeChange,
+  confirmCodeModeChange
+} from './ai-vault-session-resume-code-mode'
 import { agentLabel } from '../../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import { aiVaultHistoryAgents } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import type {
@@ -66,11 +70,10 @@ export function resumeAiVaultSessionHere(args: {
   jump: (session: AiVaultSession) => void
 }): false | Promise<void> {
   const { session, actions } = args
-  let current = (): boolean => true
   const chat = findChatTab(args.here)
   const here: AiVaultReplacement = {
     ...args.here,
-    current: () => current(),
+    current: () => true,
     retry: async () => {
       const anchor = findChatTab(args.here)
       if (
@@ -119,7 +122,33 @@ export function resumeAiVaultSessionHere(args: {
   } else {
     return false
   }
-  const agent = here.agent
+  // The conversation keeps the mode it began in, so a different one is said before it replaces the chat.
+  const change = aiVaultResumeCodeModeChange(chat, session)
+  if (change) {
+    here.dismiss()
+    return confirmCodeModeChange(here.confirm, session, change).then(
+      (confirmed): Promise<void> | void => {
+        if (confirmed) {
+          return replaceChat(here, here.agent, chat, session, replace)
+        }
+        if (chat && findChatTab(here)) {
+          requestNativeChatComposerFocus(chat.id)
+        }
+      }
+    )
+  }
+  return replaceChat(here, here.agent, chat, session, replace)
+}
+
+function replaceChat(
+  here: AiVaultReplacement,
+  agent: AiVaultAgent,
+  chat: Tab | undefined,
+  session: AiVaultSession,
+  replace: (intent: ChatOpenIntent) => Promise<void>
+): Promise<void> {
+  let current = (): boolean => true
+  here.current = () => current()
   const intent = watchChatOpenIntent()
   if (!chat) {
     return replace(intent).finally(intent.stop)

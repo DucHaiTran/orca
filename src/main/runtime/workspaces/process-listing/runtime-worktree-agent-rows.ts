@@ -144,6 +144,7 @@ export function attachRuntimeWorktreeAgentRows(args: {
       state: source.state,
       ...(source.workingMode ? { workingMode: source.workingMode } : {}),
       agentType: source.agentType,
+      ...(source.codeMode ? { codeMode: true as const } : {}),
       prompt: source.prompt,
       taskTitle,
       displayName,

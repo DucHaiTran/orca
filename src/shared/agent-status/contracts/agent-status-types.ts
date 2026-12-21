@@ -82,6 +82,8 @@ export type AgentStatusEntry = {
   model?: string
   /** Command installed by the running OMP extension; absent on older hosts. */
   modelSwitchCommand?: 'orca-model'
+  /** The conversation runs in Claude Code's experimental code mode; absent otherwise. */
+  codeMode?: true
   /** Composite key: `${tabId}:${leafId}` where leafId is a stable UUID layout leaf. */
   paneKey: string
   /** Runtime terminal handle for matching retained parent rows when the parent
@@ -161,6 +163,8 @@ export type AgentStatusPayload = {
   agentType?: AgentType
   model?: string
   modelSwitchCommand?: 'orca-model'
+  /** The conversation runs in Claude Code's experimental code mode; absent otherwise. */
+  codeMode?: true
   toolName?: string
   toolInput?: string
   /** JSON string of the AskUserQuestion tool input, captured live. See the
@@ -201,6 +205,7 @@ export function pickParsedAgentStatusPayload(
     ...(row.agentType !== undefined ? { agentType: row.agentType } : {}),
     ...(row.model !== undefined ? { model: row.model } : {}),
     ...(row.modelSwitchCommand ? { modelSwitchCommand: row.modelSwitchCommand } : {}),
+    ...(row.codeMode ? { codeMode: true as const } : {}),
     ...(row.toolName !== undefined ? { toolName: row.toolName } : {}),
     ...(row.toolInput !== undefined ? { toolInput: row.toolInput } : {}),
     ...(row.interactivePrompt !== undefined ? { interactivePrompt: row.interactivePrompt } : {}),
@@ -333,6 +338,7 @@ function normalizeAgentStatusObject(parsed: unknown): ParsedAgentStatusPayload |
     ...(obj.modelSwitchCommand === 'orca-model'
       ? { modelSwitchCommand: 'orca-model' as const }
       : {}),
+    ...(obj.codeMode === true ? { codeMode: true as const } : {}),
     toolName: normalizeOptionalField(obj.toolName, AGENT_STATUS_TOOL_NAME_MAX_LENGTH),
     toolInput: normalizeOptionalField(obj.toolInput, AGENT_STATUS_TOOL_INPUT_MAX_LENGTH),
     interactivePrompt: normalizeInteractivePromptField(

@@ -197,6 +197,7 @@ export function buildAgentStatusLiveEntry(
     agentType: identity.agentType,
     model: payload.model ?? (inheritsModel ? existing?.model : undefined),
     ...(modelSwitchCommand ? { modelSwitchCommand } : {}),
+    ...(payload.codeMode ? { codeMode: true as const } : {}),
     paneKey,
     terminalHandle: statusTerminalHandle,
     worktreeId:

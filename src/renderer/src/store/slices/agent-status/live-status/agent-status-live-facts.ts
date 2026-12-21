@@ -74,6 +74,7 @@ export function deriveAgentStatusLiveFacts(args: AgentStatusLiveFactsArgs): Agen
       entry.agentType !== existing.agentType ||
       entry.model !== existing.model ||
       entry.modelSwitchCommand !== existing.modelSwitchCommand ||
+      entry.codeMode !== existing.codeMode ||
       entry.terminalTitle !== existing.terminalTitle ||
       entry.toolName !== existing.toolName ||
       entry.toolInput !== existing.toolInput ||

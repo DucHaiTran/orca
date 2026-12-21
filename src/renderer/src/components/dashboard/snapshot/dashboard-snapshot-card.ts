@@ -99,6 +99,7 @@ export function buildDashboardSnapshotCard(args: {
     paneKey: row.paneKey,
     ptyId,
     agentType: row.agentType,
+    ...(row.entry.codeMode ? { codeMode: true as const } : {}),
     bucket,
     dotState,
     verdict: agentVerdictDisplayMark(row.entry) ?? undefined,

@@ -14,7 +14,8 @@ const ANSWERED_VALUE_IDS = [
   'effort',
   'fastMode',
   'serviceTier',
-  'interactionMode'
+  'interactionMode',
+  'codeMode'
 ] as const
 
 export function createStructuredAgentSessionOptionRecord(
@@ -87,6 +88,7 @@ export function structuredAgentSessionOptionStamp(
         | 'fastMode'
         | 'serviceTier'
         | 'interactionMode'
+        | 'codeMode'
       >
     | undefined
 ): string {
@@ -98,7 +100,8 @@ export function structuredAgentSessionOptionStamp(
     summary?.effort,
     summary?.fastMode,
     summary?.serviceTier,
-    summary?.interactionMode
+    summary?.interactionMode,
+    summary?.codeMode
   ]
     .map((value) => value ?? '')
     .join('|')
