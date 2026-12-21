@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useOptionPager } from '../../components/bottom-drawer/BottomDrawer'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import type { SourceControlHubRouteTab, SourceControlHubTab } from './mobile-source-control-hub-tab'
+import { sourceControlHubBack } from './source-control-hub-back'
 import type { PrTabScreen } from '../review/pull-request/use-mobile-pr-tab'
 
 // Screens pushed over the hub: Commits, and the PR tab's Checks and Comments.
@@ -11,10 +12,15 @@ function hubTabFor(tab: SourceControlHubRouteTab): SourceControlHubTab {
   return tab === 'history' || tab === 'graph' ? 'changes' : tab
 }
 
-/** The hub's segment and the screen pushed over it; `history` links open Commits over Changes. */
-export function useSourceControlHubNavigation(initialTab: SourceControlHubRouteTab) {
+/** The hub's segment and the screen pushed over it; `history` links open Commits over Changes.
+ *  `leave` closes the whole hub: Back from a Git Graph some other screen opened. */
+export function useSourceControlHubNavigation(
+  initialTab: SourceControlHubRouteTab,
+  leave: () => void
+) {
   const screens = useOptionPager<SourceControlHubScreen>()
   const [activeTab, setActiveTab] = useState<SourceControlHubTab>(hubTabFor(initialTab))
+  const [graphIsEntry, setGraphIsEntry] = useState(initialTab === 'graph')
   const [visitedTabs, setVisitedTabs] = useState<ReadonlySet<SourceControlHubTab>>(
     () => new Set<SourceControlHubTab>([hubTabFor(initialTab)])
   )
@@ -32,22 +38,37 @@ export function useSourceControlHubNavigation(initialTab: SourceControlHubRouteT
   useEffect(() => {
     selectTab(hubTabFor(initialTab))
     // An explicit tab from outside (e.g. the session dock) must not stay hidden under a pushed page.
-    if (initialTab === 'history' || initialTab === 'graph') {
-      screensRef.current.open(initialTab === 'graph' ? 'graph' : 'commits')
+    setGraphIsEntry(initialTab === 'graph')
+    if (initialTab === 'graph') {
+      // No slide: there is no hub to slide over.
+      screensRef.current.show('graph')
+    } else if (initialTab === 'history') {
+      screensRef.current.open('commits')
     } else if (screensRef.current.page !== null) {
       // Slide it away: dropping the page alone would leave the hub shifted under it.
       screensRef.current.close()
     }
   }, [initialTab, selectTab])
 
+  const { open, close } = screens
+  // A page the hub itself opens goes back to the hub.
+  const openScreen = useCallback(
+    (screen: SourceControlHubScreen) => {
+      setGraphIsEntry(false)
+      open(screen)
+    },
+    [open]
+  )
+  const back = sourceControlHubBack(screens.page, graphIsEntry)
+  const goBack = () => (back === 'leave' ? leave() : close())
   useBackClaim(
-    screens.page === null
+    back === null
       ? null
       : () => {
-          screens.close()
+          goBack()
           return true
         }
   )
 
-  return { screens, activeTab, visitedTabs, selectTab }
+  return { screens, openScreen, goBack, activeTab, visitedTabs, selectTab }
 }

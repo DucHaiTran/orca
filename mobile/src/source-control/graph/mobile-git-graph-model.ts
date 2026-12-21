@@ -142,6 +142,19 @@ export function mobileGitGraphMaxLanes(screenWidth: number, laneWidth: number): 
   return Math.max(3, Math.min(12, Math.floor((screenWidth * 0.32) / laneWidth) - 1))
 }
 
+/** Wide enough for the rows' own lanes and no wider than the lanes that fit. */
+export function mobileGitGraphColumnWidth(
+  rows: readonly GitHistoryItemViewModel[],
+  laneWidth: number,
+  maxLanes: number
+): number {
+  let lanes = 1
+  for (const row of rows) {
+    lanes = Math.max(lanes, row.inputSwimlanes.length, row.outputSwimlanes.length)
+  }
+  return laneWidth * Math.min(lanes + 1, maxLanes + 1)
+}
+
 /** The older commit on the selected one's branch: its first parent. */
 export function previousCommitOnBranch(
   rows: readonly GitHistoryItemViewModel[],

@@ -23,6 +23,8 @@ import { MobileSourceControlModals } from './panel/MobileSourceControlModals'
 import { useMobileSourceControlChangesMenu } from './panel/use-mobile-source-control-changes-menu'
 import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
 import { MobileSourceControlHubCommitsPage } from './panel/MobileSourceControlHubCommitsPage'
+import { useLastPrIdentity } from './panel/use-last-pr-identity'
+import { useMobileSourceControlRemotes } from './panel/use-mobile-source-control-remotes'
 import { MobileGitGraphScreen } from './graph/MobileGitGraphScreen'
 import { MobileSourceControlNextStepBar } from './panel/MobileSourceControlNextStepBar'
 import { useMobileSourceControlNextStep } from './panel/use-mobile-source-control-next-step'
@@ -72,14 +74,16 @@ export function MobileSourceControlPanel({
   const hubStyles = useThemedStyles(hubStylesSheet)
   const t = useMobileTranslation()
   const colorScheme = useMobileColorScheme()
+  const leaveHub = useRef<() => void>(() => {})
   const {
     screens: hubScreens,
+    openScreen: openHubScreen,
+    goBack: goBackInHub,
     activeTab,
     visitedTabs,
     selectTab
-  } = useSourceControlHubNavigation(initialTab)
+  } = useSourceControlHubNavigation(initialTab, () => leaveHub.current())
   const [barHeight, setBarHeight] = useState(0)
-  const openHubScreen = hubScreens.open
   const openCommitsScreen = useCallback(() => openHubScreen('commits'), [openHubScreen])
   const openGraphScreen = useCallback(() => openHubScreen('graph'), [openHubScreen])
   // The PR tab owns the Create PR and Merge sheets; the bar and Changes reach them through this.
@@ -111,26 +115,11 @@ export function MobileSourceControlPanel({
   const ioBusy = busyAction !== null
   const ready = screenState.kind === 'ready'
 
-  // Retain branch/head through status unloads so the PR controller does not reset to a cold start.
-  const lastPrBranchRef = useRef<string | null>(null)
-  const lastPrHeadRef = useRef<string | null>(null)
-  useEffect(() => {
-    lastPrBranchRef.current = null
-    lastPrHeadRef.current = null
-  }, [worktreeId])
   const statusBranch = status?.branch ?? null
   const statusHead = status?.head ?? branchCompareResult?.summary.headOid ?? null
-  // Update fallback identity after commit; discarded concurrent renders must not change it.
-  useEffect(() => {
-    if (statusBranch) {
-      lastPrBranchRef.current = statusBranch
-    }
-    if (statusHead) {
-      lastPrHeadRef.current = statusHead
-    }
-  }, [statusBranch, statusHead])
-  const prBranch = status ? statusBranch : lastPrBranchRef.current
-  const prHeadSha = statusHead ?? lastPrHeadRef.current
+  const lastPr = useLastPrIdentity(worktreeId, statusBranch, statusHead)
+  const prBranch = status ? statusBranch : lastPr.branch
+  const prHeadSha = statusHead ?? lastPr.head
   // The hub always shows the PR's summary; its body and comments load once the PR tab or Comments is up.
   const prController = useMobilePrSidebarController({
     hostId,
@@ -215,6 +204,7 @@ export function MobileSourceControlPanel({
     includeDetails: activeTab === 'pr'
   })
   // Changes: the git actions that apply, then Refresh, then Force push and Abort last and red.
+  const remotes = useMobileSourceControlRemotes({ client, worktreeId, onChanged: onRefresh })
   const { groups: changesMenuGroups, abortConfirm } = useMobileSourceControlChangesMenu({
     gitMenu,
     busyAction,
@@ -244,6 +234,9 @@ export function MobileSourceControlPanel({
   // Embedded close dismisses the dock; route Back pops. The dock column owns safe-area chrome.
   const onBack = () => router.back()
   const onClose = onRequestClose ?? (() => router.back())
+  useEffect(() => {
+    leaveHub.current = backInPlace?.onPress ?? (embedded ? onClose : onBack)
+  })
   const prWebUrl =
     activeTab === 'pr' &&
     prController.prSidebarState.kind === 'ready' &&
@@ -272,7 +265,7 @@ export function MobileSourceControlPanel({
         activeTab === 'pr'
           ? prMenuGroups
           : activeTab === 'changes' && ready
-            ? changesMenuGroups
+            ? [...changesMenuGroups, [remotes.action]]
             : null
       }
       onOpenPrWeb={prWebUrl ? () => openMobilePrUrl(prWebUrl) : undefined}
@@ -403,7 +396,7 @@ export function MobileSourceControlPanel({
               bottomInset={insets.bottom}
               openDiffForFile={state.openDiffForFile}
               onChanged={() => void loadStatus()}
-              onBack={hubScreens.close}
+              onBack={goBackInHub}
             />
           ) : hubScreens.page ? (
             <PrTabScreenView
@@ -420,6 +413,7 @@ export function MobileSourceControlPanel({
       />
       <MobileSourceControlModals state={state} />
       {abortConfirm}
+      {remotes.dialogs}
       <MobilePrTabSheets tab={prTab} />
     </View>
   )

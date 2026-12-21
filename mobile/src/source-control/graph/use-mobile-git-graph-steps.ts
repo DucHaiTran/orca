@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GitHistoryItemViewModel } from '../../../../src/shared/git/history/git-history-graph'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { nextCommitOnBranch, previousCommitOnBranch } from './mobile-git-graph-model'
@@ -6,6 +6,7 @@ import { nextCommitOnBranch, previousCommitOnBranch } from './mobile-git-graph-m
 /** The toolbar's moves: HEAD (with a flash on its row), newer/older on the branch, and fork points. */
 export function useMobileGitGraphSteps({
   rows,
+  loaded,
   indexById,
   selectedId,
   headId,
@@ -15,6 +16,7 @@ export function useMobileGitGraphSteps({
   t
 }: {
   rows: readonly GitHistoryItemViewModel[]
+  loaded: boolean
   indexById: ReadonlyMap<string, number>
   selectedId: string | null
   headId: string | undefined
@@ -34,6 +36,14 @@ export function useMobileGitGraphSteps({
       }
     })
   }
+  // The workspace's branch is what was asked for: start on its commit, wherever it sits.
+  const startedOnHead = useRef(false)
+  useEffect(() => {
+    if (loaded && !startedOnHead.current) {
+      startedOnHead.current = true
+      goHead()
+    }
+  }, [loaded])
   const goOlder = () => {
     const parent = previousCommitOnBranch(rows, selectedIndex)
     if (!parent) {

@@ -25,7 +25,11 @@ import { formatCommitTime } from '../history/mobile-commit-time'
 import { MobileCommitPageHost } from '../history/MobileCommitsScreen'
 import type { MobileGitHistoryItem } from '../history/git-history-reply-schema'
 import type { MobileDiffFileTarget } from '../panel/use-mobile-source-control-openers'
-import { buildMobileGitGraphRows, mobileGitGraphMaxLanes } from './mobile-git-graph-model'
+import {
+  buildMobileGitGraphRows,
+  mobileGitGraphColumnWidth,
+  mobileGitGraphMaxLanes
+} from './mobile-git-graph-model'
 import { useMobileGitGraphSteps } from './use-mobile-git-graph-steps'
 import {
   MOBILE_GIT_GRAPH_GEOMETRY,
@@ -139,13 +143,10 @@ function GitGraphBody({
   const g = MOBILE_GIT_GRAPH_GEOMETRY
   const maxLanes = mobileGitGraphMaxLanes(screenWidth, g.laneWidth)
   const visibleWidth = g.laneWidth * maxLanes + g.laneWidth / 2
-  const columnWidth = useMemo(() => {
-    let lanes = 1
-    for (const row of rows) {
-      lanes = Math.max(lanes, row.inputSwimlanes.length, row.outputSwimlanes.length)
-    }
-    return Math.min(g.laneWidth * (lanes + 1), visibleWidth + g.laneWidth / 2)
-  }, [g.laneWidth, rows, visibleWidth])
+  const columnWidth = useMemo(
+    () => mobileGitGraphColumnWidth(rows, g.laneWidth, maxLanes),
+    [g.laneWidth, maxLanes, rows]
+  )
 
   const reload = useCallback(() => {
     reloadPages()
@@ -208,6 +209,7 @@ function GitGraphBody({
 
   const { selectedIndex, flash, goHead, goOlder, goNewer, goForkPoint } = useMobileGitGraphSteps({
     rows,
+    loaded: pages !== null,
     indexById,
     selectedId,
     headId: pages?.currentRef?.revision,
