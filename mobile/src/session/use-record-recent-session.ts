@@ -60,7 +60,7 @@ export function useRecordRecentSession({
         title: bot.name,
         ...(tabTitle ? { subtitle: tabTitle } : {}),
         botId: bot.id,
-        ...(bot.avatar ? { botAvatar: bot.avatar } : {}),
+        ...(bot.avatar ? { botAvatar: bot.avatar } : {})
       })
       return
     }
