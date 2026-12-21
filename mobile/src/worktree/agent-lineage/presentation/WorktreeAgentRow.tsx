@@ -4,8 +4,8 @@ import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-mark
 import { memo, type ReactNode } from 'react'
 import { Bell } from 'lucide-react-native'
 import { listedAgentVerdict } from '../../../agents/agent-list-rows'
-import { useMobileTranslation, useMobileUiLocale } from '../../../i18n/use-mobile-translation'
-import { formatPreviewByteLength } from '../../../files/preview/mobile-file-preview-response'
+import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
+import { formatFileSize } from '../../../../../src/shared/text/format-bytes'
 import { Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '../../../../../src/shared/agent-status/presentation/agent-type-label'
 import { SessionLinePressable } from '../../session-lines/SessionLinePressable'
@@ -65,7 +65,6 @@ function WorktreeAgentRowComponent({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const locale = useMobileUiLocale()
   const dotState = childRow?.displayState ?? agentDotState(agent, now)
   // A session line is named as Agent history names it, once the host has said.
   const lineFact = useSessionLineFact(agent.paneKey)
@@ -97,7 +96,7 @@ function WorktreeAgentRowComponent({
         : formatTimeAgo(timeAt, now, t)
   // As 9remote's rows: when the session last moved and how big its transcript is, under the title.
   const meta = sessionLine
-    ? [ts, lineFact?.sizeBytes ? formatPreviewByteLength(lineFact.sizeBytes, t, locale) : null]
+    ? [ts, lineFact?.sizeBytes ? formatFileSize(lineFact.sizeBytes) : null]
         .filter(Boolean)
         .join(' · ')
     : ''
