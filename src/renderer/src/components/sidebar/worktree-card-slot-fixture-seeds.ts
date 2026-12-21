@@ -26,6 +26,7 @@ type AgentSeed = {
   failed?: boolean
   unread?: boolean
   prompt?: string
+  codeMode?: true
 }
 
 export type WorkspaceSeed = {
@@ -124,6 +125,7 @@ export function seedWorkspaces(seeds: readonly WorkspaceSeed[], now: number): vo
         stateHistory: [],
         ...(agent.toolName ? { toolName: agent.toolName, toolInput: agent.toolInput } : {}),
         ...(agent.message ? { lastAssistantMessage: agent.message } : {}),
+        ...(agent.codeMode ? { codeMode: true as const } : {}),
         ...(agent.failed
           ? { mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: now } }
           : {})

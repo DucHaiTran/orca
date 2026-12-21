@@ -13,6 +13,10 @@ import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-mode
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'
 import { useSidebarSectionRows } from './use-section-rows'
+import {
+  useSidebarGitRepoIdentities,
+  useSidebarRepoLeadOf
+} from '../grouping/sidebar-git-repo-merge'
 import { useSidebarWorktreeSortOrder } from './use-sort-order'
 import { useOrderHeldWhileEngaged } from './use-order-hold'
 import { getWindowSidebarFilters } from '../controls/sidebar-filter-actions'
@@ -110,6 +114,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
         : args.collapsedGroups,
     [args.collapsedGroups, projectWindowScope]
   )
+  useSidebarGitRepoIdentities()
+  const repoLeadOf = useSidebarRepoLeadOf()
   const rawRowModel = useSidebarSectionRows({
     groupBy: args.groupBy,
     sortBy: args.sortBy,
@@ -135,7 +141,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     filterRepoIds: effectiveFilterState.filterRepoIds,
     visibleWorkspaceHostIds: effectiveFilterState.visibleWorkspaceHostIds,
     workspaceHostScope: effectiveFilterState.workspaceHostScope,
-    ignoreHiddenProjects: isTabScope
+    ignoreHiddenProjects: isTabScope,
+    repoLeadOf
   })
   const rowModel = useMemo(
     () =>

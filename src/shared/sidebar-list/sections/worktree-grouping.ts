@@ -34,6 +34,8 @@ export function buildOrderedGroups(args: {
   workspaceStatuses: readonly WorkspaceStatusDefinition[]
   projectIndex: ProjectGroupingIndex | null
   displayRootByIdentity?: ReadonlyMap<string, Worktree>
+  /** Projects sharing one git repo show under one of them; display only. */
+  repoLeadOf?: (repoId: string) => string
   placeholderRepoIds: ReadonlySet<string>
   importedWorktreesByRepo: ReadonlyMap<string, ImportedWorktreesCardCandidate>
   newExternalWorktreesInboxByRepo: ReadonlyMap<string, NewExternalWorktreesInboxCandidate>
@@ -75,8 +77,11 @@ export function buildOrderedGroups(args: {
     return buildProjectSections({
       items: naturalWorktrees,
       repoIdOf: (worktree) => worktree.repoId,
-      displayRepoIdOf: (worktree) =>
-        (displayRootByIdentity?.get(getWorktreeHostIdentity(worktree)) ?? worktree).repoId,
+      displayRepoIdOf: (worktree) => {
+        const repoId = (displayRootByIdentity?.get(getWorktreeHostIdentity(worktree)) ?? worktree)
+          .repoId
+        return args.repoLeadOf?.(repoId) ?? repoId
+      },
       repoMap,
       projectIndex,
       placeholderRepoIds,

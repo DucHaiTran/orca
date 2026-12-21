@@ -1,4 +1,5 @@
 import type { Section } from '../../worktree/workspace-list/workspace-list-types'
+import { gitRepoLeads } from '../../../../src/shared/repository/git-repo-groups/git-repo-leads'
 
 /** The common git dir of a section's rows; a section whose rows disagree is left alone. */
 function sectionRepoKey(
@@ -31,32 +32,28 @@ export function groupSectionsByGitRepo(
   commonDirOf: (worktreeId: string) => string | null | undefined
 ): Section[] {
   const keys = sections.map((section) => sectionRepoKey(section, commonDirOf))
-  const members = new Map<string, number[]>()
-  keys.forEach((key, index) => {
-    if (key) {
-      members.set(key, [...(members.get(key) ?? []), index])
-    }
-  })
-  if ([...members.values()].every((indexes) => indexes.length < 2)) {
+  const leads = gitRepoLeads(
+    sections.map((_, index) => index),
+    (index) => keys[index],
+    (index) => sections[index]!.data.some(({ row }) => row.isMainWorktree)
+  )
+  if (leads.size === 0) {
     return [...sections]
   }
   const out: Section[] = []
   sections.forEach((section, index) => {
-    const key = keys[index]
-    const group = key ? members.get(key) : undefined
-    if (!group || group.length < 2) {
+    const lead = leads.get(index)
+    if (lead === undefined) {
       out.push(section)
       return
     }
-    const lead =
-      group.find((member) => sections[member]!.data.some(({ row }) => row.isMainWorktree)) ??
-      group[0]!
     if (index !== lead) {
       return
     }
-    const merged = [lead, ...group.filter((member) => member !== lead)].map(
-      (member) => sections[member]!
-    )
+    const merged = [
+      lead,
+      ...[...leads].flatMap(([member, of]) => (of === lead && member !== lead ? [member] : []))
+    ].map((member) => sections[member]!)
     out.push({
       ...section,
       count: merged.reduce((sum, part) => sum + (part.count ?? part.data.length), 0),

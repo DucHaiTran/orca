@@ -1,4 +1,5 @@
 import type { AppState } from '@/store/types'
+import { sidebarRepoLeadOf } from '../grouping/sidebar-git-repo-merge'
 import {
   getWorktreeExecutionHostId,
   type ExecutionHostId
@@ -70,7 +71,8 @@ export function getWorktreeRevealCollapsedGroupKeys(args: {
       folderWorkspaces: [],
       defaultHostId: args.defaultHostId,
       pinnedDisplayPolicy: args.pinnedDisplayPolicy,
-      filterRepoIds: args.filterRepoIds ?? []
+      filterRepoIds: args.filterRepoIds ?? [],
+      repoLeadOf: sidebarRepoLeadOf()
     }).occurrencePlan
   const occurrence = plan.preferredByIdentity.get(getWorktreeHostIdentity(args.worktree))
   if (!occurrence) {

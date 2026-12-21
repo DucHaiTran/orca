@@ -32,6 +32,7 @@ export function buildSidebarOccurrenceSections(args: {
   pinned: readonly Worktree[]
   natural: readonly Worktree[]
   displayRootByIdentity: ReadonlyMap<string, Worktree>
+  repoLeadOf?: (repoId: string) => string
   folders: ReturnType<typeof getSidebarFolderOccurrences>
   lineageChildren: ReadonlyMap<string, readonly Worktree[]>
   repoMap: Map<string, Repo>
@@ -85,6 +86,7 @@ export function buildSidebarOccurrenceSections(args: {
           workspaceStatuses,
           projectIndex,
           displayRootByIdentity: folderBound?.groupingRootByIdentity ?? displayRootByIdentity,
+          repoLeadOf: args.repoLeadOf,
           placeholderRepoIds,
           importedWorktreesByRepo,
           newExternalWorktreesInboxByRepo,

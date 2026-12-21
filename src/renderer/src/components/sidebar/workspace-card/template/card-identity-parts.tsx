@@ -15,6 +15,7 @@ import {
   WorktreeCardSparseBadge
 } from '../identity/worktree-card-header-items'
 import { WorktreeCardNotificationsMutedBadge } from '../identity/WorktreeCardNotificationsMutedBadge'
+import { WorktreeCardBotBadge } from '../identity/WorktreeCardBotBadge'
 import { Badge } from '@/components/ui/badge'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -315,6 +316,9 @@ export const CARD_IDENTITY_PARTS = {
       hasHoverDetails={props.hasHoverDetails === true}
       directories={card.worktree.sparseDirectories}
     />
+  )),
+  BotOwned: part([], (_props, _children, card) => (
+    <WorktreeCardBotBadge worktree={card.worktree} />
   )),
   NotificationsMuted: part([], (_props, _children, card) => (
     <WorktreeCardNotificationsMutedBadge worktreeId={card.worktree.id} />

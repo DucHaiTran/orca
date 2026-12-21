@@ -42,6 +42,12 @@ import {
 } from '../../../../../../shared/workspace-view/workspace-view-options'
 import { useTranslate } from '@/i18n/use-translate'
 import { SidebarGroupByToggle } from './SidebarGroupByToggle'
+import { GitMerge } from 'lucide-react'
+import { FilterToggleRow } from './FilterToggleRow'
+import {
+  setMergeSameGitRepoProjects,
+  useMergeSameGitRepoProjects
+} from '../grouping/sidebar-git-repo-merge'
 import { HideBotCreatedFilterRow } from '@/components/bots/HideBotCreatedFilterRow'
 import {
   WORKTREE_CARD_STYLES,
@@ -121,12 +127,28 @@ function HostsOptionItem({
 }
 
 function GroupByOptionItem(): JSX.Element {
+  const t = useTranslate()
   const groupBy = useAppStoreKey('groupBy')
   const { setGroupBy } = getAppStoreState()
+  const mergeSameGitRepo = useMergeSameGitRepoProjects()
   return (
-    <div className="px-2 pt-0.5 pb-1">
-      <SidebarGroupByToggle groupBy={groupBy} setGroupBy={setGroupBy} />
-    </div>
+    <>
+      <div className="px-2 pt-0.5 pb-1">
+        <SidebarGroupByToggle groupBy={groupBy} setGroupBy={setGroupBy} />
+      </div>
+      {groupBy === 'repo' ? (
+        <FilterToggleRow
+          icon={<GitMerge className="size-3.5" />}
+          label={t('sidebar.options.mergeSameGitRepo', 'Merge projects of one repo')}
+          ariaLabel={t(
+            'sidebar.options.mergeSameGitRepoAria',
+            'List projects that share one git repository, such as its worktrees added as projects, as one project'
+          )}
+          checked={mergeSameGitRepo}
+          onChange={setMergeSameGitRepoProjects}
+        />
+      ) : null}
+    </>
   )
 }
 

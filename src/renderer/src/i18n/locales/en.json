@@ -398,6 +398,10 @@
       "botRemoved": "Bot deleted",
       "botUnavailable": "Unable to load bot",
       "workspaceRemoved": "Source workspace removed"
+    },
+    "options": {
+      "mergeSameGitRepo": "Merge projects of one repo",
+      "mergeSameGitRepoAria": "List projects that share one git repository, such as its worktrees added as projects, as one project"
     }
   },
   "app": {
@@ -26979,6 +26983,9 @@
       "web": {
         "pairFromTerminal": "To pair a phone with this server, open a terminal and run `orca pair --mobile`."
       }
+    },
+    "worktreeCard": {
+      "botWorkspace": "Bot workspace"
     }
   },
   "dashboardPopout": {

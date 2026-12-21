@@ -112,6 +112,7 @@
                   "when": "!vars.hasWindowMarker && vars.newStyle && !vars.folder && ws.detachedHead",
                   "props": { "hasHoverDetails": "=vars.hoverDetails && !ws.isRenaming" }
                 },
+                { "el": "BotOwned", "when": "!vars.hasWindowMarker" },
                 { "el": "NotificationsMuted", "when": "!vars.hasWindowMarker" },
                 {
                   "el": "HostBadge",

@@ -94,6 +94,8 @@ export type SidebarRowPlanInputs = {
   filterRepoIds: readonly string[]
   /** A hidden project's rows reach the plan only under a folder workspace; they never make its section. */
   hiddenProjects?: HiddenProjects
+  /** Projects sharing one git repo show under one of them; display only. */
+  repoLeadOf?: (repoId: string) => string
 }
 
 const EMPTY_LINEAGE_CHILDREN = new Map<string, Worktree[]>()
@@ -170,6 +172,7 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
         pinned,
         natural,
         displayRootByIdentity,
+        repoLeadOf: inputs.repoLeadOf,
         folders: naturalFolders,
         lineageChildren,
         repoMap,

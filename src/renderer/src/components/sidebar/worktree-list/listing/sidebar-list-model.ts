@@ -77,4 +77,6 @@ export type SectionRowsArgs = {
   visibleWorkspaceHostIds: readonly ExecutionHostId[] | null
   workspaceHostScope: AppState['workspaceHostScope']
   ignoreHiddenProjects?: boolean
+  /** Projects sharing one git repo show under one of them; display only. */
+  repoLeadOf?: (repoId: string) => string
 }

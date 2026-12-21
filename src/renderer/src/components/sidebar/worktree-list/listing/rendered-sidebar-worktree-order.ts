@@ -1,3 +1,4 @@
+import { sidebarRepoLeadOf } from '../grouping/sidebar-git-repo-merge'
 import {
   selectDetectedWorktreesByRepo,
   selectWorktreesByRepo,
@@ -207,7 +208,8 @@ export function computeRenderedSidebarRows(
     defaultHostId,
     pinnedDisplayPolicy,
     filterRepoIds: effectiveFilterRepoIds,
-    hiddenProjects
+    hiddenProjects,
+    repoLeadOf: sidebarRepoLeadOf()
   })
 
   // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
