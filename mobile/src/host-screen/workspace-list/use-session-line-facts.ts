@@ -16,6 +16,8 @@ import { paneProviderSession, type WorkspaceTerminalTabs } from './use-workspace
 /** What Agent history knows of an open session line: its title, Claude's code mode, its transcript's size and last move. */
 export type SessionLineFacts = {
   title?: string
+  /** The agent's own session id. */
+  sessionId?: string
   codeMode?: true
   sizeBytes?: number
   lastActivityAt?: number
@@ -168,6 +170,7 @@ export function useSessionLineFacts({
           const title = titles.get(`${ref.agent}\0${ref.sessionId}`)
           const { codeMode, sizeBytes, lastActivityAt } = ref
           next.set(paneKey, {
+            sessionId: ref.sessionId,
             ...(title ? { title } : {}),
             ...(codeMode ? { codeMode } : {}),
             ...(sizeBytes !== undefined ? { sizeBytes } : {}),

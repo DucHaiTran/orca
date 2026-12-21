@@ -2,8 +2,13 @@ import { View } from 'react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { AgentDotState } from '../agent-lineage/agent-row-display'
+import {
+  AGENT_INACTIVE_DOT_COLOR,
+  AGENT_STATUS_DOT_SIZE
+} from '../../agents/presentation/AgentSpinner'
 
-export const SESSION_ACTIVITY_DOT_SIZE = 10
+// The workspace row's dot size and colors, so a branch and its sessions read alike.
+export const SESSION_ACTIVITY_DOT_SIZE = AGENT_STATUS_DOT_SIZE
 
 const ACTIVE: ReadonlySet<AgentDotState> = new Set([
   'working',
@@ -33,8 +38,7 @@ export function SessionActivityDot({ active }: { active: boolean }) {
         width: SESSION_ACTIVITY_DOT_SIZE,
         height: SESSION_ACTIVITY_DOT_SIZE,
         borderRadius: SESSION_ACTIVITY_DOT_SIZE / 2,
-        backgroundColor: active ? colors.statusGreen : colors.textMuted,
-        opacity: active ? 1 : 0.55
+        backgroundColor: active ? colors.agentDone : AGENT_INACTIVE_DOT_COLOR
       }}
     />
   )

@@ -147,3 +147,8 @@ export function hasWorktreeAgentState(w: WorktreeStatusInputs): boolean {
 export function getWorktreeDotStatus(w: WorktreeStatusInputs): WorktreeStatus {
   return isHostVerdictDotStatus(w.sidebarStatus) ? w.sidebarStatus : getWorktreeStatus(w)
 }
+
+/** The computer screen greens a branch only while a session in it is: a live shell or an idle agent is not. */
+export function sessionListDotStatus(status: WorktreeStatus): WorktreeStatus {
+  return status === 'active' || status === 'done' ? 'inactive' : status
+}

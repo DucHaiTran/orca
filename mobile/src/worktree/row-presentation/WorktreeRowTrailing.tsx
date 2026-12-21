@@ -214,6 +214,11 @@ export function WorktreeOpenSessions({
           onAgentLongPress={onAgentLongPress}
           fullList={true}
           botOwnerId={item.botOwner && !item.botOwner.released ? item.botOwner.botId : undefined}
+          branch={
+            item.workspaceKind === 'folder-workspace'
+              ? undefined
+              : item.branch.replace(/^refs\/heads\//, '') || undefined
+          }
           onSessionAction={
             sessionAction &&
             ((agent, action) =>

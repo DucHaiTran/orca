@@ -16,6 +16,7 @@ import {
 } from '../../worktree/execution-hosts/host-workspace-list-states'
 import {
   getWorktreeDotStatus,
+  sessionListDotStatus,
   hasWorktreeAgentState
 } from '../../worktree/workspace-list/workspace-list-ordering'
 import type {
@@ -226,7 +227,11 @@ export function HostWorkspaceList({
               item={item}
               view={view}
               isReadOnly={isReadOnly}
-              status={hasWorktreeAgentState(item) ? getWorktreeDotStatus(item) : null}
+              status={
+                hasWorktreeAgentState(item)
+                  ? sessionListDotStatus(getWorktreeDotStatus(item))
+                  : null
+              }
               repoColor={repoLookById.get(item.repoId)?.color ?? DEFAULT_REPO_BADGE_COLOR}
               repoIcon={repoLookById.get(item.repoId)?.icon ?? null}
               hideRepo={groupBy === 'repo' && !view.showProjectName}

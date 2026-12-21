@@ -13,6 +13,9 @@ import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
 import { AGENT_FAILURE_COLOR, AgentQuestionIcon, WorkingRing } from './AgentStateDot'
 
 const STATUS_SLOT_SIZE = 12
+/** A workspace row's status dot; session lines draw theirs the same. */
+export const AGENT_STATUS_DOT_SIZE = 8
+export const AGENT_INACTIVE_DOT_COLOR = 'rgba(115,115,115,0.4)'
 
 export type AgentSpinnerStatus = WorktreeStatus | 'blocked' | 'waiting'
 
@@ -27,7 +30,7 @@ const agentStatusColors = (
   failed: AGENT_FAILURE_COLOR,
   interrupted: colors.textMuted,
   unconfirmed: colors.statusAmber,
-  inactive: 'rgba(115,115,115,0.4)'
+  inactive: AGENT_INACTIVE_DOT_COLOR
 })
 
 const QUIET_STATUSES: ReadonlySet<WorktreeStatus> = new Set(['active', 'done', 'inactive'])
@@ -152,8 +155,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     justifyContent: 'center'
   },
   dot: {
-    width: 8,
-    height: 8,
+    width: AGENT_STATUS_DOT_SIZE,
+    height: AGENT_STATUS_DOT_SIZE,
     borderRadius: radii.pill
   },
   dashedRing: {

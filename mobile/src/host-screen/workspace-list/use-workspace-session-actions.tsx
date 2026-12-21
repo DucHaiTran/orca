@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Copy, ExternalLink, LayoutList } from 'lucide-react-native'
 import { ActionSheetModal, type ActionSheetAction } from '../../components/sheets/ActionSheetModal'
+import { useSessionLineFact } from './session-line-facts-store'
+import { sessionLineSize, shortSessionId } from '../../worktree/session-lines/session-line-meta'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { useCopyPathAction } from '../../platform/clipboard/use-copy-path-action'
@@ -93,6 +95,15 @@ export function useWorkspaceSessionActions({
     onPress: entry.onPress
   })
 
+  // As 9remote's menu header: the agent's short session id and its transcript's size.
+  const fact = useSessionLineFact(menu?.session.paneKey ?? '')
+  const menuSubtitle = [
+    fact?.sessionId ? shortSessionId(fact.sessionId) : '',
+    sessionLineSize(fact?.sizeBytes)
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   const actions: ActionSheetAction[] = menu
     ? [
         {
@@ -127,7 +138,7 @@ export function useWorkspaceSessionActions({
       <ActionSheetModal
         visible={menuOpen}
         title={menu?.session.title}
-        subtitle={menu ? menu.item.displayName || menu.item.branch : undefined}
+        subtitle={menu ? menuSubtitle || menu.item.displayName || menu.item.branch : undefined}
         actions={actions}
         onClose={() => setMenuOpen(false)}
       />

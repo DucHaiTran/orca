@@ -2,16 +2,17 @@ import { agentNoUpdateLabel } from '../../../../../src/shared/agent-status/prese
 import { MobileForkMarkedName } from '../../../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-marked-name'
 import { memo, type ReactNode } from 'react'
-import { Bell } from 'lucide-react-native'
+import { Bell, GitBranch } from 'lucide-react-native'
 import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { formatFileSize } from '../../../../../src/shared/text/format-bytes'
+import { getUiIntlLocale } from '../../../i18n/ui-intl-locale'
+import { sessionLineSize, sessionLineTime } from '../../session-lines/session-line-meta'
 import { Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '../../../../../src/shared/agent-status/presentation/agent-type-label'
 import { SessionLinePressable } from '../../session-lines/SessionLinePressable'
 import type { RuntimeWorktreeAgentRow } from '../../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import { withoutNativeChatVisualDirectiveLines } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
-import { spacing } from '../../../theme/mobile-theme'
+import { spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import {
@@ -46,6 +47,8 @@ type Props = {
   /** Workspace-list session line: the session's name in a larger font, like a tab title. */
   prominent?: boolean
   botOwnerId?: string
+  /** The workspace's branch, first on a session line's second line. */
+  branch?: string
 }
 
 // Match compact desktop DashboardAgentRow: state→identity→message/prompt→age.
@@ -60,7 +63,8 @@ function WorktreeAgentRowComponent({
   onLongPress,
   trailing,
   prominent = false,
-  botOwnerId
+  botOwnerId,
+  branch
 }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -94,9 +98,9 @@ function WorktreeAgentRowComponent({
       : !childRow && dotState === 'unverifiable'
         ? agentNoUpdateLabel(agent, now)
         : formatTimeAgo(timeAt, now, t)
-  // As 9remote's rows: when the session last moved and how big its transcript is, under the title.
+  // As 9remote's rows: when the session last moved and how big its transcript is.
   const meta = sessionLine
-    ? [ts, lineFact?.sizeBytes ? formatFileSize(lineFact.sizeBytes) : null]
+    ? [sessionLineTime(timeAt, now, getUiIntlLocale()), sessionLineSize(lineFact?.sizeBytes)]
         .filter(Boolean)
         .join(' · ')
     : ''
@@ -166,10 +170,20 @@ function WorktreeAgentRowComponent({
       {sessionLine ? (
         <View style={styles.sessionBody}>
           <View style={styles.sessionTitleLine}>{titleLine}</View>
-          {meta ? (
-            <Text style={styles.meta} numberOfLines={1}>
-              {meta}
-            </Text>
+          {meta || branch ? (
+            <View style={styles.metaLine}>
+              {branch ? (
+                <>
+                  <GitBranch size={10} color={colors.textMuted} />
+                  <Text style={[styles.meta, styles.metaBranch]} numberOfLines={1}>
+                    {branch}
+                  </Text>
+                </>
+              ) : null}
+              <Text style={styles.meta} numberOfLines={1}>
+                {meta}
+              </Text>
+            </View>
           ) : null}
         </View>
       ) : (
@@ -213,9 +227,11 @@ const stylesSheet = themedStyleSheet((colors) => ({
     minHeight: 52,
     gap: spacing.sm
   },
-  sessionBody: { flex: 1, minWidth: 0, gap: 2 },
+  sessionBody: { flex: 1, minWidth: 0, gap: 1 },
   sessionTitleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  meta: { fontSize: 12, color: colors.textMuted },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  meta: { fontSize: 11, color: colors.textMuted, fontFamily: typography.monoFamily },
+  metaBranch: { flexShrink: 1, fontStyle: 'italic', marginRight: spacing.sm },
   labelProminent: {
     fontSize: 15,
     color: colors.textPrimary

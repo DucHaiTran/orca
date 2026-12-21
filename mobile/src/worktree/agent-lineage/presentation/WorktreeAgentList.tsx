@@ -39,6 +39,7 @@ type Props = {
   onSessionAction?: (agent: RuntimeWorktreeAgentRow, action: WorkspaceSessionAction) => void
   /** The bot that owns the workspace, marked on each of its session lines. */
   botOwnerId?: string
+  branch?: string
 }
 
 // A parent's direct children: its sub-agent rows, then its spawned lineage agents.
@@ -60,7 +61,8 @@ export function WorktreeAgentList({
   onAgentLongPress,
   fullList = false,
   onSessionAction,
-  botOwnerId
+  botOwnerId,
+  branch
 }: Props) {
   // Only lists that draw agent times tick, so the rest of the host list skips the 30 s clock.
   const now = useSharedNow(30_000)
@@ -144,6 +146,7 @@ export function WorktreeAgentList({
           }
           prominent={fullList}
           botOwnerId={node.depth === 0 ? botOwnerId : undefined}
+          branch={fullList ? branch : undefined}
           trailing={
             <>
               {children.length > 0 ? (
