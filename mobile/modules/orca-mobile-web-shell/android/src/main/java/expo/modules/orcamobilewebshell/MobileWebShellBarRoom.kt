@@ -3,6 +3,9 @@ package expo.modules.orcamobilewebshell
 /** The page's one-way report of where its bar has room for the shell's Recent: a number, never page text. */
 internal const val MOBILE_WEB_SHELL_BAR_OBJECT = "orcaShellBar"
 
+// A page element that wants no Recent over it while it is mounted, e.g. a composer image preview.
+private const val HIDE_RECENT = "document.querySelector('[data-orca-shell-recent=\"hide\"]')"
+
 /** Recent's place, and how the page's bar looks there: its Back's opacity and whether it takes taps. */
 internal data class MobileWebShellBarSlot(val x: Double, val opacity: Double, val tappable: Boolean)
 
@@ -53,6 +56,7 @@ private val BAR_ROOM_SCRIPT = """
   var moved=[],timer=0;
   function place(){
     timer=0;
+    if($HIDE_RECENT){var out=window.$MOBILE_WEB_SHELL_BAR_OBJECT;if(out)out.postMessage('-1');return}
     moved=moved.filter(function(b){return b.isConnected});
     var hit=document.elementFromPoint(x,y);
     var b=hit&&hit.closest('[role="button"],button');
@@ -109,6 +113,7 @@ private val BAR_WATCH_SCRIPT = """
     return text&&box(h).left>innerWidth/2?h:null;
   }
   function place(){
+    if($HIDE_RECENT)return report(-1);
     // Under a menu the bar is only covered: what was moved stays moved.
     if(!small(controlAt(backX)))return report(-2);
     restore();

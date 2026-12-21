@@ -65,8 +65,9 @@ export function ShellRecentButton({
     setFreeAt(pathname)
   }
   const onChat = CHAT_ROUTE.test(pathname.split(/[?#]/)[0] ?? '')
-  const onViewer = onChat && covered && viewer && freeAt === pathname
   const { slot, watch, makeRoom } = bar
+  // A page view that asks for no Recent (see shell-recent-hide) gets none, even beside a viewer's Close.
+  const onViewer = onChat && covered && viewer && freeAt === pathname && slot.kind !== 'own'
   const lastX = useRef<{ pathname: string; x: number } | null>(null)
   useEffect(() => {
     if (slot.kind === 'at') {

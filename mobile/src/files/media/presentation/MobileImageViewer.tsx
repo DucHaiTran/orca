@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Animated,
@@ -51,6 +51,8 @@ export function MobileImageViewer({
   onNext,
   onLoad,
   onError,
+  position,
+  footer,
   onClose
 }: {
   /** Null while the image is still being fetched: the viewer waits, and a set can still be stepped. */
@@ -72,6 +74,10 @@ export function MobileImageViewer({
   /** The image at `uri` loaded, or could not be decoded. */
   onLoad?: () => void
   onError?: () => void
+  /** Where this image sits in its set, e.g. "2 / 5". */
+  position?: string
+  /** Controls along the bottom edge, e.g. a composer image's Remove. */
+  footer?: ReactNode
   onClose: () => void
 }): React.JSX.Element {
   const colors = useMobileColors()
@@ -160,6 +166,17 @@ export function MobileImageViewer({
               }}
             />
           </>
+        ) : null}
+        {position ? (
+          <View
+            style={[styles.position, { top: controlsTop, left: insets.left, right: insets.right }]}
+            pointerEvents="none"
+          >
+            <Text style={styles.positionText}>{position}</Text>
+          </View>
+        ) : null}
+        {footer ? (
+          <View style={[styles.footer, { bottom: insets.bottom + spacing.lg }]}>{footer}</View>
         ) : null}
         <Pressable
           style={({ pressed }) => [
@@ -313,6 +330,23 @@ const stylesSheet = themedStyleSheet((colors) => ({
   statusText: {
     fontSize: typography.bodySize,
     color: colors.textSecondary
+  },
+  position: {
+    position: 'absolute',
+    height: BUTTON_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  positionText: {
+    fontSize: typography.bodySize,
+    fontWeight: '600',
+    color: colors.textPrimary
+  },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center'
   },
   close: {
     position: 'absolute',

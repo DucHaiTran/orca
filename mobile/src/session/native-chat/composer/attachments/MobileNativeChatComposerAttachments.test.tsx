@@ -56,6 +56,9 @@ vi.mock('../../../../i18n/use-mobile-translation', () => ({
 vi.mock('../../../../files/media/presentation/MobileImageViewer', () => ({
   MobileImageViewer: 'MobileImageViewer'
 }))
+vi.mock('../../../../components/sheets/ConfirmModal', () => ({
+  ConfirmModal: 'ConfirmModal'
+}))
 vi.mock('../../visual/MobileImageViewerActions', () => ({
   MobileImageViewerActions: 'MobileImageViewerActions'
 }))
@@ -187,112 +190,6 @@ describe('MobileNativeChatComposerAttachments', () => {
     expect(thumbButton.props.accessibilityHint).toBe('Opens the image full size')
   })
 
-  it('opens the overlay image viewer on thumbnail tap without triggering remove, and vice versa', () => {
-    const openImage = vi.fn<(image: MobileNativeChatViewedImage) => void>()
-    const onRemoveImage = vi.fn<(id: string) => void>()
-    const image: PendingNativeChatImage = {
-      id: 'img-1',
-      path: '/tmp/photo.png',
-      previewUri: DATA_URI_A
-    }
-    const overlays = overlaysWith(openImage)
-    act(() => {
-      renderer = create(
-        <MobileNativeChatRowOverlaysContext.Provider value={overlays}>
-          <MobileNativeChatComposerAttachments
-            images={[image]}
-            files={[]}
-            onRemoveImage={onRemoveImage}
-          />
-        </MobileNativeChatRowOverlaysContext.Provider>
-      )
-    })
-
-    const thumbButton = findButtonByLabel(renderer!.root, 'photo.png')
-    expect(thumbButton.props.disabled).toBeFalsy()
-    act(() => {
-      thumbButton.props.onPress()
-    })
-    expect(openImage).toHaveBeenCalledTimes(1)
-    expect(openImage).toHaveBeenCalledWith({ uri: DATA_URI_A, label: 'photo.png' })
-    expect(onRemoveImage).not.toHaveBeenCalled()
-    expect(nodesByTag(renderer!.root, 'MobileImageViewer')).toHaveLength(0)
-
-    const removeButton = findButtonByLabel(renderer!.root, 'Remove image')
-    expect(removeButton.props.accessibilityRole).toBe('button')
-    act(() => {
-      removeButton.props.onPress()
-    })
-    expect(onRemoveImage).toHaveBeenCalledTimes(1)
-    expect(onRemoveImage).toHaveBeenCalledWith('img-1')
-    expect(openImage).toHaveBeenCalledTimes(1)
-  })
-
-  it('falls back to MobileImageViewer when rendered outside MobileNativeChatRowOverlaysHost and closes cleanly', () => {
-    const onRemoveImage = vi.fn()
-    const images: PendingNativeChatImage[] = [
-      { id: 'img-1', path: '/tmp/first.png', previewUri: DATA_URI_A },
-      { id: 'img-2', path: '/tmp/second.jpg', previewUri: DATA_URI_B }
-    ]
-    act(() => {
-      renderer = create(
-        <MobileNativeChatComposerAttachments
-          images={images}
-          files={[]}
-          onRemoveImage={onRemoveImage}
-          numbered
-        />
-      )
-    })
-
-    const secondThumb = findButtonByLabel(renderer!.root, 'second.jpg')
-    expect(secondThumb.props.disabled).toBeFalsy()
-    act(() => {
-      secondThumb.props.onPress()
-    })
-
-    const viewers = nodesByTag(renderer!.root, 'MobileImageViewer')
-    expect(viewers).toHaveLength(1)
-    expect(viewers[0]!.props.uri).toBe(DATA_URI_B)
-    expect(viewers[0]!.props.label).toBe('second.jpg')
-    expect(onRemoveImage).not.toHaveBeenCalled()
-
-    act(() => {
-      viewers[0]!.props.onClose()
-    })
-    expect(nodesByTag(renderer!.root, 'MobileImageViewer')).toHaveLength(0)
-
-    // Re-open, then remove that image: viewer closes and does not resurrect even if the ID is reused.
-    act(() => {
-      secondThumb.props.onPress()
-    })
-    expect(nodesByTag(renderer!.root, 'MobileImageViewer')).toHaveLength(1)
-
-    act(() => {
-      renderer!.update(
-        <MobileNativeChatComposerAttachments
-          images={[images[0]!]}
-          files={[]}
-          onRemoveImage={onRemoveImage}
-          numbered
-        />
-      )
-    })
-    expect(nodesByTag(renderer!.root, 'MobileImageViewer')).toHaveLength(0)
-
-    act(() => {
-      renderer!.update(
-        <MobileNativeChatComposerAttachments
-          images={[images[0]!, { id: 'img-2', path: '/tmp/third.jpg', previewUri: DATA_URI_B }]}
-          files={[]}
-          onRemoveImage={onRemoveImage}
-          numbered
-        />
-      )
-    })
-    expect(nodesByTag(renderer!.root, 'MobileImageViewer')).toHaveLength(0)
-  })
-
   it('keeps uploading and numbered overlays non-blocking and centers unrenderable image fallbacks', () => {
     const images: PendingNativeChatImage[] = [
       { id: 'img-uploading', path: '', previewUri: DATA_URI_A },
@@ -370,17 +267,11 @@ describe('MobileNativeChatComposerAttachments', () => {
     expect(imgs).toHaveLength(2)
     expect(imgs[0]!.props.source).toEqual({ uri: DATA_URI_A })
     expect(imgs[1]!.props.source).toEqual({ uri: DATA_URI_B })
-
-    const firstButton = findButtonByLabel(renderer!.root, 'orca-pasted-1.png')
-    act(() => {
-      firstButton.props.onPress()
-    })
-    expect(openImage).toHaveBeenCalledWith({ uri: DATA_URI_A, label: 'orca-pasted-1.png' })
   })
 
   it('restores thumbnails via explicit imageSource prop and opens MobileImageViewer with the resolved URI', async () => {
     const { client } = mockRpcClient()
-    readHostChatImageMock.mockResolvedValueOnce(DATA_URI_A)
+    readHostChatImageMock.mockResolvedValue(DATA_URI_A)
     const images: PendingNativeChatImage[] = [
       { id: 'img-group', path: '/host/attachments/u1/image.jpg', previewUri: '' }
     ]
@@ -397,8 +288,9 @@ describe('MobileNativeChatComposerAttachments', () => {
     })
 
     const thumb = findButtonByLabel(renderer!.root, 'image.jpg')
-    act(() => {
+    await act(async () => {
       thumb.props.onPress()
+      await Promise.resolve()
     })
     const viewers = nodesByTag(renderer!.root, 'MobileImageViewer')
     expect(viewers).toHaveLength(1)

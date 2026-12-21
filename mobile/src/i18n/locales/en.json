@@ -4165,7 +4165,10 @@
       "removeImage": "Remove image",
       "uploadingFile": "Uploading {{name}}",
       "removeFile": "Remove {{name}}",
-      "uploadingImage": "Uploading image"
+      "uploadingImage": "Uploading image",
+      "removeImageTitle": "Remove this image?",
+      "removeImageMessage": "It is taken off this message. The file itself is kept.",
+      "removeImageConfirm": "Remove"
     },
     "useImageUpload": {
       "imageCountLimit": "Up to {{max}} images per message. Remove other images or split the screenshot.",

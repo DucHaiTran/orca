@@ -21,9 +21,8 @@ import type { PendingNativeChatImage } from './mobile-native-chat-image-attachme
 import type { PendingNativeChatFile } from './mobile-native-chat-file-attachment'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { MobileNativeChatRowOverlaysContext } from '../../transcript/message-actions/mobile-native-chat-row-overlays'
-import { useContext, useState } from 'react'
-import { MobileImageViewer } from '../../../../files/media/presentation/MobileImageViewer'
-import { MobileImageViewerActions } from '../../visual/MobileImageViewerActions'
+import { useCallback, useContext, useState } from 'react'
+import { ComposerImageGallery } from './ComposerImageGallery'
 import { chatTextAttachmentName } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 
 const THUMB_SIZE = 58
@@ -133,31 +132,13 @@ export function MobileNativeChatComposerAttachments({
   const t = useMobileTranslation()
   const locale = useMobileUiLocale()
   const onOpenFile = useMobileNativeChatOpenFile()
-  const { openImage, imageSource: contextImageSource } = useContext(
-    MobileNativeChatRowOverlaysContext
-  )
+  const { imageSource: contextImageSource } = useContext(MobileNativeChatRowOverlaysContext)
   const resolvedImageSource = imageSource ?? contextImageSource
-  const [localPreview, setLocalPreview] = useState<{
-    readonly id: string
-    readonly uri: string
-    readonly label: string
-  } | null>(null)
-  const activeLocalPreview =
-    !openImage && localPreview !== null && images.some((image) => image.id === localPreview.id)
-      ? localPreview
-      : null
-  if (localPreview !== null && activeLocalPreview === null) {
-    setLocalPreview(null)
-  }
+  // The composer's own viewer, for swiping between and removing its images.
+  const [galleryFrom, setGalleryFrom] = useState<string | null>(null)
+  const closeGallery = useCallback(() => setGalleryFrom(null), [])
   if (images.length === 0 && files.length === 0) {
     return null
-  }
-  const openPreview = (id: string, uri: string, label: string): void => {
-    if (openImage) {
-      openImage({ uri, label })
-    } else {
-      setLocalPreview({ id, uri, label })
-    }
   }
   const pastedText = t('chat.textAttachmentPreview.pastedText', 'Pasted text')
   return (
@@ -176,7 +157,7 @@ export function MobileNativeChatComposerAttachments({
             index={index}
             numbered={numbered}
             imageSource={resolvedImageSource}
-            onOpen={(uri, label) => openPreview(image.id, uri, label)}
+            onOpen={() => setGalleryFrom(image.id)}
             onRemove={onRemoveImage}
           />
         ))}
@@ -221,12 +202,14 @@ export function MobileNativeChatComposerAttachments({
           </View>
         ))}
       </ScrollView>
-      {activeLocalPreview ? (
-        <MobileImageViewer
-          uri={activeLocalPreview.uri}
-          label={activeLocalPreview.label}
-          actions={MobileImageViewerActions}
-          onClose={() => setLocalPreview(null)}
+      {galleryFrom !== null && images.length > 0 ? (
+        <ComposerImageGallery
+          images={images}
+          startId={galleryFrom}
+          imageSource={resolvedImageSource}
+          labelOf={(image) => imageLabel(image.path, t)}
+          onRemove={onRemoveImage}
+          onClose={closeGallery}
         />
       ) : null}
     </>
