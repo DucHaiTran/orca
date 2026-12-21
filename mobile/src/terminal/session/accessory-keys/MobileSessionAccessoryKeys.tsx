@@ -9,7 +9,10 @@ import {
   type ScrollViewInstance
 } from 'react-native'
 import { ClipboardPaste, Ellipsis } from 'lucide-react-native'
-import { createTerminalLiveAccessoryInput } from '../../live-input/terminal-live-accessory-input'
+import {
+  createTerminalLiveAccessoryInput,
+  type TerminalLiveAccessoryInput
+} from '../../live-input/terminal-live-accessory-input'
 import { TERMINAL_ACCESSORY_REPEAT_DELAY_MS } from '../../key-input/terminal-accessory-repeat'
 import {
   TERMINAL_ACCESSORY_KEY_DEFINITIONS,
@@ -41,6 +44,11 @@ import { useKeyboardButtonPresses } from './use-keyboard-button-presses'
 import { useKeyboardHoldRelease } from './use-keyboard-hold-release'
 import { MobileTerminalPhoneDockKeys } from './MobileTerminalPhoneDockKeys'
 import { MobileTerminalToolbar } from './MobileTerminalToolbar'
+import { MobileTerminalKeyPad } from './key-pad/MobileTerminalKeyPad'
+import {
+  terminalKeyPadInput,
+  type TerminalKeyPadSendKey
+} from '../../key-input/terminal-key-pad-keys'
 
 type PreparedPress = ReturnType<MobileSessionController['prepareAccessoryPress']>
 
@@ -56,6 +64,7 @@ const SENT_AT_KEYDOWN: PreparedPress = { tap: async () => false, hold: () => {} 
  * `phoneBar`: the installed app's toolbar pill on a phone, in the user's order, with Shortcuts
  * opening the full keys above it.
  * `sheet`: the scrolling row inside ⋯ on the phone, without its own ⋯.
+ * With the two-row key pad on, `row` and `phoneBar` show the pad in place of their row or pill.
  */
 export type TerminalAccessoryKeysVariant = 'row' | 'phoneBar' | 'sheet'
 
@@ -97,6 +106,7 @@ export function MobileSessionAccessoryKeys({
     terminals,
     smartRailEnabled
   } = controller
+  const keyPad = variant !== 'sheet' && controller.keyPad?.enabled ? controller.keyPad : null
   const accessoryPresses = useRef(new Map<string, PreparedPress>())
   const keyboardPresses = useKeyboardButtonPresses()
   const scrollRef = useRef<ScrollViewInstance>(null)
@@ -126,9 +136,17 @@ export function MobileSessionAccessoryKeys({
   // Held Shift, Ctrl or Alt turn a key into its combo and are used up when it sends; keys that take none send as they are.
   const prepareBuiltInPress = (key: TerminalAccessoryKey): PreparedPress => {
     const chord = dockKeys.chordInput(key.id)
-    const press = prepareAccessoryPress(chord ?? createTerminalLiveAccessoryInput(key))
+    return preparePress(chord ?? createTerminalLiveAccessoryInput(key), chord !== null)
+  }
+  // A pad key adds held modifiers to the ones it carries itself.
+  const prepareKeyPadPress = (key: TerminalKeyPadSendKey): PreparedPress => {
+    const press = terminalKeyPadInput(key, dockKeys.modifiers)
+    return press ? preparePress(press.input, press.usesHeld) : SENT_AT_KEYDOWN
+  }
+  const preparePress = (input: TerminalLiveAccessoryInput, usesHeld: boolean): PreparedPress => {
+    const press = prepareAccessoryPress(input)
     const takeChord = () => {
-      if (chord) {
+      if (usesHeld) {
         dockKeys.takeModifiers()
       }
     }
@@ -145,18 +163,22 @@ export function MobileSessionAccessoryKeys({
   }
   const sendSmartKey = (key: AgentSmartKey) => sendAgentSmartKey(controller, key)
   // A key fires on release; ⌫ and the arrows repeat while held. The open keys pass their own touch.
-  const builtInPressProps = (key: TerminalAccessoryKey, keyTouch: KeyRowTouch = touch) => ({
+  const builtInPressProps = (
+    key: TerminalAccessoryKey,
+    keyTouch: KeyRowTouch = touch,
+    prepare: () => PreparedPress = () => prepareBuiltInPress(key)
+  ) => ({
     disabled: !canSend,
     onPressIn: (event: GestureResponderEvent) => {
       keyTouch.arm(key.id)
       if (!key.repeatable) {
         return
       }
-      const prepared = prepareBuiltInPress(key)
+      const prepared = prepare()
       accessoryPresses.current.set(key.id, prepared)
       keyboardHold.pressIn(key.id, event, () => accessoryPresses.current.delete(key.id))
       if (event.type === 'keydown') {
-        if (variant === 'phoneBar') {
+        if (variant === 'phoneBar' || keyPad) {
           keyboardPresses.start(key.id)
         }
         prepared.hold(TERMINAL_ACCESSORY_REPEAT_DELAY_MS)
@@ -175,7 +197,7 @@ export function MobileSessionAccessoryKeys({
         : (key.repeatable &&
             !isAccessibilityClick(event) &&
             accessoryPresses.current.get(key.id)) ||
-          prepareBuiltInPress(key)
+          prepare()
       accessoryPresses.current.delete(key.id)
       keyTouch.fire(key.id, event, () => void prepared.tap())
     },
@@ -202,8 +224,31 @@ export function MobileSessionAccessoryKeys({
       <Text style={styles.keyText}>{key.label}</Text>
     </Pressable>
   )
+  const expanded = dockHeight !== null
+  const keyPadRows = keyPad ? (
+    <MobileTerminalKeyPad
+      controller={controller}
+      pad={keyPad}
+      sendKeyProps={(key, repeat, keyTouch) =>
+        builtInPressProps(
+          {
+            id: key.id,
+            label: key.label,
+            bytes: '',
+            accessibilityLabel: key.name,
+            repeatable: repeat
+          },
+          keyTouch,
+          () => prepareKeyPadPress(key)
+        )
+      }
+      onSendKey={(key) => void prepareKeyPadPress(key).tap()}
+      shortcutsOpen={expanded}
+      onShortcuts={onMoreKeys ?? (() => {})}
+      controls={toolbar}
+    />
+  ) : null
   if (variant === 'phoneBar') {
-    const expanded = dockHeight !== null
     return (
       <>
         {/* Mounted only while open, above the toolbar, so assistive tech reads it before the pill. */}
@@ -220,23 +265,28 @@ export function MobileSessionAccessoryKeys({
             onCollapse={onCollapseDock ?? (() => {})}
           />
         ) : null}
-        <MobileTerminalToolbar
-          controller={controller}
-          touch={touch}
-          scrollRef={scrollRef}
-          pressProps={(key) => builtInPressProps(key)}
-          shortcutsOpen={expanded}
-          onShortcuts={onMoreKeys ?? (() => {})}
-          trailing={toolbar?.trailing}
-          status={toolbar?.status}
-          statusShown={toolbar?.statusShown ?? false}
-          width={toolbar?.width ?? 0}
-          maxPadBottom={toolbar?.maxPadBottom ?? 0}
-          smartKeys={smartKeys}
-          onSmartKey={sendSmartKey}
-        />
+        {keyPadRows ?? (
+          <MobileTerminalToolbar
+            controller={controller}
+            touch={touch}
+            scrollRef={scrollRef}
+            pressProps={(key) => builtInPressProps(key)}
+            shortcutsOpen={expanded}
+            onShortcuts={onMoreKeys ?? (() => {})}
+            trailing={toolbar?.trailing}
+            status={toolbar?.status}
+            statusShown={toolbar?.statusShown ?? false}
+            width={toolbar?.width ?? 0}
+            maxPadBottom={toolbar?.maxPadBottom ?? 0}
+            smartKeys={smartKeys}
+            onSmartKey={sendSmartKey}
+          />
+        )}
       </>
     )
+  }
+  if (keyPadRows) {
+    return keyPadRows
   }
   return (
     <View

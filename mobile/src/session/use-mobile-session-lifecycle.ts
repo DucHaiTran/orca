@@ -16,11 +16,13 @@ import {
   loadCustomKeys,
   subscribeStoredCustomKeys
 } from '../terminal/key-input/terminal-custom-keys'
+import { useTerminalKeyPad } from '../terminal/key-input/terminal-key-pad'
 import type { MobileSessionTabReconciliationModel } from './tabs/use-mobile-session-tab-reconciliation'
 
 export function useMobileSessionLifecycle(scope: MobileSessionTabReconciliationModel) {
   const shellStorage = useShellStorage()
   const padAvailable = useDirectionPadAvailable()
+  const keyPad = useTerminalKeyPad()
   const [customKeysLoaded, setCustomKeysLoaded] = useState(false)
   const [accessoryLayoutLoaded, setAccessoryLayoutLoaded] = useState(false)
   const {
@@ -213,7 +215,8 @@ export function useMobileSessionLifecycle(scope: MobileSessionTabReconciliationM
     })
   }, [connState, scheduleDelayedAction, subscribeToTerminal, terminalResume, unsubscribeTerminal])
   return {
-    accessoryPreferencesReady: customKeysLoaded && accessoryLayoutLoaded,
+    keyPad,
+    accessoryPreferencesReady: customKeysLoaded && accessoryLayoutLoaded && keyPad !== null,
     pendingForegroundRecoveryRef
   }
 }

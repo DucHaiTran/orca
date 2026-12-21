@@ -455,6 +455,62 @@
     "count": 1
   },
   {
+    "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
+    "kind": "object-property:label",
+    "text": "ESC",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
+    "kind": "object-property:label",
+    "text": "⌫WORD",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
+    "kind": "object-property:label",
+    "text": "DEL",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
+    "kind": "object-property:label",
+    "text": "PGUP",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
+    "kind": "object-property:label",
+    "text": "TAB",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
+    "kind": "object-property:label",
+    "text": "CTRL",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
+    "kind": "object-property:label",
+    "text": "ALT",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/terminal/key-input/terminal-key-pad-keys.ts",
+    "kind": "object-property:label",
+    "text": "PGDN",
+    "dynamic": false,
+    "count": 1
+  },
+  {
     "filePath": "mobile/src/terminal/key-input/terminal-key-definitions.ts",
     "kind": "object-property:accessibilityLabel",
     "text": "Backspace",
@@ -810,6 +866,34 @@
     "filePath": "mobile/src/ui/theme/typography.ts",
     "kind": "object-property:title",
     "text": "title3",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/source-control/graph/mobile-git-graph-commit-menu.ts",
+    "kind": "object-property:placeholder",
+    "text": "feature/name",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/source-control/graph/mobile-git-graph-commit-menu.ts",
+    "kind": "object-property:placeholder",
+    "text": "v1.0.0",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/source-control/graph/mobile-git-graph-remotes-menu.ts",
+    "kind": "object-property:placeholder",
+    "text": "origin",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "mobile/src/source-control/graph/mobile-git-graph-remotes-menu.ts",
+    "kind": "object-property:placeholder",
+    "text": "git@github.com:owner/repo.git",
     "dynamic": false,
     "count": 1
   }

@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { cn } from '@/lib/class-names'
 import { useNativeChatVisualOwner } from '@/components/native-chat/media/visuals/native-chat-visual-owner'
 import { readStructuredAgentSessionItem } from '@/runtime/native-chat/journal/structured-agent-session-journal-reads'
@@ -32,10 +33,8 @@ export function NativeChatPromptsDialog({ items, activeId, messages, onPick, onC
   const locale = useIntlLocale()
   const owner = useNativeChatVisualOwner()
   const listRef = useRef<HTMLOListElement | null>(null)
-  const times = useMemo(
-    () => getNativeChatMessageTimeFormatter(locale, getNativeChatMessageDay(Date.now())),
-    [locale]
-  )
+  const today = useNowSnapshot(30_000, getNativeChatMessageDay)
+  const times = useMemo(() => getNativeChatMessageTimeFormatter(locale, today), [locale, today])
   // Opens on the prompt the reader is at, or on the newest.
   useLayoutEffect(() => {
     const list = listRef.current

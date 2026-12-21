@@ -53,7 +53,7 @@ function parseStoredCustomKeys(raw: string | null): CustomKey[] {
 }
 
 // Propagate read failures so writes cannot invent an empty baseline; malformed stored keys may be replaced.
-async function readStoredCustomKeys(): Promise<CustomKey[]> {
+export async function readStoredCustomKeys(): Promise<CustomKey[]> {
   return parseStoredCustomKeys(await AsyncStorage.getItem(CUSTOM_ACCESSORY_KEYS_STORAGE_KEY))
 }
 

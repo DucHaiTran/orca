@@ -22,7 +22,7 @@ export function isAccessibilityClick(event: GestureResponderEvent): boolean {
 
 // The phone dock's open keys read the finger from the page's own touch event, which keeps its
 // points in `touches`; the row is left as it was, cancelled by its sideways scroll on the page.
-function touchPoint(event: GestureResponderEvent, fromPage: boolean) {
+export function touchPoint(event: GestureResponderEvent, fromPage: boolean) {
   return (fromPage && event.nativeEvent.touches?.[0]) || event.nativeEvent
 }
 
@@ -40,13 +40,16 @@ export function useTerminalKeyRowTouch({
   scrollRef,
   latest,
   cancelAccessoryRepeat,
-  vertical = false
+  vertical = false,
+  followsPageTouch = vertical
 }: {
   scrollRef: RefObject<ScrollViewInstance | null>
   latest: AgentSmartKeySet | null
   cancelAccessoryRepeat: () => void
   /** The phone dock's open keys, which scroll up and down. */
   vertical?: boolean
+  /** Reads the finger from the page's own touch, so any drag past the slop ends a press at once. */
+  followsPageTouch?: boolean
 }) {
   const [shown, setShown] = useState(latest)
   const touchRef = useRef({ down: false, moved: false, x: 0, y: 0 })
@@ -105,12 +108,12 @@ export function useTerminalKeyRowTouch({
     cancelPresses,
     rowTouchHandlers: {
       onTouchStart: (event: GestureResponderEvent) => {
-        const { pageX, pageY } = touchPoint(event, vertical)
+        const { pageX, pageY } = touchPoint(event, followsPageTouch)
         touchRef.current = { down: true, moved: false, x: pageX, y: pageY }
         clearSettleTimer()
       },
       onTouchMove: (event: GestureResponderEvent) => {
-        const { pageX, pageY } = touchPoint(event, vertical)
+        const { pageX, pageY } = touchPoint(event, followsPageTouch)
         const start = touchRef.current
         if (!start.moved && Math.hypot(pageX - start.x, pageY - start.y) > PRESS_MOVE_SLOP) {
           start.moved = true
