@@ -28,6 +28,7 @@ export function RecentRepoHeader({
   expanded,
   onToggleMenu,
   target,
+  offline,
   onOpenGraph,
   onOpenHistory,
   onRemove,
@@ -42,6 +43,8 @@ export function RecentRepoHeader({
   onToggleMenu: () => void
   /** Where its Git Graph and Agent history open; null until a computer has listed the repo. */
   target: RecentRepoTarget | null
+  /** The target's computer can't be reached. */
+  offline: boolean
   onOpenGraph: () => void
   onOpenHistory: () => void
   onRemove: () => void
@@ -53,7 +56,7 @@ export function RecentRepoHeader({
   const clipboard = useClipboardWriter()
   const Chevron = folded ? ChevronRight : ChevronDown
   const actions: { key: string; icon: LucideIcon; label: string; onPress: () => void }[] = [
-    ...(target?.graph
+    ...(target?.graph && !offline
       ? [
           {
             key: 'graph',
@@ -63,7 +66,7 @@ export function RecentRepoHeader({
           }
         ]
       : []),
-    ...(target
+    ...(target && !offline
       ? [
           {
             key: 'history',

@@ -27,7 +27,8 @@ internal fun mobileWebShellBarSlot(message: String?): MobileWebShellBarSlot? {
 
 /**
  * Keeps reporting Recent's centre on the page's bar: far right on a bar with nothing there, else second from
- * the right, with any other button moved beside Back. -1: the page draws its own Recent or shows an image.
+ * the right, with any other button moved beside Back. -1: the page draws its own Recent, shows an image,
+ * or slid its bar aside for a side bar.
  * -2: no bar in reach.
  */
 internal fun mobileWebShellBarWatchScript(
@@ -47,7 +48,7 @@ private val BAR_WATCH_SCRIPT = """
   (function(y,backX,rightX,step){
   if(window.__orcaBarRoom)window.__orcaBarRoom();
   if(!document.body)return;
-  var STEADY_MS=60,EMPTY_MS=450,moved=[],soon=0,settled=0,steady=0,seen=null,since=0,told=null;
+  var STEADY_MS=60,EMPTY_MS=450,moved=[],back=null,soon=0,settled=0,steady=0,seen=null,since=0,told=null;
   function hitAt(x){return document.elementFromPoint(x,y)}
   function controlAt(x){var h=hitAt(x);return h&&h.closest('[role="button"],[role="link"],button,a')}
   function box(e){return e.getBoundingClientRect()}
@@ -96,8 +97,16 @@ private val BAR_WATCH_SCRIPT = """
       return [b,'translateX('+(backX+step*(i+1)-(c.left+c.right)/2)+'px)'];
     })};
   }
+  // The page slid its bar aside, as for a side bar: its Back is on screen or past the edge, but not in its place.
+  function slid(){
+    if(!back||!back.isConnected)return false;
+    var at=controlAt(backX),r=box(back);
+    if(at!==back&&small(at))return false;
+    return r.width>0&&Math.abs((r.left+r.right)/2-backX)>12;
+  }
   function place(){
     if($HIDE_RECENT)return report(-1);
+    if(slid()){told=seen=-1;return report(-1)}
     // Under a menu the bar is only covered: what was moved stays moved.
     if(!small(controlAt(backX)))return report(-2);
     restore();
@@ -105,7 +114,7 @@ private val BAR_WATCH_SCRIPT = """
     if(next.x!==seen){seen=next.x;since=now}
     // A bar still sliding in or filling up reads as empty on the right, so that answer has to last.
     var left=next.x===told||next.x===-1?0:since+(next.x===rightX?EMPTY_MS:STEADY_MS)-now;
-    if(left<=0){moved=next.aside;told=next.x;report(told)}
+    if(left<=0){back=controlAt(backX);moved=next.aside;told=next.x;report(told)}
     else{clearTimeout(steady);steady=setTimeout(place,left)}
     move();
     // What this pass wrote is not the page changing.

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Pressable, Text, type HostInstance } from 'react-native'
+import { Pressable, Text, View, type HostInstance } from 'react-native'
 import {
   CalendarClock,
   ChevronLeft,
@@ -21,7 +21,7 @@ import { StatusDot } from '../components/feedback/StatusDot'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { useRefreshHint } from '../query/refresh-hint'
 import { requestSessionLinesReload } from './workspace-list/session-line-facts-store'
-import { pressedStyle, spacing, type } from '../theme/mobile-theme'
+import { layout, pressedStyle, spacing, type } from '../theme/mobile-theme'
 import { triggerSelection } from '../platform/haptics/haptics'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useCalmConnectionState } from '../transport/connection/calm-connection-state'
@@ -32,6 +32,7 @@ import {
 } from '../transport/connection/connection-health'
 import { useHostOfflineBanner } from '../components/host-connection/HostOfflineBanner'
 import { formatOfflineAsOfTime } from '../components/host-connection/offline-as-of-time'
+import { useOfflineHosts } from '../navigation/recent/host-offline-status'
 import type { HostScreenController } from './use-host-screen-controller'
 import { HostSharedLinksSheet } from './host-shared-links-sheet'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
@@ -42,15 +43,15 @@ function isErrorVerdict(v: ConnectionVerdict): boolean {
   return isConnectionOutage(v) || v.kind === 'auth-failed'
 }
 
-/** The computer's one status line: under the page title, and under the bar title once scrolled.
- *  Offline, it says since when, and the page title's copy offers the one Reconnect. */
+/** The computer's status: a short line under the bar title and, offline, a full-width line below
+ *  the bar that says since when and offers Reconnect. */
 export function HostConnectionStatus({
   controller,
-  withReconnect = false
+  inLine = false
 }: {
   controller: HostScreenController
-  /** The page title's line, which has room for Reconnect; the bar's stays one quiet line. */
-  withReconnect?: boolean
+  /** The full-width line, which has room for the whole sentence and Reconnect. */
+  inLine?: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -71,11 +72,13 @@ export function HostConnectionStatus({
       hasData: true,
       asOf: catalog.readAt
     })?.asOf ?? null
+  // The app's own clock on this drop, so Recent and this page name the same time.
+  const appOfflineSince = useOfflineHosts()[controller.hostId]?.since ?? null
   // A relay's own reason (sign in, computer off) says more than a time.
   const offlineSince =
     outage && !connectionVerdict.detail && offlineAsOf !== null
       ? t('hostScreen.hostScreenHeader.offlineSince', 'Offline since {{time}}', {
-          time: formatOfflineAsOfTime(offlineAsOf, t, uiLocale)
+          time: formatOfflineAsOfTime(appOfflineSince ?? offlineAsOf, t, uiLocale)
         })
       : null
   const statusText =
@@ -92,20 +95,13 @@ export function HostConnectionStatus({
               hostDisplay.descriptorLine ??
               t('connection.connectionHealth.connected', 'Connected'))
             : connectionVerdict.label
-  // A list with nothing to show offers Reconnect in its own body instead.
-  const shownRows = controller.feed
-    ? controller.sectionsResult.sections.length
-    : controller.displayWorktrees.length
-  const reconnect = withReconnect && outage && shownRows > 0 ? controller.reconnect : null
-  return (
-    <>
-      {calmed ? (
-        <StatusDot state={presentedConnState} />
-      ) : (
-        <StatusDot state={connState} verdict={connectionVerdict} />
-      )}
-      <NavBarSubtitleText>{statusText}</NavBarSubtitleText>
-      {reconnect ? (
+  // The line under the bar says it in full, with Reconnect; the title keeps one short word.
+  const { reconnect } = controller
+  const lineShown = outage && reconnect !== null && hasShownRows(controller)
+  if (inLine) {
+    return lineShown ? (
+      <View style={styles.line} accessibilityLiveRegion="polite">
+        <Text style={styles.lineText}>{statusText}</Text>
         <Pressable
           style={({ pressed }) => [styles.reconnect, pressed && pressedStyle]}
           onPress={() => {
@@ -118,14 +114,29 @@ export function HostConnectionStatus({
             {t('hostScreen.hostScreenHeader.reconnect', 'Reconnect')}
           </Text>
         </Pressable>
-      ) : null}
+      </View>
+    ) : null
+  }
+  return (
+    <>
+      {calmed ? (
+        <StatusDot state={presentedConnState} />
+      ) : (
+        <StatusDot state={connState} verdict={connectionVerdict} />
+      )}
+      <NavBarSubtitleText>
+        {lineShown ? t('recent.computer.offline', 'Offline') : statusText}
+      </NavBarSubtitleText>
     </>
   )
 }
 
-// Reconnect is a 44 pt target around the subtitle's 16 pt line; the overhang keeps the title block's height.
-const RECONNECT_TARGET = 44
-const RECONNECT_OVERHANG = -(RECONNECT_TARGET - type.navSubtitle.lineHeight) / 2
+// A list with nothing to show offers Reconnect in its own body instead.
+function hasShownRows(controller: HostScreenController): boolean {
+  return controller.feed
+    ? controller.sectionsResult.sections.length > 0
+    : controller.displayWorktrees.length > 0
+}
 
 export function HostScreenHeader({ controller }: { controller: HostScreenController }) {
   const t = useMobileTranslation()
@@ -255,7 +266,7 @@ export function HostScreenHeader({ controller }: { controller: HostScreenControl
           </>
         }
         title={hostDisplay.title}
-        subtitle={<HostConnectionStatus controller={controller} withReconnect />}
+        subtitle={<HostConnectionStatus controller={controller} />}
         refreshing={showRefreshLine}
         trailing={
           <NavBarButton
@@ -267,6 +278,7 @@ export function HostScreenHeader({ controller }: { controller: HostScreenControl
           />
         }
       />
+      <HostConnectionStatus controller={controller} inLine />
       {!hidden ? (
         <PullDownMenu
           visible={menuOpen}
@@ -287,13 +299,22 @@ export function HostScreenHeader({ controller }: { controller: HostScreenControl
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  // Right-aligned on the subtitle line, like a section's link.
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: layout.screenInset
+  },
+  lineText: {
+    ...type.navSubtitle,
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: spacing.sm,
+    color: colors.textSecondary
+  },
   reconnect: {
-    marginLeft: 'auto',
-    minHeight: RECONNECT_TARGET,
-    marginVertical: RECONNECT_OVERHANG,
-    paddingHorizontal: spacing.md,
-    marginRight: -spacing.md,
+    minHeight: 44,
+    flexShrink: 0,
+    paddingHorizontal: layout.screenInset,
     justifyContent: 'center'
   },
   reconnectText: {

@@ -1,6 +1,6 @@
 # Orca Harry và Orca Dev: các tính năng đã tùy biến
 
-Cập nhật: 22/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+2** (versionCode 54, gói `com.stably.orca.mobile.four`).
+Cập nhật: 22/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+3** (versionCode 55, gói `com.stably.orca.mobile.four`).
 
 Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết mình đã sửa gì, nằm ở đâu, chỗ nào dễ xung đột.
 
@@ -39,6 +39,11 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Repo vẫn được giữ trong danh sách cho đến khi người dùng xóa khỏi Recent.
 - Các nút **Home** (về Feed), **Agents**, **Bots**, **Xóa lịch sử Recent** (có xác nhận).
 - Sửa lỗi: mở session từ Recent rồi bấm Back thì về đúng danh sách.
+- **Computer offline** (Harry gọi bảng này là "màn hình gần đây"):
+  - Dòng "Offline since …" kèm nút Reconnect; mọi dòng của computer đó mờ đi, không mở được, và tự sáng lại khi kết nối lại. Menu ⋯ của dòng mờ chỉ còn Copy và Remove.
+  - Chỉ coi là offline sau 5 giây mất kết nối (10 giây nếu từ lúc mở app chưa kết nối được lần nào). Giờ điện thoại ngủ không tính (`host-offline-track.ts`).
+  - App theo dõi kết nối (`HostOfflineTracker.tsx`) rồi chia sẻ cho trang của host qua khóa `orca:hostOffline`, gồm cả tên các computer. Trang chỉ ghi vào khóa này để nhờ app kết nối lại.
+- **Chấm ở đầu dòng là trạng thái session**: xanh khi đang chạy, xám khi nghỉ, dấu hỏi khi chờ trả lời. Màu của computer chỉ còn ở tên. Trạng thái lấy từ danh sách mà Home hoặc trang computer đang đọc sẵn (`use-recent-agent-reads.ts`), không hỏi thêm host; dữ liệu cũ quá 1 phút thì không hiện chấm.
 
 ### Danh sách workspace và màn hình computer
 - Gộp các nhánh và worktree của cùng một git repo thành một project (tùy chọn, mặc định bật). Workspace do bot tạo có huy hiệu bot.
@@ -50,6 +55,7 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
   - Chấm xanh khi session đang chạy, chấm xám khi không. Chấm nhỏ bằng chấm của nhánh; nhánh chỉ xanh khi có thứ đang chạy thật.
   - Tự cập nhật, kèm nút refresh.
 - Hiệu ứng khi chạm và nhấn giữ rõ hơn.
+- Khi computer offline, giờ mất kết nối và nút Reconnect nằm ở một dòng riêng dưới thanh trên cùng, không đè lên nút Recent.
 - Từ 1.4.318, màn hình computer **giữ dòng của mình** (`WorktreeListRow`, `HostSectionHeader`), không dùng dòng "Simple" của Orca gốc. Có thêm phần của Orca gốc: gom workspace không đụng tới trong 48 giờ vào dòng "N more", và tự bỏ dấu chưa đọc khi mở workspace.
 - Mục **This phone** (gộp nhánh theo repo) trong bảng Workspace options chỉ hiện ở màn hình computer, nơi nó có tác dụng.
 

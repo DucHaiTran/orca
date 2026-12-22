@@ -66,6 +66,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   quickButton: {
     flex: 1,
+    minWidth: 0,
     minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
@@ -75,6 +76,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: colors.sheetGroup,
     paddingHorizontal: spacing.sm
   },
-  quickClear: { flex: 0, width: 48 },
+  // `flex: 0` shrinks to nothing in a page, which pushed the button off the edge.
+  quickClear: { flexGrow: 0, flexShrink: 0, flexBasis: 48 },
   quickLabel: { fontSize: 14, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 }
 }))

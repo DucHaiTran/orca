@@ -17,13 +17,12 @@ import {
   type LucideIcon
 } from 'lucide-react-native'
 import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
-import { AgentStateDot } from '../../agents/presentation/AgentStateDot'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
+import { SessionActivityDot } from '../../worktree/session-lines/SessionActivityDot'
+import { RecentStatusDot } from './RecentStatusDot'
 import { RecentBotFace } from './RecentBotFace'
-import { HostColorDot } from '../../host-descriptors/HostColorMark'
 import { useHostColor } from '../../host-descriptors/host-colors'
-import { useHostProfile } from '../../host-catalog/use-host-profile'
-import { useHostDisplay } from '../../host-descriptors/use-host-display'
+import { useRecentHostName } from './use-recent-host-name'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
@@ -33,6 +32,7 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { showToast } from '../../ui/components/Toast'
 import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
+import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import type { RecentLiveSession } from './recent-live-sessions'
 import type { RecentScreen, RecentScreenKind } from './recent-screens'
 import { recentBotOwnerOf } from './recent-repos'
@@ -103,6 +103,8 @@ function sessionIdOf(item: RecentItem): string | null {
 
 export function RecentScreenRow({
   item,
+  agent,
+  offline,
   nowMs,
   expanded,
   onToggleMenu,
@@ -113,6 +115,10 @@ export function RecentScreenRow({
   sessionItems
 }: {
   item: RecentItem
+  /** The row's agent as a current list read has it, for its status. */
+  agent?: RuntimeWorktreeAgentRow
+  /** Its computer can't be reached: dimmed, and nothing that needs the computer is offered. */
+  offline: boolean
   nowMs: number
   expanded: boolean
   onToggleMenu: () => void
@@ -128,7 +134,7 @@ export function RecentScreenRow({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const clipboard = useClipboardWriter()
-  const hostName = useHostDisplay(useHostProfile(item.entry.hostId)).title
+  const hostName = useRecentHostName(item.entry.hostId)
   const { entry, live } = item
   const agentType = live?.agent?.agentType ?? entry.agentType
   const Icon = KIND_ICON[entry.kind]
@@ -139,7 +145,8 @@ export function RecentScreenRow({
   const botOwnerId =
     live?.botOwnerId ?? entry.botOwnerId ?? recentBotOwnerOf(entry.hostId, entry.targetId)
   const ownerName = useSessionBotOwnerName(entry.kind === 'bot' ? undefined : botOwnerId)
-  const sessionMenu = sessionTarget && sessionItems ? sessionItems(sessionTarget, ownerName) : []
+  const sessionMenu =
+    !offline && sessionTarget && sessionItems ? sessionItems(sessionTarget, ownerName) : []
   const notes = sessionMenu.filter((menuItem) => menuItem.note)
   const copy = (text: string, done: string) => {
     void clipboard.writeText(text).then(
@@ -154,8 +161,17 @@ export function RecentScreenRow({
     destructive?: boolean
     onPress: () => void
   }[] = [
-    { key: 'open', icon: SquareArrowOutUpRight, label: t('recent.open', 'Open'), onPress: onOpen },
-    ...(onOpenGraph
+    ...(offline
+      ? []
+      : [
+          {
+            key: 'open',
+            icon: SquareArrowOutUpRight,
+            label: t('recent.open', 'Open'),
+            onPress: onOpen
+          }
+        ]),
+    ...(onOpenGraph && !offline
       ? [
           {
             key: 'graph',
@@ -210,19 +226,20 @@ export function RecentScreenRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${kindLabel(entry.kind, t)}: ${entry.title}${place ? `, ${place}` : ''}`}
-        onPress={onOpen}
+        accessibilityState={{ disabled: offline }}
+        onPress={offline ? undefined : onOpen}
         onLongPress={onToggleMenu}
         delayLongPress={400}
-        style={({ pressed }) => [styles.row, pressed && pressedStyle]}
+        style={({ pressed }) => [styles.row, pressed && !offline && pressedStyle]}
       >
         <View style={styles.dotSlot}>
-          {live?.agent ? (
-            <AgentStateDot state={agentDotState(live.agent, nowMs)} />
-          ) : live ? (
-            <View style={[styles.liveDot, { backgroundColor: colors.statusGreen }]} />
+          {offline ? null : agent ? (
+            <RecentStatusDot state={agentDotState(agent, nowMs)} />
+          ) : live && !live.agent ? (
+            <SessionActivityDot active={false} />
           ) : null}
         </View>
-        <View style={styles.iconSlot}>
+        <View style={[styles.iconSlot, offline && styles.offline]}>
           {entry.kind === 'bot' && entry.botId ? (
             <RecentBotFace name={entry.title} avatar={entry.botAvatar} />
           ) : agentType ? (
@@ -239,7 +256,7 @@ export function RecentScreenRow({
             />
           )}
         </View>
-        <View style={styles.body}>
+        <View style={[styles.body, offline && styles.offline]}>
           <View style={styles.titleLine}>
             <Text style={styles.title} numberOfLines={1}>
               {entry.title}
@@ -247,17 +264,14 @@ export function RecentScreenRow({
             <SessionBotBadge botId={entry.kind === 'bot' ? undefined : botOwnerId} />
           </View>
           {place ? (
-            <View style={styles.placeLine}>
-              <HostColorDot hostId={entry.hostId} />
-              <Text style={styles.subtitle} numberOfLines={1}>
-                {entry.subtitle}
-                {hostName ? (
-                  <Text style={[styles.hostName, { color: hostColor }]}>
-                    {entry.subtitle ? ` · ${hostName}` : hostName}
-                  </Text>
-                ) : null}
-              </Text>
-            </View>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {entry.subtitle}
+              {hostName ? (
+                <Text style={[styles.hostName, { color: hostColor }]}>
+                  {entry.subtitle ? ` · ${hostName}` : hostName}
+                </Text>
+              ) : null}
+            </Text>
           ) : null}
           {entry.at > 0 ? (
             <Text style={styles.stamp} numberOfLines={1}>
@@ -336,8 +350,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     minHeight: 56
   },
   dotSlot: { width: 20, alignItems: 'center' },
-  liveDot: { width: 8, height: 8, borderRadius: 4 },
   iconSlot: { width: 30, alignItems: 'center', marginRight: spacing.sm },
+  offline: { opacity: 0.4 },
   body: { flex: 1, minWidth: 0 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 16, color: colors.textPrimary, fontWeight: '500', flexShrink: 1 },
@@ -351,8 +365,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     marginBottom: spacing.xs
   },
   noteText: { fontSize: 13, color: colors.textPrimary, flex: 1 },
-  placeLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 },
-  subtitle: { fontSize: 13, color: colors.textSecondary, flexShrink: 1 },
+  subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
   hostName: { fontWeight: '600' },
   stamp: {
     fontSize: 12,

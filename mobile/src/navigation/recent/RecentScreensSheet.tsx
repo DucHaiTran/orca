@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
@@ -10,15 +10,13 @@ import { isFloatingWorkspaceWorktreeId } from '../../session/floating-workspace'
 import { parseWorkspaceKey } from '../../../../src/shared/workspace/identity/workspace-scope'
 import { useNow } from '../../hooks/use-now'
 import {
-  RECENT_SCREENS_LIMIT,
   clearRecentScreens,
   recentScreenKey,
   removeRecentRepo,
   removeRecentScreen,
-  useRecentScreens,
   type RecentScreen
 } from './recent-screens'
-import { useRecentLiveSessions, type RecentLiveSession } from './recent-live-sessions'
+import { useRecentItems } from './use-recent-items'
 import { RecentScreenRow, type RecentItem } from './RecentScreenRow'
 import {
   groupRecentItems,
@@ -26,6 +24,9 @@ import {
   splitRecentBots,
   type RecentGroup
 } from './recent-repos'
+import { requestHostCheck, useOfflineHosts } from './host-offline-status'
+import { RecentHostOfflineLine } from './RecentHostOfflineLine'
+import { recentRowAgent, useRecentAgentReads } from './use-recent-agent-reads'
 import { useRecentRepoLookup } from './use-recent-repo-lookup'
 import {
   setRecentScreensView,
@@ -47,47 +48,6 @@ import { recentRepoTarget, type RecentRepoTarget } from './recent-repo-target'
 import { useSessionMenuActions } from '../../session/menu/use-session-menu-actions'
 import { sessionTargetOf } from './recent-session-target'
 
-/** What this device opened, with the hosts' open sessions merged in, newest first. */
-function useRecentItems(): RecentItem[] {
-  const entries = useRecentScreens()
-  const live = useRecentLiveSessions()
-  return useMemo(() => {
-    const liveByKey = new Map(
-      live.map((session) => [`${session.hostId}\0${session.targetId}\0${session.paneKey}`, session])
-    )
-    const used = new Set<RecentLiveSession>()
-    const recorded = entries.map((entry): RecentItem => {
-      const match = entry.paneKey
-        ? liveByKey.get(`${entry.hostId}\0${entry.targetId}\0${entry.paneKey}`)
-        : undefined
-      if (match) {
-        used.add(match)
-      }
-      return { entry, recorded: true, ...(match ? { live: match } : {}) }
-    })
-    const openOnly = live
-      .filter((session) => !used.has(session))
-      .map((session): RecentItem => ({
-        entry: {
-          kind: session.kind,
-          title: session.title,
-          subtitle: session.workspace,
-          hostId: session.hostId,
-          targetId: session.targetId,
-          paneKey: session.paneKey,
-          ...(session.path ? { path: session.path } : {}),
-          ...(session.botOwnerId ? { botOwnerId: session.botOwnerId } : {}),
-          at: session.at
-        },
-        recorded: false,
-        live: session
-      }))
-    return [...recorded, ...openOnly]
-      .sort((a, b) => b.entry.at - a.entry.at)
-      .slice(0, RECENT_SCREENS_LIMIT)
-  }, [entries, live])
-}
-
 export function RecentScreensSheet({
   visible,
   onClose
@@ -104,6 +64,13 @@ export function RecentScreensSheet({
   const [confirmClear, setConfirmClear] = useState(false)
   const router = useRouter()
   const nowMs = useNow(30_000, visible)
+  const offlineHosts = useOfflineHosts()
+  const agentReads = useRecentAgentReads(visible)
+  useEffect(() => {
+    if (visible) {
+      requestHostCheck()
+    }
+  }, [visible])
   const view = useRecentScreensView()
   const folds = useRecentFolds()
   const repoReads = useRecentRepoLookup(items, visible && view !== 'flat')
@@ -128,6 +95,8 @@ export function RecentScreensSheet({
       <RecentScreenRow
         key={key}
         item={item}
+        agent={recentRowAgent(agentReads, item.entry, nowMs)}
+        offline={item.entry.hostId in offlineHosts}
         nowMs={nowMs}
         expanded={menuKey === key}
         onToggleMenu={() => setMenuKey((current) => (current === key ? null : key))}
@@ -183,6 +152,7 @@ export function RecentScreensSheet({
         expanded={menuKey === key}
         onToggleMenu={() => setMenuKey((current) => (current === key ? null : key))}
         target={target}
+        offline={target !== null && target.hostId in offlineHosts}
         onOpenGraph={() => target && openRepo('gitGraph', target)}
         onOpenHistory={() => target && openRepo('agentHistory', target)}
         onRemove={() => {
@@ -197,6 +167,12 @@ export function RecentScreensSheet({
         )}
       </RecentRepoHeader>
     )
+  }
+  const offlineLine = (hostId: string, named: boolean) => {
+    const offline = offlineHosts[hostId]
+    return offline ? (
+      <RecentHostOfflineLine key={hostId} hostId={hostId} since={offline.since} named={named} />
+    ) : null
   }
   return (
     <BottomDrawer
@@ -270,12 +246,18 @@ export function RecentScreensSheet({
                 style={styles.toggle}
               />
               {view === 'computer'
+                ? null
+                : [...new Set(items.map((item) => item.entry.hostId))].map((hostId) =>
+                    offlineLine(hostId, true)
+                  )}
+              {view === 'computer'
                 ? groups.map((computer) => (
                     <View key={computer.hostId}>
                       <RecentComputerHeader
                         hostId={computer.hostId}
                         onOpen={(hostId) => openLater({ computer: hostId })}
                       />
+                      {offlineLine(computer.hostId, false)}
                       {computer.groups.map((group) =>
                         group.kind === 'repo' ? (
                           renderRepo(group, computer.hostId)

@@ -404,7 +404,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    minWidth: 0
+    minWidth: 0,
+    // Or a row wider than the title area runs over the buttons.
+    maxWidth: '100%'
   },
   // A blank subtitle (a host name still loading) keeps its line, so the title never jumps when it arrives.
   subtitle: {
