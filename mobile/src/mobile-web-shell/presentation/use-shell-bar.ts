@@ -1,17 +1,18 @@
 import { useCallback, useMemo, useRef, useState, type RefCallback } from 'react'
 import type { NativeSyntheticEvent } from 'react-native'
 import type { OrcaMobileWebShellViewHandle } from '../../../modules/orca-mobile-web-shell/src'
+import { useShellPageTaps } from './shell-page-taps'
+import { useShellAttachments } from './use-shell-attachments'
 import { readShellBarSlot, sameShellBarSlot, type ShellBarSlot } from './shell-bar-slot'
 
 export type ShellBar = {
   slot: ShellBarSlot
   /** Reports the bar's free place from now on; see MobileWebShellBarRoom. */
   watch: (y: number, backX: number, rightX: number, step: number) => void
-  /** Moves the page's button at a point aside; a negative x stops this and any watch. */
-  makeRoom: (x: number, y: number, toX: number) => void
+  stop: () => void
 }
 
-/** The shell's hold on the page's top bar, for the Recent button it draws there. */
+/** The shell's hold on the page's top bar and image viewer, for what it draws over them. */
 export function useShellBar(bridgeViewRef: RefCallback<OrcaMobileWebShellViewHandle>) {
   const view = useRef<OrcaMobileWebShellViewHandle | null>(null)
   const [slot, setSlot] = useState<ShellBarSlot>({ kind: 'unknown' })
@@ -33,9 +34,12 @@ export function useShellBar(bridgeViewRef: RefCallback<OrcaMobileWebShellViewHan
   const watch = useCallback<ShellBar['watch']>((y, backX, rightX, step) => {
     void view.current?.watchBar?.(y, backX, rightX, step)?.catch(() => {})
   }, [])
-  const makeRoom = useCallback<ShellBar['makeRoom']>((x, y, toX) => {
-    void view.current?.makeBarRoom?.(x, y, toX)?.catch(() => {})
+  const stop = useCallback(() => {
+    void view.current?.stopBarWatch?.()?.catch(() => {})
   }, [])
-  const bar = useMemo<ShellBar>(() => ({ slot, watch, makeRoom }), [slot, watch, makeRoom])
-  return { bindView, onBarSlot, bar }
+  const bar = useMemo<ShellBar>(() => ({ slot, watch, stop }), [slot, watch, stop])
+  const { onAttachmentShown, attachments } = useShellAttachments(view)
+  const viewEvents = { onBarSlot, onAttachmentShown }
+  const { handlers: touches, read: readTap } = useShellPageTaps()
+  return { bindView, viewEvents, touches, controls: { bar, attachments, readTap } }
 }

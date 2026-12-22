@@ -2,7 +2,7 @@
 export type ShellBarSlot =
   /** `opacity` and `tappable` follow the page's Back, so Recent dims and sleeps with the bar. */
   | { kind: 'at'; x: number; opacity: number; tappable: boolean }
-  /** The page draws its own Recent. */
+  /** The page draws its own Recent, or shows an image full screen. */
   | { kind: 'own' }
   /** Nothing said yet, or a menu, sheet or full-screen view covers the bar. */
   | { kind: 'unknown' }

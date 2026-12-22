@@ -157,7 +157,7 @@ class OrcaMobileWebShellModule : Module() {
     }
 
     View(OrcaMobileWebShellView::class) {
-      Events("onLoadState", "onBridgeMessage", "onExternalNavigation", "onBarSlot")
+      Events("onLoadState", "onBridgeMessage", "onExternalNavigation", "onBarSlot", "onAttachmentShown")
 
       Prop("generationDirectory") { view: OrcaMobileWebShellView, value: String ->
         view.setGenerationDirectory(value)
@@ -175,8 +175,16 @@ class OrcaMobileWebShellModule : Module() {
         view.postBridgeMessage(json)
       }
 
-      AsyncFunction("makeBarRoom") { view: OrcaMobileWebShellView, x: Double, y: Double, toX: Double ->
-        view.makeBarRoom(x, y, toX)
+      AsyncFunction("stopBarWatch") { view: OrcaMobileWebShellView ->
+        view.stopBarWatch()
+      }
+
+      AsyncFunction("watchAttachments") { view: OrcaMobileWebShellView ->
+        view.watchAttachments()
+      }
+
+      AsyncFunction("removeAttachment") { view: OrcaMobileWebShellView, index: Int, count: Int ->
+        view.removeAttachment(index, count)
       }
 
       AsyncFunction("watchBar") {

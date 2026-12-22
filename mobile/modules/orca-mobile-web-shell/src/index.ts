@@ -33,6 +33,8 @@ export type OrcaMobileWebShellViewProps = ViewProps & {
   onBarSlot?: (
     event: NativeSyntheticEvent<{ x: number; opacity?: number; tappable?: boolean }>
   ) => void
+  // Android only: which composer image the page's viewer shows, as watchAttachments asked; a count of 0 is none.
+  onAttachmentShown?: (event: NativeSyntheticEvent<{ index: number; count: number }>) => void
   // iOS only: a left-edge swipe fires onBackEdgeSwipe instead of reaching the page. Android has the hardware key.
   backEdgeSwipe?: boolean
   onBackEdgeSwipe?: () => void
@@ -43,10 +45,13 @@ export type OrcaMobileWebShellViewHandle = {
   // Post raw JSON; reject over-cap messages or unavailable receivers (no page handshake, navigation, load failure, renderer gone) so host requests cannot silently hang.
   // Resolve does not prove delivery: iOS reports callAsyncJavaScript failures, Android’s void postMessage only proves enqueue. Require a page acknowledgment for delivery.
   postBridgeMessage: (json: string) => Promise<void>
-  // Android only: moves the page's button centred at x,y (CSS px) to toX, and keeps doing so as the page redraws; x < 0 puts it back.
-  makeBarRoom?: (x: number, y: number, toX: number) => Promise<void>
-  // Android only: reports the bar's place for Recent through onBarSlot until makeBarRoom(-1, …) ends it. All in CSS px.
+  // Android only: reports the bar's place for Recent through onBarSlot until stopBarWatch. All in CSS px.
   watchBar?: (y: number, backX: number, rightX: number, step: number) => Promise<void>
+  stopBarWatch?: () => Promise<void>
+  // Android only: swipes between an older page's composer images and reports them through onAttachmentShown.
+  watchAttachments?: () => Promise<void>
+  // Android only: takes the image last reported as shown off the message.
+  removeAttachment?: (index: number, count: number) => Promise<void>
 }
 
 // Render activated generation at private origin; retry by remounting under a new key to reinstall fences. postBridgeMessage cannot report load success.

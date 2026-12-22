@@ -3,8 +3,8 @@ package expo.modules.orcamobilewebshell
 /** The page's one-way report of where its bar has room for the shell's Recent: a number, never page text. */
 internal const val MOBILE_WEB_SHELL_BAR_OBJECT = "orcaShellBar"
 
-// A page element that wants no Recent over it while it is mounted, e.g. a composer image preview.
-private const val HIDE_RECENT = "document.querySelector('[data-orca-shell-recent=\"hide\"]')"
+// A page element that wants no Recent over it while mounted, or any page's full-screen image viewer.
+private const val HIDE_RECENT = "(document.querySelector('[data-orca-shell-recent=\"hide\"]')||$IMAGE_VIEWER_STAGE)"
 
 /** Recent's place, and how the page's bar looks there: its Back's opacity and whether it takes taps. */
 internal data class MobileWebShellBarSlot(val x: Double, val opacity: Double, val tappable: Boolean)
@@ -26,18 +26,9 @@ internal fun mobileWebShellBarSlot(message: String?): MobileWebShellBarSlot? {
 }
 
 /**
- * Moves the page's own button out of the spot the shell draws Recent on. Pages come from the host, so an
- * older desktop's bar still has a button there; a page that leaves the spot empty is not touched.
- * Only numbers reach the script.
- */
-internal fun mobileWebShellBarRoomScript(x: Double, y: Double, toX: Double): String? {
-  if (!x.isFinite() || !y.isFinite() || !toX.isFinite()) return null
-  return "$BAR_ROOM_SCRIPT($x,$y,$toX)"
-}
-
-/**
  * Keeps reporting Recent's centre on the page's bar: far right on a bar with nothing there, else second from
- * the right, with any other button moved beside Back. -1: the page draws its own Recent. -2: no bar in reach.
+ * the right, with any other button moved beside Back. -1: the page draws its own Recent or shows an image.
+ * -2: no bar in reach.
  */
 internal fun mobileWebShellBarWatchScript(
   y: Double,
@@ -49,32 +40,7 @@ internal fun mobileWebShellBarWatchScript(
   return "$BAR_WATCH_SCRIPT($y,$backX,$rightX,$step)"
 }
 
-private val BAR_ROOM_SCRIPT = """
-  (function(x,y,toX){
-  if(window.__orcaBarRoom)window.__orcaBarRoom();
-  if(x<0||!document.body)return;
-  var moved=[],timer=0;
-  function place(){
-    timer=0;
-    if($HIDE_RECENT){var out=window.$MOBILE_WEB_SHELL_BAR_OBJECT;if(out)out.postMessage('-1');return}
-    moved=moved.filter(function(b){return b.isConnected});
-    var hit=document.elementFromPoint(x,y);
-    var b=hit&&hit.closest('[role="button"],button');
-    if(!b||moved.indexOf(b)>=0)return;
-    var r=b.getBoundingClientRect(),c=(r.left+r.right)/2;
-    if(r.width>72||Math.abs(c-x)>12)return;
-    b.style.transform='translateX('+(toX-c)+'px)';
-    moved.push(b);
-  }
-  var watch=new MutationObserver(function(){if(!timer)timer=setTimeout(place,80)});
-  watch.observe(document.body,{childList:true,subtree:true});
-  window.__orcaBarRoom=function(){
-    watch.disconnect();clearTimeout(timer);window.__orcaBarRoom=null;
-    moved.forEach(function(b){b.style.transform=''});
-  };
-  place();
-  })
-""".trimIndent()
+internal const val MOBILE_WEB_SHELL_BAR_STOP_SCRIPT = "window.__orcaBarRoom&&window.__orcaBarRoom()"
 
 // Each pass starts from the page's own layout, so a tab that drops or adds a button needs no bookkeeping.
 private val BAR_WATCH_SCRIPT = """

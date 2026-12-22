@@ -63,6 +63,7 @@ internal class MobileWebShellSpare(
   override fun documentExternalNavigation(url: String) = Unit
 
   override fun documentBarSlot(slot: MobileWebShellBarSlot) = Unit
+  override fun documentAttachmentShown(shown: MobileWebShellAttachmentShown) = Unit
 
   /** The adopting view sees what a fresh document would have reported, ready last. */
   fun handOver(sink: MobileWebShellDocumentSink) {

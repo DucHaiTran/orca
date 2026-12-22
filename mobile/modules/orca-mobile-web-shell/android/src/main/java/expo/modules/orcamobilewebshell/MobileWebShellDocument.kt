@@ -41,6 +41,7 @@ internal interface MobileWebShellDocumentSink {
   fun documentBridgeMessage(json: String)
   fun documentExternalNavigation(url: String)
   fun documentBarSlot(slot: MobileWebShellBarSlot)
+  fun documentAttachmentShown(shown: MobileWebShellAttachmentShown)
 }
 
 /** One WebView and every fence on it, apart from React. The view hosts it and lays it out. */
@@ -145,6 +146,12 @@ internal class MobileWebShellDocument(private val context: Context) {
         setOf(origin),
         barListener
       )
+      WebViewCompat.addWebMessageListener(
+        view,
+        MOBILE_WEB_SHELL_ATTACHMENTS_OBJECT,
+        setOf(origin),
+        attachmentsListener
+      )
       bridgeInstalled = true
     }.isSuccess
   }
@@ -155,6 +162,7 @@ internal class MobileWebShellDocument(private val context: Context) {
     if (bridgeInstalled && view != null) {
       WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_BRIDGE_OBJECT)
       WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_BAR_OBJECT)
+      WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_ATTACHMENTS_OBJECT)
     }
     bridgeInstalled = false
     replyProxy = null
@@ -183,6 +191,12 @@ internal class MobileWebShellDocument(private val context: Context) {
     if (isMainFrame && slot != null) sink?.documentBarSlot(slot)
   }
 
+  private val attachmentsListener = WebViewCompat.WebMessageListener { _, message, _, isMainFrame, _ ->
+    val shown =
+      if (message.type == WebMessageCompat.TYPE_STRING) mobileWebShellAttachmentShown(message.data) else null
+    if (isMainFrame && shown != null) sink?.documentAttachmentShown(shown)
+  }
+
   /** Throw so a host chunking bug rejects rather than leaving its request unsettled. */
   fun postBridgeMessage(json: String) {
     val proxy = replyProxy ?: throw MobileWebShellBridgeUnavailableException()
@@ -193,9 +207,16 @@ internal class MobileWebShellDocument(private val context: Context) {
     proxy.postMessage(json)
   }
 
-  fun makeBarRoom(x: Double, y: Double, toX: Double) {
-    val script = mobileWebShellBarRoomScript(x, y, toX) ?: return
-    webView?.evaluateJavascript(script, null)
+  fun stopBarWatch() {
+    webView?.evaluateJavascript(MOBILE_WEB_SHELL_BAR_STOP_SCRIPT, null)
+  }
+
+  fun watchAttachments() {
+    webView?.evaluateJavascript(MOBILE_WEB_SHELL_ATTACHMENTS_SCRIPT, null)
+  }
+
+  fun removeAttachment(index: Int, count: Int) {
+    webView?.evaluateJavascript(mobileWebShellRemoveAttachmentScript(index, count), null)
   }
 
   fun watchBar(y: Double, backX: Double, rightX: Double, step: Double) {

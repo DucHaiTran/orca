@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
-import { Trash2 } from 'lucide-react-native'
+import { StyleSheet, View } from 'react-native'
 import { MobileImageViewer } from '../../../../files/media/presentation/MobileImageViewer'
-import { ConfirmModal } from '../../../../components/sheets/ConfirmModal'
-import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { hideShellRecentWhileMounted } from '../../../../mobile-web-shell/presentation/shell-recent-hide'
-import { feedback, radii, spacing, typography } from '../../../../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
-import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import type { MobileNativeChatImageSource } from '../../visual/mobile-native-chat-image-preview'
 import { MobileImageViewerActions } from '../../visual/MobileImageViewerActions'
+import { ComposerImageRemove } from './ComposerImageRemove'
 import { composerGalleryIndex } from './composer-image-gallery-position'
 import type { PendingNativeChatImage } from './mobile-native-chat-image-attachment'
 import { useMobileComposerImagePreview } from './use-mobile-composer-image-preview'
@@ -100,11 +95,7 @@ function GalleryImage({
   onRemove: (() => void) | undefined
   onClose: () => void
 }) {
-  const t = useMobileTranslation()
-  const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
   const { uri, onError } = useMobileComposerImagePreview(image, imageSource)
-  const [confirming, setConfirming] = useState(false)
   return (
     <MobileImageViewer
       uri={uri}
@@ -117,36 +108,7 @@ function GalleryImage({
       footer={
         <>
           <View ref={hideShellRecentWhileMounted} style={styles.marker} />
-          {onRemove ? (
-            <Pressable
-              style={({ pressed }) => [
-                styles.remove,
-                pressed && { opacity: feedback.pressedOpacity }
-              ]}
-              onPress={() => setConfirming(true)}
-              accessibilityRole="button"
-            >
-              <Trash2 size={18} color={colors.statusRed} strokeWidth={2} />
-              <Text style={styles.removeText}>
-                {t('chat.composerAttachments.removeImage', 'Remove image')}
-              </Text>
-            </Pressable>
-          ) : null}
-          <ConfirmModal
-            visible={confirming}
-            title={t('chat.composerAttachments.removeImageTitle', 'Remove this image?')}
-            message={t(
-              'chat.composerAttachments.removeImageMessage',
-              'It is taken off this message. The file itself is kept.'
-            )}
-            confirmLabel={t('chat.composerAttachments.removeImageConfirm', 'Remove')}
-            destructive
-            onCancel={() => setConfirming(false)}
-            onConfirm={() => {
-              setConfirming(false)
-              onRemove?.()
-            }}
-          />
+          {onRemove ? <ComposerImageRemove onRemove={onRemove} /> : null}
         </>
       }
       onClose={onClose}
@@ -154,16 +116,4 @@ function GalleryImage({
   )
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
-  marker: { width: 0, height: 0 },
-  remove: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.pill,
-    backgroundColor: colors.bgRaised
-  },
-  removeText: { fontSize: typography.bodySize, fontWeight: '600', color: colors.statusRed }
-}))
+const styles = StyleSheet.create({ marker: { width: 0, height: 0 } })

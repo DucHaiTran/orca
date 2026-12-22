@@ -52,7 +52,7 @@ import { ShellPageCover } from './presentation/ShellWaitingFrame'
 import { ShellStateScreen } from './presentation/ShellStateScreen'
 import { openUrlForPage } from './open-url-for-page'
 import { useShellBar } from './presentation/use-shell-bar'
-import { ShellRecentButton, useShellPageTaps } from './presentation/ShellRecentButton'
+import { ShellPageControls } from './presentation/ShellPageControls'
 import { useShellRecordsRecentChat } from './presentation/use-shell-records-recent-chat'
 import {
   useReportedShellOverlayLoad,
@@ -239,7 +239,6 @@ export function MobileWebShellScreen({
   })
   const pageRoute = openTarget.pageRoute
   useShellRecordsRecentChat(hostId, openTarget.location ?? route.pathname)
-  const pageTaps = useShellPageTaps()
   const holdPageLocation = usePageLocationOnFold(
     isWideLayout,
     () => navigation.isFocused(),
@@ -383,14 +382,14 @@ export function MobileWebShellScreen({
         overlay && { backgroundColor: 'transparent' }
       ]}
       testID="mobile-web-shell-ready"
-      {...pageTaps.handlers}
+      {...shellBar.touches}
     >
       {/* Keep the notice above the working page so dismissal leaves its document intact. */}
       {banner && <HostRouteNoticeBanner {...banner} onDismiss={dismissBanner} />}
       <OrcaMobileWebShellView
         key={state.sessionId}
         ref={shellBar.bindView}
-        onBarSlot={shellBar.onBarSlot}
+        {...shellBar.viewEvents}
         // Overlays cannot cover the screen beneath; hide their opaque WebView until first paint.
         style={[styles.shellView, overlay && pageFrame !== 'painted' && styles.unpaintedOverlay]}
         onLayout={pageFold.onShellLayout}
@@ -421,13 +420,13 @@ export function MobileWebShellScreen({
         }}
       />
       {overlay ? null : <ShellPageCover visible={pageFrame === 'unpainted'} />}
-      {overlay || isWideLayout || noticeShown || pageFrame !== 'painted' ? null : (
-        <ShellRecentButton
+      {overlay || noticeShown || pageFrame !== 'painted' ? null : (
+        <ShellPageControls
+          recent={!isWideLayout}
           pathname={openTarget.location ?? route.pathname}
           insets={pageInsets}
           covered={backClaimed}
-          readTap={pageTaps.read}
-          bar={shellBar.bar}
+          {...shellBar.controls}
         />
       )}
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />

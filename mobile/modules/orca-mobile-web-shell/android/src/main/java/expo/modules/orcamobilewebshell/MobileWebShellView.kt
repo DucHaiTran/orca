@@ -16,6 +16,7 @@ internal class OrcaMobileWebShellView(
   private val onBridgeMessage by EventDispatcher<Map<String, Any>>()
   private val onExternalNavigation by EventDispatcher<Map<String, Any>>()
   private val onBarSlot by EventDispatcher<Map<String, Any>>()
+  private val onAttachmentShown by EventDispatcher<Map<String, Any>>()
 
   private var generationDirectory = ""
   private var sessionId = ""
@@ -53,8 +54,16 @@ internal class OrcaMobileWebShellView(
     current.postBridgeMessage(json)
   }
 
-  fun makeBarRoom(x: Double, y: Double, toX: Double) {
-    document?.makeBarRoom(x, y, toX)
+  fun stopBarWatch() {
+    document?.stopBarWatch()
+  }
+
+  fun watchAttachments() {
+    document?.watchAttachments()
+  }
+
+  fun removeAttachment(index: Int, count: Int) {
+    document?.removeAttachment(index, count)
   }
 
   fun watchBar(y: Double, backX: Double, rightX: Double, step: Double) {
@@ -85,4 +94,7 @@ internal class OrcaMobileWebShellView(
 
   override fun documentBarSlot(slot: MobileWebShellBarSlot) =
     onBarSlot(mapOf("x" to slot.x, "opacity" to slot.opacity, "tappable" to slot.tappable))
+
+  override fun documentAttachmentShown(shown: MobileWebShellAttachmentShown) =
+    onAttachmentShown(mapOf("index" to shown.index, "count" to shown.count))
 }
