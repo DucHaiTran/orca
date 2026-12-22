@@ -35,7 +35,7 @@ export type MobileSessionTabSummary = {
   agentId: string | null
   /** A Claude session in code mode, marked on its agent icon. */
   codeMode?: true
-  /** The bot's avatar when this tab is its Home chat; replaces `agentId` in the tab mark. */
+  /** The bot's avatar when this tab is its Home chat, which has no close; replaces `agentId` in the tab mark. */
   botAvatar?: MobileBotAvatarSource
   dotState: AgentDotState | undefined
   group: MobileSessionTabGroup
@@ -45,8 +45,10 @@ export type MobileSessionTabSummary = {
 
 /** A row of the all-tabs sheet: the summary plus what only the open sheet shows. */
 export type MobileSessionTabRow = MobileSessionTabSummary & {
-  /** The agent's state, drawn in its colour before the content; empty with no live state. */
+  /** The agent's state, spoken before the content; empty with no live state. */
   stateWord: string
+  /** The parsed ask's lead ("Asks", "Allow Bash?"), drawn before the content; empty for a bare state. */
+  askWord: string
   /** What the tab is doing or showing; empty when the title already says it. */
   content: string
   timeAt: number | null
@@ -224,7 +226,7 @@ export function buildMobileSessionTabRow(
       : tab.type === 'agent-session' && tab.chatStatus
         ? tab.chatStatus.updatedAt
         : null
-  return { ...summary, stateWord, content, timeAt }
+  return { ...summary, stateWord, askWord: ask?.stateWord ?? '', content, timeAt }
 }
 
 // The phone gets one tab per split pane; panes of one desktop tab share its id as parentTabId.

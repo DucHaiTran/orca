@@ -72,7 +72,7 @@ export function selectStructuredRailOutline(
             slotIndex: null,
             text: entry.preview,
             hasImages: entry.imageCount > 0,
-            timestamp: entry.at ?? null,
+            timestamp: entry.timestamp ?? entry.at ?? null,
             reply: entry.reply,
             turnKey: entry.turnKey
           }))

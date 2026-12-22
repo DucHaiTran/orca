@@ -39,7 +39,7 @@ export function useShellBar(bridgeViewRef: RefCallback<OrcaMobileWebShellViewHan
   }, [])
   const bar = useMemo<ShellBar>(() => ({ slot, watch, stop }), [slot, watch, stop])
   const { onAttachmentShown, attachments } = useShellAttachments(view)
-  const viewEvents = { onBarSlot, onAttachmentShown }
+  const viewProps = { ref: bindView, onBarSlot, onAttachmentShown }
   const { handlers: touches, read: readTap } = useShellPageTaps()
-  return { bindView, viewEvents, touches, controls: { bar, attachments, readTap } }
+  return { viewProps, touches, controls: { bar, attachments, readTap } }
 }

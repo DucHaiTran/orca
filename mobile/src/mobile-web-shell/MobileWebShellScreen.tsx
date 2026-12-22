@@ -40,6 +40,11 @@ import { useShellPageStorageRefresh } from './page-storage/use-shell-page-storag
 import { usePageHostSnapshot } from './host-gates/use-page-host-snapshot'
 import { useReportedHostAreaServing } from './host-gates/host-area-serving'
 import { isHostRouteOf } from './routing/page-route-policy'
+import {
+  recordShellPageFault,
+  useOfferPageCrashOnFailure
+} from './diagnostics/shell-page-fault-record'
+import { usePeerBoundPageRoute } from './routing/use-peer-bound-page-route'
 import { isStandaloneSessionHref } from '../navigation/host-stack-navigation'
 import { nativeSessionReturn, nativeStackReturn } from './routing/native-stack-return'
 import { useResponsiveLayout } from '../layout/responsive-layout'
@@ -48,7 +53,7 @@ import {
   storageReadParamsSchema,
   type BridgeNativeVerb
 } from './bridge/native-capabilities/bridge-native-verbs'
-import { ShellPageCover } from './presentation/ShellWaitingFrame'
+import { ShellPageCover, shellOpeningLabel } from './presentation/ShellWaitingFrame'
 import { ShellStateScreen } from './presentation/ShellStateScreen'
 import { openUrlForPage } from './open-url-for-page'
 import { useShellBar } from './presentation/use-shell-bar'
@@ -64,9 +69,8 @@ import {
 } from './page-geometry/page-safe-area-insets'
 import { usePageFoldDivision, usePublishedFoldDivision } from './page-geometry/page-fold-division'
 import { usePublishedShellKeyRail, useShellKeyRail } from './terminal-controls/use-shell-key-rail'
-import { pageFaultLine, pageFaultSummary } from './diagnostics/shell-lifecycle-log'
+import { pageFaultSummary } from './diagnostics/shell-lifecycle-log'
 import { useHostProfileUnreadable } from './diagnostics/use-host-profile-unreadable'
-import { recordShellLifecycleLine } from './diagnostics/shell-lifecycle-line-recorder'
 
 // Do not promise a retry: the shell schedules no second update attempt.
 const UPDATE_NOTICE_MESSAGE: Record<MobileWebShellUpdateNotice, string> = {
@@ -229,6 +233,7 @@ export function MobileWebShellScreen({
       ? router.replace(href)
       : router.push(href))
   }
+  useOfferPageCrashOnFailure(state)
   const openTarget = usePageOpenTarget({
     route,
     sessionId: readySessionId,
@@ -237,7 +242,7 @@ export function MobileWebShellScreen({
     openNatively: openPageRoute,
     onRouteParamClear
   })
-  const pageRoute = openTarget.pageRoute
+  const pageRoute = usePeerBoundPageRoute(openTarget.pageRoute, hostId)
   useShellRecordsRecentChat(hostId, openTarget.location ?? route.pathname)
   const holdPageLocation = usePageLocationOnFold(
     isWideLayout,
@@ -267,9 +272,8 @@ export function MobileWebShellScreen({
     onStorageWrite: writeStorage,
     // Remount the same bytes once, then fail visibly.
     // Never throw from the page error boundary/native frame callback.
-    onPageFault: (error) => {
-      console.warn('[web-shell] the page faulted', error)
-      recordShellLifecycleLine(hostId, pageFaultLine(error))
+    onPageFault: (error, stacks) => {
+      recordShellPageFault(hostId, error, stacks, state, pageRoutes, pageRoute.pathname)
       reportShellFailure('page-fault', false, pageFaultSummary(error))
     },
     // init already sees app writes in the map; refresh from persisted storage afterward on every ready, including document reloads.
@@ -347,12 +351,14 @@ export function MobileWebShellScreen({
 
   useHostProfileUnreadable(hostId, unreadable, reportShellFailure)
 
+  const openingLabel = shellOpeningLabel(route, t)
   if (overlay && state.kind !== 'ready') {
     return null
   }
   if (state.kind !== 'ready') {
     return (
       <ShellStateScreen
+        openingLabel={openingLabel}
         hostId={hostId}
         state={state}
         onRetry={() => {
@@ -388,8 +394,7 @@ export function MobileWebShellScreen({
       {banner && <HostRouteNoticeBanner {...banner} onDismiss={dismissBanner} />}
       <OrcaMobileWebShellView
         key={state.sessionId}
-        ref={shellBar.bindView}
-        {...shellBar.viewEvents}
+        {...shellBar.viewProps}
         // Overlays cannot cover the screen beneath; hide their opaque WebView until first paint.
         style={[styles.shellView, overlay && pageFrame !== 'painted' && styles.unpaintedOverlay]}
         onLayout={pageFold.onShellLayout}
@@ -419,26 +424,22 @@ export function MobileWebShellScreen({
           }
         }}
       />
-      {overlay ? null : <ShellPageCover visible={pageFrame === 'unpainted'} />}
-      {overlay || noticeShown || pageFrame !== 'painted' ? null : (
-        <ShellPageControls
-          recent={!isWideLayout}
-          pathname={openTarget.location ?? route.pathname}
-          insets={pageInsets}
-          covered={backClaimed}
-          {...shellBar.controls}
-        />
-      )}
+      {overlay ? null : <ShellPageCover label={openingLabel} visible={pageFrame === 'unpainted'} />}
+      <ShellPageControls
+        hidden={overlay || noticeShown || pageFrame !== 'painted'}
+        recent={!isWideLayout}
+        pathname={openTarget.location ?? route.pathname}
+        insets={pageInsets}
+        covered={backClaimed}
+        {...shellBar.controls}
+      />
       <ShellDevFacts state={state} droppedBinaryFrames={droppedBinaryFrames} />
     </View>
   )
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  shellRoot: {
-    flex: 1,
-    backgroundColor: colors.bgBase
-  },
+  shellRoot: { flex: 1, backgroundColor: colors.bgBase },
   shellView: { flex: 1 },
   unpaintedOverlay: { opacity: 0 }
 }))

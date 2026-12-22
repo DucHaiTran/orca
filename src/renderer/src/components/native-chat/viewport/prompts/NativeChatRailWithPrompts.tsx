@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from 'react'
+import { useEffect, useState, type ComponentProps, type RefObject } from 'react'
 import { NativeChatMessageRail as Rail } from '../rail/NativeChatMessageRail'
 import type { NativeChatLiveSession } from '../../session/terminal/read/native-chat-live-session-contract'
 import { NativeChatPromptsDialog } from './NativeChatPromptsDialog'
@@ -7,9 +7,12 @@ import { onNativeChatPromptsRequest } from './native-chat-prompts-request'
 /** The rail beside a transcript, and the full list of the same prompts the pane's menu opens. */
 export function NativeChatMessageRail({
   session,
+  scrollRef,
   ...props
-}: ComponentProps<typeof Rail> & { session: NativeChatLiveSession }) {
-  const { scrollRef } = props
+}: ComponentProps<typeof Rail> & {
+  session: NativeChatLiveSession
+  scrollRef: RefObject<HTMLDivElement | null>
+}) {
   const [open, setOpen] = useState(false)
   useEffect(
     () =>

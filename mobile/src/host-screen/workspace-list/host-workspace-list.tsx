@@ -34,18 +34,20 @@ import { useSlowPendingKeys } from './use-slow-pending-keys'
 import { FoldRow, useHostListFolds } from './host-list-fold'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useHostMutationDrafts } from '../../query/host-mutation-drafts'
-import { workspaceRenameDraftKey } from '../workspace-actions/workspace-rename-sheet'
 import type { HostScreenController } from '../use-host-screen-controller'
 import { isWorktreePinned } from '../../worktree/workspace-list/workspace-list-sections'
-import { folderIdOfSelector } from '../../../../src/shared/workspace/identity/workspace-scope'
+import { swipeable, unsavedRename } from './host-workspace-row-edits'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { sectionRootId, useProjectMenu } from './use-project-menu'
-import { MOBILE_AI_VAULT_CAPABILITY } from '../../agent-history/agent-history-capability'
-import { isRemoteExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
+import { useOpenWorktreeScreen } from '../workspace-actions/use-open-worktree-screen'
+import { useRowQuickScreens } from './use-row-quick-screens'
 import {
-  useOpenWorktreeScreen,
-  type WorktreeQuickScreen
-} from '../workspace-actions/use-open-worktree-screen'
+  useChildrenNeedingYou,
+  useCombinedFoldPhase,
+  useInactiveFolds
+} from '../../home/list-style/use-simple-workspace-parts'
+import { useLineageFolds } from '../../home/list-style/use-lineage-folds'
+import { useActiveWorktreeScroll } from '../../hooks/use-active-worktree-scroll'
 
 export function HostWorkspaceList({
   controller,
@@ -63,7 +65,6 @@ export function HostWorkspaceList({
   const colorScheme = useMobileColorScheme()
   const {
     actions,
-    activeWorktreeScroll,
     catalog,
     connState,
     contentMaxWidth,
@@ -111,13 +112,36 @@ export function HostWorkspaceList({
   const { groupBy, agentActivityDisplayMode } = state.view
   const { toggleCollapsed: saveCollapsed, toggleWorktreeLineage } = settings
   const reduced = useReduceMotion()
+  const childrenNeedingYou = useChildrenNeedingYou(displayWorktrees, getWorktreeRowIdentity)
+  const holdsAttention = useCallback(
+    ({ row }: WorkspaceListItem) => (childrenNeedingYou.get(getWorktreeRowIdentity(row)) ?? 0) > 0,
+    [childrenNeedingYou]
+  )
+  const inactive = useInactiveFolds(sections, !isSearching, holdsAttention)
   const folds = useHostListFolds({
-    sections,
+    sections: inactive.sections,
     collapsedGroups,
     toggleCollapsed: saveCollapsed,
     reduced
   })
   const toggleCollapsed = folds.toggle
+  const lineage = useLineageFolds({
+    sections: folds.sections,
+    onToggle: toggleWorktreeLineage,
+    keyOf: rowKeyOf,
+    reduced
+  })
+  const { phaseOf: lineagePhaseOf, toggle: toggleLineage } = lineage
+  // Indices come from the rows on screen, after the folds have moved them.
+  const activeWorktreeScroll = useActiveWorktreeScroll(
+    lineage.sections,
+    collapsedGroups,
+    !controller.hidden
+  )
+  const rowPhase = useCombinedFoldPhase(
+    folds.phaseOf,
+    useCombinedFoldPhase(lineagePhaseOf, inactive.phaseOf)
+  )
   const { setActionTarget } = state
   const { openWorktreeSession, setWorktreeUnread, togglePin } = actions
   const { terminalTabs, onSessionAction, sessionMenus } = useWorkspaceSessionLines(controller)
@@ -127,24 +151,7 @@ export function HostWorkspaceList({
     hostId,
     navigateFromHostList: actions.navigateFromHostList
   })
-  const hasAgentHistory = hostCapabilities.includes(MOBILE_AI_VAULT_CAPABILITY)
-  // A server's row may run an older Orca, so only the paired computer's rows offer the newer screens.
-  const quickScreensOf = useCallback(
-    (row: Worktree): WorktreeQuickScreen[] => {
-      if (row.botHome === true) {
-        return []
-      }
-      const onServer = isRemoteExecutionHostId(row.hostId ?? '')
-      const isFolder =
-        row.workspaceKind === 'folder-workspace' || folderIdOfSelector(row.worktreeId) !== undefined
-      return [
-        ...(hasAgentHistory && !onServer ? (['agentHistory'] as const) : []),
-        ...(!isFolder && !onServer ? (['gitGraph'] as const) : []),
-        'files' as const
-      ]
-    },
-    [hasAgentHistory]
-  )
+  const quickScreensOf = useRowQuickScreens(hostCapabilities)
   const canCreate = connState === 'connected' && !isReadOnly
   const { pinnedIds } = state
   // The writes change identity with every catalog read; rows keep one callback so a poll that
@@ -158,6 +165,19 @@ export function HostWorkspaceList({
     []
   )
   const toggleRowPin = useCallback((row: Worktree) => rowWrites.current.togglePin(row), [])
+  // Opening a workspace reads its flag, as arriving at it on the desktop does.
+  const openRow = useCallback(
+    (row: Worktree, paneKey?: string) => {
+      openWorktreeSession(
+        row,
+        paneKey,
+        row.unread && !isReadOnly
+          ? () => rowWrites.current.setWorktreeUnread(row, false, 'arrival')
+          : undefined
+      )
+    },
+    [isReadOnly, openWorktreeSession]
+  )
   const statusLive = connState === 'connected'
 
   const projectMenu = useProjectMenu({
@@ -179,8 +199,8 @@ export function HostWorkspaceList({
             projectGroupDepth={section.projectGroupDepth}
             pendingCreations={section.pendingCreations}
             collapseKey={collapseKey}
-            collapsed={isSearching ? false : collapsedGroups.has(collapseKey)}
             count={section.count ?? sectionCounts.get(section.key) ?? 0}
+            collapsed={isSearching ? false : collapsedGroups.has(collapseKey)}
             pending={pendingCollapseKeys.has(collapseKey)}
             groupByRepo={groupBy === 'repo'}
             repoLook={groupBy === 'repo' && section.repo ? repoLookById.get(section.repo.id) : null}
@@ -206,8 +226,9 @@ export function HostWorkspaceList({
   )
 
   const renderSectionFooter = useCallback(
-    ({ section }: { section: Section }) => bots.footer(section, collapsedGroups),
-    [bots, collapsedGroups]
+    ({ section }: { section: Section }) =>
+      bots.footer(section, collapsedGroups) ?? inactive.renderFooter(section),
+    [bots, collapsedGroups, inactive]
   )
 
   const renderItem = useCallback(
@@ -220,7 +241,7 @@ export function HostWorkspaceList({
       index: number
       section: Section
     }) => (
-      <FoldRow phase={folds.phaseOf(section, index)} reduced={reduced}>
+      <FoldRow phase={rowPhase(section, index)} reduced={reduced}>
         <View style={offline && rowStyles.worktreeRowDimmed}>
           {bots.groupRow(item, view, isReadOnly) ?? (
             <WorktreeListRow
@@ -237,8 +258,8 @@ export function HostWorkspaceList({
               hideRepo={groupBy === 'repo' && !view.showProjectName}
               cardDetails={cardDetails}
               agentActivityDisplayMode={agentActivityDisplayMode}
-              onPress={openWorktreeSession}
-              onAgentPress={openWorktreeSession}
+              onPress={openRow}
+              onAgentPress={openRow}
               quickScreens={quickScreensOf(item)}
               terminalTabs={terminalTabs?.get(item.worktreeId)}
               onSessionAction={onSessionAction}
@@ -254,7 +275,7 @@ export function HostWorkspaceList({
                     : bots.toggleBot
                   : isSearching
                     ? ignoreSearchToggle
-                    : toggleWorktreeLineage
+                    : toggleLineage
               }
               unsavedName={unsavedRename(renameDrafts, hostId, item)}
               pairedHostId={hostId ?? null}
@@ -272,7 +293,7 @@ export function HostWorkspaceList({
       </FoldRow>
     ),
     [
-      folds,
+      rowPhase,
       reduced,
       bots,
       renameDrafts,
@@ -285,7 +306,7 @@ export function HostWorkspaceList({
       repoLookById,
       groupBy,
       agentActivityDisplayMode,
-      openWorktreeSession,
+      openRow,
       terminalTabs,
       onSessionAction,
       openWorktreeScreen,
@@ -293,8 +314,8 @@ export function HostWorkspaceList({
       statusLive,
       setActionTarget,
       isSearching,
-      toggleWorktreeLineage,
-      offline
+      offline,
+      toggleLineage
     ]
   )
 
@@ -353,7 +374,7 @@ export function HostWorkspaceList({
           ref={activeWorktreeScroll.sectionListRef}
           ListHeaderComponent={listHeader}
           ListFooterComponent={listState ?? undefined}
-          sections={folds.sections}
+          sections={lineage.sections}
           extraData={colorScheme}
           initialNumToRender={16}
           maxToRenderPerBatch={12}
@@ -394,29 +415,13 @@ export function HostWorkspaceList({
   )
 }
 
-function swipeable(row: Worktree, view: WorkspaceListItem['view']): boolean {
-  return (
-    folderIdOfSelector(row.worktreeId) === undefined &&
-    row.botHome !== true &&
-    !view.botWorkspace &&
-    !view.botFacts
-  )
-}
-
 const ignoreSearchToggle = (): void => {}
-
-// The row keeps its real name; a rename the desktop never took is shown under it.
-function unsavedRename(
-  drafts: ReadonlyMap<string, string>,
-  hostId: string | undefined,
-  row: Worktree
-): string | undefined {
-  const draft = hostId ? drafts.get(workspaceRenameDraftKey(hostId, row)) : undefined
-  return draft?.trim() && draft !== row.displayName ? draft : undefined
-}
 
 function ListSeparator({ leadingItem }: { leadingItem?: WorkspaceListItem }) {
   const styles = useThemedStyles(stylesSheet)
   // A separator keeps the neighbours it mounted with, so the Bots list draws its own dividers.
   return isBotsListRow(leadingItem?.view) ? null : <View style={styles.separator} />
 }
+
+const rowKeyOf = ({ row, view }: WorkspaceListItem): string =>
+  view.sectionListKey ?? getWorktreeRowIdentity(row)

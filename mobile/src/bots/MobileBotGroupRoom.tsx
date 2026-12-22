@@ -53,9 +53,6 @@ import {
 } from './use-mobile-bot-group-dictation'
 import { useThemedStyles } from '../theme/themed-styles'
 
-/** The group's picture before its name, a chat avatar's 24pt slot. */
-const NAV_FACES = 24
-
 export function MobileBotGroupRoom({
   client,
   pairedHostClient = client,
@@ -196,9 +193,8 @@ export function MobileBotGroupRoom({
           />
         }
         title={anyRoomGroup?.name ?? t('bots.groups.group', 'Group')}
-        titleLeading={
-          faces.length > 0 ? <MobileBotFaceStack faces={faces} slot={NAV_FACES} /> : undefined
-        }
+        // The group's picture, in a chat avatar's 24pt slot.
+        titleLeading={faces.length > 0 ? <MobileBotFaceStack faces={faces} slot={24} /> : undefined}
         subtitle={
           workingCount > 0
             ? t('bots.groups.workingCount', '{{count}} working', { count: workingCount })
@@ -392,6 +388,7 @@ export function MobileBotGroupRoom({
       ) : null}
       {menu === 'members' && group ? (
         <MobileBotGroupMembers
+          place={place}
           key={`${group.id}:${group.revision}`}
           group={group}
           bots={bots}
