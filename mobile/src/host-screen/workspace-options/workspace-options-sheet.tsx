@@ -161,15 +161,17 @@ function HostOptionsContent({
   onDone: () => void
 }) {
   const model = useHostWorkspaceOptionsModel(controller)
-  return <WorkspaceOptionsContent model={model} {...props} />
+  return <WorkspaceOptionsContent model={model} phoneOptions={<PhoneOnlyOptions />} {...props} />
 }
 
 function WorkspaceOptionsContent({
   model,
+  phoneOptions,
   pager,
   onDone
 }: {
   model: WorkspaceOptionsModel
+  phoneOptions?: ReactNode
   pager: OptionPagerControls<WorkspaceViewOptionKey>
   onDone: () => void
 }) {
@@ -286,7 +288,7 @@ function WorkspaceOptionsContent({
           </View>
         )
       })}
-      <PhoneOnlyOptions />
+      {phoneOptions}
     </>
   )
 

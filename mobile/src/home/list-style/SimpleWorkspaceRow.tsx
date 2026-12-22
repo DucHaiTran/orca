@@ -6,7 +6,6 @@ import type { PRState } from '../../../../src/shared/github/pull-requests/pull-r
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { AgentSpinner } from '../../agents/presentation/AgentSpinner'
 import { FailedLabel } from '../../components/feedback/FailedLabel'
-import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { LIST_LEADING_SLOT } from '../../components/list/ListRow'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'
 import { useSharedNow } from '../../hooks/use-now'
@@ -29,9 +28,9 @@ import type {
   Worktree,
   WorktreeRowView
 } from '../../worktree/workspace-list/workspace-list-types'
+import { SimpleWorkspaceAgentFaces } from './SimpleWorkspaceAgentFaces'
 import { workspaceActivityAt } from './simple-workspace-fold'
 
-const MAX_FACES = 3
 // One lineage step puts a child's state under its parent's name; deeper steps stop growing.
 export const LINEAGE_STEP = LIST_LEADING_SLOT + spacing.md
 const MAX_LINEAGE_STEPS = 2
@@ -82,7 +81,12 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
     ...new Map(
       agents.flatMap((agent) =>
         agent.agentType
-          ? [[agent.agentType, { paneKey: agent.paneKey, agentType: agent.agentType }]]
+          ? [
+              [
+                agent.agentType,
+                { paneKey: agent.paneKey, agentType: agent.agentType, codeMode: agent.codeMode }
+              ]
+            ]
           : []
       )
     ).values()
@@ -230,26 +234,13 @@ export const SimpleWorkspaceRow = memo(function SimpleWorkspaceRow(props: {
                 {failed ? (
                   <FailedLabel />
                 ) : agentKinds.length > 0 ? (
-                  <View style={styles.faces}>
-                    {agentKinds.slice(0, MAX_FACES).map((agent, index) => (
-                      <View
-                        key={agent.paneKey}
-                        style={[
-                          styles.face,
-                          props.onBase && styles.cellOnBase,
-                          item.isActive && styles.cellActive,
-                          index > 0 && styles.faceStacked
-                        ]}
-                      >
-                        <View style={styles.toned}>
-                          <MobileAgentIcon agentId={agent.agentType} size={14} />
-                        </View>
-                      </View>
-                    ))}
-                    {agentKinds.length > MAX_FACES ? (
-                      <Text style={styles.more}>+{agentKinds.length - MAX_FACES}</Text>
-                    ) : null}
-                  </View>
+                  <SimpleWorkspaceAgentFaces
+                    agents={agentKinds}
+                    surface={[
+                      props.onBase && styles.cellOnBase,
+                      item.isActive && styles.cellActive
+                    ]}
+                  />
                 ) : null}
               </View>
               {session || where || health || when ? (
@@ -379,17 +370,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   titleUnread: { fontWeight: '500' },
   spacer: { flex: 1, minWidth: spacing.sm },
-  faces: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
-  face: {
-    width: 16,
-    height: 16,
-    borderRadius: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.groupedPage
-  },
-  faceStacked: { marginLeft: -3 },
-  more: { ...type.meta, marginLeft: 4, color: colors.textMuted },
   pr: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0 },
   prNumber: { ...type.meta, fontWeight: '500' },
   where: { ...type.rowSubtitle, color: colors.textMuted },
@@ -406,8 +386,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexShrink: 0,
     color: colors.textMuted
   },
-  // Brand colour, toned down so a column of marks doesn't shout.
-  toned: { opacity: 0.55 },
   children: {
     flexDirection: 'row',
     alignItems: 'center',
