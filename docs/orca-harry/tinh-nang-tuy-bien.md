@@ -1,6 +1,6 @@
 # Orca Harry và Orca Dev: các tính năng đã tùy biến
 
-Cập nhật: 22/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Bản app mới nhất: **Orca Harry 0.0.78+10** (versionCode 51, gói `com.stably.orca.mobile.four`).
+Cập nhật: 22/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+1** (versionCode 53, gói `com.stably.orca.mobile.four`).
 
 Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết mình đã sửa gì, nằm ở đâu, chỗ nào dễ xung đột.
 
@@ -8,9 +8,9 @@ Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết 
 
 | Nơi | Chạy ở đâu | Ghi chú |
 |---|---|---|
-| **Trang mobile-web** (`build:mobile-web`) | Do PC phục vụ xuống điện thoại | Chỉ có khi điện thoại kết nối **Orca Dev (cổng 6799)**. Orca gốc (6768) phục vụ trang gốc nên không có. |
+| **Trang mobile-web** (`build:mobile-web`) | Do PC phục vụ xuống điện thoại | Có khi điện thoại kết nối **Orca Dev (cổng 6799)** hoặc **Orca Stable (cổng 6768)**, theo code mà mỗi bản đã build. Orca gốc (AppImage) phục vụ trang gốc nên không có. |
 | **App Android** (APK, thư mục `mobile/`) | Trên điện thoại | Có với mọi computer: màn hình native, và lớp "shell" chèn nút hoặc điều khiển lên trang của PC (`MobileWebShellBarRoom.kt`, `BAR_WATCH_SCRIPT`, `MobileWebShellAttachments.kt`). |
-| **Desktop** (`src/`, `build:electron-vite`) | Cửa sổ Orca Dev trên PC | Chỉ bản dev. |
+| **Desktop** (`src/`, `build:electron-vite`) | Cửa sổ Orca Dev và Orca Stable trên PC | Stable nhận code từ dev qua `orca-stable-update`. |
 
 Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca gốc đổi cấu trúc trang. Sau mỗi lần gộp code mới cần kiểm tra lại.
 
@@ -48,6 +48,13 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
   - Chấm xanh khi session đang chạy, chấm xám khi không. Chấm nhỏ bằng chấm của nhánh; nhánh chỉ xanh khi có thứ đang chạy thật.
   - Tự cập nhật, kèm nút refresh.
 - Hiệu ứng khi chạm và nhấn giữ rõ hơn.
+- Từ 1.4.318, màn hình computer **giữ dòng của mình** (`WorktreeListRow`, `HostSectionHeader`), không dùng dòng "Simple" của Orca gốc. Có thêm phần của Orca gốc: gom workspace không đụng tới trong 48 giờ vào dòng "N more", và tự bỏ dấu chưa đọc khi mở workspace.
+- Mục **This phone** (gộp nhánh theo repo) trong bảng Workspace options chỉ hiện ở màn hình computer, nơi nó có tác dụng.
+
+### Home
+- Danh sách Sessions và Workspaces dùng dòng "Simple" của Orca gốc.
+- Dòng Sessions có thêm biểu tượng code mode, chấm và tên computer theo màu riêng.
+- Dòng Workspaces có biểu tượng code mode (`SimpleWorkspaceRow.tsx`, `SimpleWorkspaceAgentFaces.tsx`).
 
 ### Menu session (ở Recent, màn hình computer và danh sách session)
 - Mở Git Graph ở nhánh của session.
@@ -88,7 +95,7 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Nút Xóa ảnh có xác nhận; xóa hết thì đóng màn hình xem.
 - Trên Orca gốc, phần này do shell của app vẽ thêm. Ảnh trong tin nhắn đã gửi chỉ có ẩn nút Recent.
 
-## Desktop (Orca Dev)
+## Desktop (Orca Dev và Orca Stable)
 - Biến `ORCA_DEV_WS_PORT` cho bản dev chưa đóng gói, để phục vụ điện thoại thẳng ở cổng 6799 (`main-process-runtime-launch.ts`).
 - WM_CLASS riêng `orca-dev`, để thanh taskbar không gộp chung với bản gốc. Biểu tượng có chữ "D".
 - Thanh bên gộp các project dùng chung một git repo (tùy chọn, mặc định bật, chỉ thay đổi cách hiển thị).
@@ -97,19 +104,31 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 
 ## Ngoài code (máy hai-pc)
 - `orca-dev`, `orca-dev --headless`, `orca-dev --stop`: mở Orca Dev có cửa sổ hoặc chạy ngầm (dịch vụ `orca-dev-host.service`, cổng 6799).
-- `orca-gui`, `orca-gui --headless`: mở Orca gốc có cửa sổ hoặc chạy ngầm (cổng 6768).
+- `orca-stable`, `orca-stable --headless`, `orca-stable --stop`: Orca Stable, chạy từ `/media/EXT4_SSD/orca-stable` (nhánh `harry/stable`), hồ sơ `~/.config/orca`, cổng 6768.
+- `orca-stable-update`: đưa code từ nhánh dev sang stable, build rồi khởi động lại stable. `--check` chỉ xem, `--rollback` quay lại bản trước.
+- `orca-gui`, `orca-gui --headless`: mở Orca gốc (AppImage). Dùng chung hồ sơ và cổng 6768 với Orca Stable, nên không chạy được khi stable đang chạy.
+- APK đã cài thành công được lưu ở `/media/EXT4_SSD/SharedDependencies/orca-apks/`, tên `Orca-<version>-build<versionCode>.apk`, giữ 3 bản mới nhất.
 - Workspace mới đặt ở `/media/EXT4_SSD/orca-workspaces`.
 
 ## Commit chính (theo thứ tự)
-`e09a1535cac`, `b174766d3ca`, `406d3f5f098`, `7d2db686b90`, `9d81808af14` (vòng Recent, Git Graph, code mode đầu tiên) · `55e749d4cbe` (thông tin session, Your prompts) · `2b26310bc34`, `a184f00f4c9` (hàng phím 2 tầng) · `6a13f7adeca` (code mode) · `6c0cf5ee425` (gộp repo, huy hiệu bot trên desktop) · `d9a5bf325b7` (NUM), `aa4c2a361a5` (nút trong Recent) · `4008da88189` (sửa Back, bản +8) · vòng +9 tới `89d9cf79b29` · `4064ae10311` (xem ảnh, bản +10).
+`e09a1535cac`, `b174766d3ca`, `406d3f5f098`, `7d2db686b90`, `9d81808af14` (vòng Recent, Git Graph, code mode đầu tiên) · `55e749d4cbe` (thông tin session, Your prompts) · `2b26310bc34`, `a184f00f4c9` (hàng phím 2 tầng) · `6a13f7adeca` (code mode) · `6c0cf5ee425` (gộp repo, huy hiệu bot trên desktop) · `d9a5bf325b7` (NUM), `aa4c2a361a5` (nút trong Recent) · `4008da88189` (sửa Back, bản +8) · vòng +9 tới `89d9cf79b29` · `4064ae10311` (xem ảnh, bản +10) · `7e2eb900093` (gộp Orca 1.4.318 vào `harry/stable`), `41e7f55ab82` (đưa vào nhánh dev) · `4bd803c8306` (code mode ở Home Workspaces, mục This phone) · `aa2f40a72a0` (số bản 0.0.81+1).
+
+## Đã nối lại khi gộp 1.4.318
+- **Menu chuột phải của terminal:** Orca gốc nhập `TerminalContextMenuItems` vào `TerminalContextMenu.tsx`. Git Graph và Session details nằm trong file này.
+- **Your prompts trên desktop:** thanh tin nhắn của Orca gốc không còn truyền scroll ref, nên hộp thoại nhận `scrollRef` riêng.
+- **Giờ của prompt:** host gửi cả `timestamp` của Orca gốc lẫn `at` của mình.
+- **`git.graphOperation`** dùng `defineGitUserActMethod` như các lệnh git khác của Orca gốc.
 
 ## Lưu ý khi gộp từ origin-author
+- **Số bản app:** phần trước dấu "+" theo số của Orca gốc, "+N" bắt đầu lại từ 1 khi số gốc đổi. versionCode luôn tăng.
+- Xem `harry/stable` đã gộp bản đó chưa trước khi tự gộp. Hai bản gộp riêng sẽ làm `orca-stable-update` không fast-forward được.
 - Các vùng dễ xung đột:
   - `mobile/src/navigation`, `recent-screens.ts`, `mobile/src/terminal/...`, các file `en.json`;
   - phần shell Android (`MobileWebShell*.kt`);
   - thanh bên desktop (`WorktreeCard*`);
+  - danh sách ở Home và màn hình computer (`host-workspace-list.tsx`, `MobileAgentListRows.tsx`, `workspace-options-sheet.tsx`);
   - `main-process-runtime-launch.ts`.
-- Trang mobile-web có giới hạn 235 asset; bản +9 đang dùng 232.
+- Trang mobile-web có giới hạn 235 asset; bản gộp 1.4.318 đang dùng 232.
 - Sau khi gộp:
   - Chạy lại typecheck (`NODE_OPTIONS=--max-old-space-size=8192`, mobile dùng `--compiler=bun`), test và kiểm tra bản dịch.
   - Build `build:electron-vite`, `build:mobile-web` và APK (tăng +N).
