@@ -1,4 +1,3 @@
-import { defineMethod } from '../../../core'
 import {
   GitCommitAction,
   GitSequencer,
@@ -8,9 +7,11 @@ import {
   GitGraphOperationParams,
   GitGraphQueryParams
 } from '../../../../../../shared/rpc-contract/source-control/git-graph-params'
+import { defineMethod } from '../../../core'
+import { defineGitUserActMethod } from './git-user-act-method'
 
 export const GIT_COMMIT_ACTION_METHODS = [
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.createBranch',
     permission: 'workspace',
     share: 'not-shared',
@@ -18,7 +19,7 @@ export const GIT_COMMIT_ACTION_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.createRuntimeGitBranch(params.worktree, params.name, params.startPoint)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.sequencerContinue',
     permission: 'workspace',
     share: 'not-shared',
@@ -26,7 +27,7 @@ export const GIT_COMMIT_ACTION_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.sequencerContinueRuntimeGit(params.worktree, params.operation)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.sequencerAbort',
     permission: 'workspace',
     share: 'not-shared',
@@ -36,7 +37,7 @@ export const GIT_COMMIT_ACTION_METHODS = [
         expectedRunIdentity: params.expectedRunIdentity
       })
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.cherryPick',
     permission: 'workspace',
     share: 'not-shared',
@@ -44,7 +45,7 @@ export const GIT_COMMIT_ACTION_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.cherryPickRuntimeGit(params.worktree, params.commitId)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.revert',
     permission: 'workspace',
     share: 'not-shared',
@@ -53,7 +54,7 @@ export const GIT_COMMIT_ACTION_METHODS = [
       runtime.revertRuntimeGit(params.worktree, params.commitId)
   }),
   // Git Graph actions beyond cherry-pick/revert: reset, merge, rebase, tags, branches and remotes.
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.graphOperation',
     permission: 'workspace',
     share: 'not-shared',

@@ -16,7 +16,14 @@ describe('recent screen rows', () => {
     const parsed = parseRecentScreens(
       JSON.stringify([
         { kind: 'gitGraph', title: 'Git Graph', hostId: 'h1', targetId: 'w1', repo: 'Orca', at: 3 },
-        { kind: 'agentHistory', title: 'History', hostId: 'h1', targetId: 'w2', repo: 'orca', at: 2 },
+        {
+          kind: 'agentHistory',
+          title: 'History',
+          hostId: 'h1',
+          targetId: 'w2',
+          repo: 'orca',
+          at: 2
+        },
         { kind: 'gitGraph', title: 'Git Graph', hostId: 'h1', targetId: 'w3', at: 1 },
         { ...row(4), codeMode: true }
       ])

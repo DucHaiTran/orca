@@ -86,6 +86,9 @@ export const HOST_GROUP_ROUTE = '[hostId]/group/[groupId]'
 const HOST_INDEX_ROUTE = '[hostId]/index'
 
 export { isStandaloneSessionHref, STANDALONE_SESSION_PARAM } from './host-stack-standalone'
+// A bot session opened only to show one of its items (Activity's rows), and that item's page: the page shows at
+// once over the session, and its Back leaves the bot too.
+export const ITEM_ONLY_PARAM = 'itemOnly'
 
 function isSessionRoute(target: HostStackRouteTarget): boolean {
   return target.name === HOST_SESSION_ROUTE
@@ -228,7 +231,9 @@ export function navigateToHostStackRoute(
     }
     return SETTLED_NAVIGATION
   }
-  if (!opensInHostStack(target)) {
+  // Activity has no host list to return to. Start its document on the session itself.
+  const itemOnly = target.params[ITEM_ONLY_PARAM] === '1' && !opensOverHostList(target)
+  if (!opensInHostStack(target) || itemOnly) {
     router.push(hostStackRouteHref(target))
     return SETTLED_NAVIGATION
   }

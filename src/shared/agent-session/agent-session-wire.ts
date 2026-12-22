@@ -1,7 +1,9 @@
+import type { StructuredAgentSessionBotRequest } from './requests/structured-agent-session-bot-request'
 import type { AgentSessionForkNaming } from './conversation-naming/agent-session-fork-name'
 import type { AgentSessionContextUsage } from './conversation-context/agent-session-context-usage'
 import type { AgentSessionFrameFields } from './view/live-read/agent-session-frame-fields'
 import type { AgentSessionUsageLimitContinue } from './lifecycle/stopping/agent-session-usage-limit-continue-wire'
+import type { AgentSessionSavedPicks } from './options/agent-session-saved-picks'
 import type { AgentSessionCurrentWorkFields } from './requests/agent-session-current-work-wire'
 import type {
   AgentSessionBackgroundTask,
@@ -30,7 +32,7 @@ import type { AgentSessionRecord } from './lifecycle/agent-session-record'
 import type { AgentProviderSessionMetadata } from './lifecycle/agent-session-resume'
 import type { NativeChatSubagentEntry } from '../native-chat/native-chat-types'
 import type { AgentSessionStatusPermissionFields } from './options/permissions/agent-session-status-permission-fields'
-import type { StructuredAgentSessionTargetSelection } from './requests/structured-agent-session-send-mutation'
+import type { StructuredAgentSessionStagedTargetSelection } from './lifecycle/provider-switch/agent-session-provider-switch'
 import type { StructuredAgentSessionProjectedStatus } from './view/structured-agent-session-projection'
 
 import type {
@@ -211,7 +213,7 @@ export type AgentSessionAwaitedQuestion = { itemId: string; text: string }
 export type AgentSessionAwaitedApproval = { tool: string; input?: string }
 
 /** Host-projected list status avoids client transcript replay; older hosts lack this additive method. */
-export type AgentSessionStatusSummary = {
+export type AgentSessionStatusSummary = AgentSessionSavedPicks & {
   usageLimitContinue?: AgentSessionUsageLimitContinue
   rewindBlockedReason?: AgentSessionRewindReason
   sessionId: string
@@ -240,23 +242,16 @@ export type AgentSessionStatusSummary = {
   fallbackModel?: string
   /** Live steering mode when negotiated dynamically (e.g. Hermes /steer); moving it makes clients re-read options. */
   steering?: 'inject' | 'queue'
-  /** The chat's saved effort, Fast and speed picks, encoded; another device's pick moves them so a
-   *  client re-reads options. Absent from older hosts. */
-  effort?: string
-  fastMode?: string
-  serviceTier?: string
-  /** Saved next-turn intent; moves clients' option stamps without a turn or model change. */
-  interactionMode?: 'default' | 'plan'
-  /** The conversation runs in Claude's code mode. */
-  codeMode?: true
   /** Passive next-turn agent pick staged on the record; inherited by non-composer wakes. Absent from older hosts. */
-  stagedTargetSelection?: StructuredAgentSessionTargetSelection
+  stagedTargetSelection?: StructuredAgentSessionStagedTargetSelection
   /** The tool the running turn is inside, else the last one it used. Absent unless `status`
    *  is 'working'. */
   toolName?: string
   toolInput?: string
   /** Preview of the newest assistant prose, so a settled row says what the agent said. */
   lastAssistantMessage?: string
+  /** A bot's chat only: who sent its newest request, skipping Orca's own messages; null if none did. Older hosts omit it. */
+  botLatestRequest?: StructuredAgentSessionBotRequest | null
   /** Latest request verdict only while idle; never carry it on running/blocked states. Absent or unknown arms mean unknown, never success. Published as mainAgent.outcome in agent status. */
   turnOutcome?: AgentTurnOutcome
   /** Host-derived, unpersisted Stop progress while working until its turn ends; clear a settled no-op Stop. Older hosts omit it and older clients ignore it. */
@@ -418,7 +413,7 @@ export type AgentSessionOptionResult = {
 }
 
 export type AgentSessionTargetSelectionResult = {
-  stagedTargetSelection: StructuredAgentSessionTargetSelection | null
+  stagedTargetSelection: StructuredAgentSessionStagedTargetSelection | null
 }
 
 export type AgentSessionOptionChoice = {
