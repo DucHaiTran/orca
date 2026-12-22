@@ -2,10 +2,15 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { HostInstance } from 'react-native'
 import { triggerMediumImpact, triggerSelection } from '../../../../platform/haptics/haptics'
 import { attachDragReorderTouchScrollLock } from '../../../../components/reorder/drag-reorder-scroll-lock'
-import { KEY_PAD_PAGE_KEYS, type TerminalKeyPadPage } from '../../../key-input/terminal-key-pad'
+import {
+  KEY_PAD_PAGE_KEYS,
+  keyPadKeyCount,
+  updateTerminalKeyPadPages,
+  type TerminalKeyPadPage,
+  type TerminalKeyPadSlots
+} from '../../../key-input/terminal-key-pad'
 import { moveKeyPadKey } from '../../../key-input/terminal-key-pad-arrange'
 import { fixedKeyPadPageKeyIds } from '../../../key-input/terminal-key-pad-fixed-order'
-import { updateTerminalKeyPadPages } from '../../../key-input/terminal-key-pad'
 import { keyPadDropIndex } from './key-pad-geometry'
 import type { KeyPadLift } from './KeyPadPageGrid'
 
@@ -15,7 +20,7 @@ const DRAG_SLOP = 8
 const EDGE_TURN_PX = 28
 const EDGE_TURN_MS = 450
 
-function pageKeyIds(page: TerminalKeyPadPage): string[] {
+function pageKeyIds(page: TerminalKeyPadPage): TerminalKeyPadSlots {
   return page.kind === 'fixed' ? fixedKeyPadPageKeyIds(page) : page.keyIds
 }
 
@@ -97,19 +102,11 @@ export function useKeyPadDrag({
     if (!target || target.kind !== held.page.kind) {
       return -1
     }
-    const ids = pageKeyIds(target)
-    const sameKeys = toPageId === held.page.id
-    if (!sameKeys && ids.length >= KEY_PAD_PAGE_KEYS) {
+    const full = keyPadKeyCount(pageKeyIds(target)) >= KEY_PAD_PAGE_KEYS
+    if (full && toPageId !== held.page.id) {
       return -1
     }
-    return keyPadDropIndex({
-      from: held.from,
-      dx,
-      dy,
-      pageWidth,
-      keyHeight,
-      keyCount: sameKeys ? ids.length : ids.length + 1
-    })
+    return keyPadDropIndex({ from: held.from, dx, dy, pageWidth, keyHeight })
   }
   const turnPage = (by: -1 | 1) => {
     turnRef.current = null

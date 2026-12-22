@@ -13,11 +13,12 @@ export const KEY_PAD_COLUMNS = 7
 export const KEY_PAD_PAGE_KEYS = 2 * KEY_PAD_COLUMNS
 export const KEY_PAD_MAX_PAGES = 10
 
+export type TerminalKeyPadSlots = (string | null)[]
 export type TerminalKeyPadPage =
   /** The built-in keys, in the user's order once arranged. It can be hidden, never removed. */
   | { kind: 'fixed'; id: 'fixed'; hidden: boolean; keyIds?: string[] }
-  /** The user's own page: up to 14 key ids in order, the empty slots after them. */
-  | { kind: 'keys'; id: string; keyIds: string[] }
+  /** The user's own page: what each of its 14 slots holds, null for an empty one before the last key. */
+  | { kind: 'keys'; id: string; keyIds: TerminalKeyPadSlots }
 export type TerminalKeyPadKeysPage = Extract<TerminalKeyPadPage, { kind: 'keys' }>
 
 /** `pages` is absent until the user edits one, so the default keeps following their custom keys. */
@@ -53,6 +54,15 @@ export function defaultTerminalKeyPadPages(customKeys: readonly CustomKey[]): Te
   return pages
 }
 
+/** Empty slots after the last key aren't kept, so a page without gaps saves as it always has. */
+function trimSlots(slots: TerminalKeyPadSlots): TerminalKeyPadSlots {
+  return slots.slice(0, slots.findLastIndex((id) => id !== null) + 1)
+}
+
+export function keyPadKeyCount(slots: TerminalKeyPadSlots): number {
+  return slots.filter((id) => id !== null).length
+}
+
 function parsePages(value: unknown): TerminalKeyPadPage[] | undefined {
   if (!Array.isArray(value)) {
     return undefined
@@ -76,10 +86,14 @@ function parsePages(value: unknown): TerminalKeyPadPage[] | undefined {
       })
     } else if ('keyIds' in entry && Array.isArray(entry.keyIds)) {
       const saved: unknown[] = entry.keyIds
-      const known = saved.filter(
-        (key): key is string => typeof key === 'string' && terminalKeyPadKey(key) !== null
-      )
-      pages.push({ kind: 'keys', id, keyIds: [...new Set(known)].slice(0, KEY_PAD_PAGE_KEYS) })
+      const slots = saved
+        .slice(0, KEY_PAD_PAGE_KEYS)
+        .map((key, index) =>
+          typeof key === 'string' && terminalKeyPadKey(key) && saved.indexOf(key) === index
+            ? key
+            : null
+        )
+      pages.push({ kind: 'keys', id, keyIds: trimSlots(slots) })
     }
   }
   if (!pages.some((page) => page.kind === 'fixed')) {
@@ -106,7 +120,7 @@ export function parseTerminalKeyPad(raw: string | null): TerminalKeyPad {
   }
 }
 
-/** Every page, hidden ones too, without the custom keys that no longer exist. */
+/** Every page, hidden ones too; a custom key that no longer exists leaves its slot empty. */
 export function terminalKeyPadPages(
   pad: TerminalKeyPad,
   customKeys: readonly CustomKey[]
@@ -120,10 +134,12 @@ export function terminalKeyPadPages(
       ? page
       : {
           ...page,
-          keyIds: page.keyIds.filter((id) => {
-            const key = terminalKeyPadKey(id)
-            return key?.kind !== 'custom' || customIds.has(key.customId)
-          })
+          keyIds: trimSlots(
+            page.keyIds.map((id) => {
+              const key = id === null ? null : terminalKeyPadKey(id)
+              return key?.kind === 'custom' && !customIds.has(key.customId) ? null : id
+            })
+          )
         }
   )
 }
@@ -138,51 +154,48 @@ export function visibleTerminalKeyPadPages(
 
 export type TerminalKeyPadPagesChange = (pages: TerminalKeyPadPage[]) => TerminalKeyPadPage[]
 
-export function changeKeys(pageId: string, change: (keyIds: string[]) => string[]) {
+export function changeKeys(
+  pageId: string,
+  change: (slots: TerminalKeyPadSlots) => TerminalKeyPadSlots
+) {
   return (pages: TerminalKeyPadPage[]): TerminalKeyPadPage[] =>
     pages.map((page) =>
-      page.kind === 'keys' && page.id === pageId ? { ...page, keyIds: change(page.keyIds) } : page
+      page.kind === 'keys' && page.id === pageId
+        ? { ...page, keyIds: trimSlots(change(page.keyIds)) }
+        : page
     )
 }
 
-/** Puts a key in a slot: in place of `replacedId`, else after the last key. */
+/** The page's slots with `keyId` lifted out, so a key placed again never appears twice. */
+export function slotsWithout(slots: TerminalKeyPadSlots, keyId: string): TerminalKeyPadSlots {
+  return slots.map((id) => (id === keyId ? null : id))
+}
+
+/** Puts a key in place of `replacedId`, else after the last key, else in the first empty slot. */
 export function putKeyOnPage(
   pageId: string,
   keyId: string,
   replacedId: string | null
 ): TerminalKeyPadPagesChange {
-  return changeKeys(pageId, (keyIds) => {
+  return changeKeys(pageId, (slots) => {
     if (keyId === replacedId) {
-      return keyIds
+      return slots
     }
-    // Already on this page: it moves to the slot rather than appearing twice.
-    const rest = keyIds.filter((id) => id !== keyId)
-    const at = replacedId === null ? -1 : rest.indexOf(replacedId)
-    if (at >= 0) {
-      return rest.map((id, index) => (index === at ? keyId : id))
+    const rest = trimSlots(slotsWithout(slots, keyId))
+    const replaced = replacedId === null ? -1 : rest.indexOf(replacedId)
+    const at =
+      replaced >= 0 ? replaced : rest.length < KEY_PAD_PAGE_KEYS ? rest.length : rest.indexOf(null)
+    if (at === -1) {
+      return slots
     }
-    return rest.length < KEY_PAD_PAGE_KEYS ? [...rest, keyId] : keyIds
-  })
-}
-
-export function removeKeyFromPage(pageId: string, keyId: string): TerminalKeyPadPagesChange {
-  return changeKeys(pageId, (keyIds) => keyIds.filter((id) => id !== keyId))
-}
-
-/** Drops a key on another's slot; the keys between shift over. Past the last key means the end. */
-export function moveKeyOnPage(
-  pageId: string,
-  keyId: string,
-  toIndex: number
-): TerminalKeyPadPagesChange {
-  return changeKeys(pageId, (keyIds) => {
-    if (!keyIds.includes(keyId)) {
-      return keyIds
-    }
-    const rest = keyIds.filter((id) => id !== keyId)
-    rest.splice(Math.max(0, toIndex), 0, keyId)
+    rest[at] = keyId
     return rest
   })
+}
+
+/** Its slot stays empty; the other keys keep theirs. */
+export function removeKeyFromPage(pageId: string, keyId: string): TerminalKeyPadPagesChange {
+  return changeKeys(pageId, (slots) => slotsWithout(slots, keyId))
 }
 
 export function moveKeyToPage(
@@ -194,7 +207,7 @@ export function moveKeyToPage(
     const target = pages.find((page) => page.id === toPageId)
     if (
       target?.kind !== 'keys' ||
-      (target.keyIds.length >= KEY_PAD_PAGE_KEYS && !target.keyIds.includes(keyId))
+      (keyPadKeyCount(target.keyIds) >= KEY_PAD_PAGE_KEYS && !target.keyIds.includes(keyId))
     ) {
       return pages
     }

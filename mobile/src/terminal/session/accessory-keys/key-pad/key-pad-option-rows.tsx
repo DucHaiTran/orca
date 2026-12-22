@@ -96,9 +96,9 @@ export function keyPadPageRows({
           page.kind === 'fixed'
             ? t('session.terminalKeyPad.fixedPageSummary', 'Esc, Tab, Ctrl, Alt, arrows and more')
             : page.keyIds
-                .map((id) => {
-                  const key = terminalKeyPadKey(id)
-                  return key ? keyPadKeyName(key, customById, t) : ''
+                .flatMap((id) => {
+                  const key = id === null ? null : terminalKeyPadKey(id)
+                  return key ? [keyPadKeyName(key, customById, t)] : []
                 })
                 .join(', ') || t('session.terminalKeyPad.emptyPage', 'No keys yet')
         }

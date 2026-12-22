@@ -264,12 +264,13 @@ export function MobileTerminalKeyPad({
                 touch={touch}
                 lift={lift?.page.id === page.id ? lift : null}
                 dropIndex={lift?.toPageId === page.id && lift.dragged ? lift.over : null}
+                carriedKeyId={lift && lift.page.id !== page.id ? lift.keyId : null}
                 arranging={arranging}
                 sendKeyProps={sendKeyProps}
                 onSendKey={onSendKey}
                 onHoldKey={holdKey}
                 onEditKey={(userPage, keyId) => setSlot({ pageId: userPage.id, keyId })}
-                onEmptySlot={(pageId) => setSlot({ pageId, keyId: null })}
+                onEmptySlot={(pageId, index) => setSlot({ pageId, keyId: null, index })}
                 onHistory={() => setHistoryOpen(true)}
                 onShortcuts={onShortcuts}
                 onNumberPad={() => setNumbersOpen(true)}

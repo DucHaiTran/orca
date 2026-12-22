@@ -93,7 +93,10 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
   - Hàng 2: TAB (giữ = ⇧TAB), CTRL, ALT, ←, ↓, →, PGDN.
 - **Bảng NUM** từ 0 đến 20. Có tùy chọn tự Enter sau khi chọn số.
 - **Trang riêng** (tối đa 10):
-  - Thêm phím vào vị trí bất kỳ, nhấn giữ rồi kéo sang hàng hoặc trang khác.
+  - Mỗi trang có 14 ô cố định. Bấm "+" ở ô nào thì phím vào đúng ô đó. Ô trống giữ nguyên chỗ sau khi lưu, xóa phím hay mở lại app.
+  - Nhấn giữ rồi kéo phím tới ô bất kỳ, kể cả ô trống, hàng khác hoặc trang khác. Ô sẽ thả vào được tô xanh.
+  - Thả lên một phím khác, hoặc chọn "Insert a key before/after this one", thì chỉ các phím từ đó tới ô trống gần nhất dịch đi, ưu tiên trong cùng hàng.
+  - Cách lưu: `keyIds` có `null` ở ô trống (`terminal-key-pad.ts`). Cấu hình cũ vẫn đọc được. Bản cũ đọc cấu hình mới thì dồn phím lại, và nếu sửa phím ở đó sẽ lưu luôn bản đã dồn.
   - Thêm, xóa, sắp xếp lại trang; trang cố định ẩn được, có nút đặt lại.
 - Sửa lỗi: DEL không xóa khi ở cuối dòng (nay gửi `ESC [3~`), mũi tên ^← to bằng ^→.
 

@@ -15,6 +15,7 @@ import {
 } from '../../../key-input/terminal-key-pad-keys'
 import {
   KEY_PAD_PAGE_KEYS,
+  keyPadKeyCount,
   moveKeyToPage,
   putKeyOnPage,
   removeKeyFromPage,
@@ -22,18 +23,32 @@ import {
   type TerminalKeyPadPage,
   type TerminalKeyPadPagesChange
 } from '../../../key-input/terminal-key-pad'
-import { insertKeyOnPage } from '../../../key-input/terminal-key-pad-arrange'
+import { insertKeyBeside, insertKeyOnPage } from '../../../key-input/terminal-key-pad-arrange'
 import { customToolbarItemId } from '../../../key-input/terminal-toolbar-items'
 import { CustomKeyModal } from '../../../shortcuts/settings/CustomKeyModal'
 import { customKeyBytes } from '../../../shortcuts/settings/terminal-key-row-entries'
 import { KeyPadFace, keyPadKeyName } from './KeyPadFace'
 import { keyPadStylesSheet } from './key-pad-styles'
 
-/** The slot being filled: its key, or null for an empty one; `index` inserts there and shifts the rest. */
-export type KeyPadSlot = { pageId: string; keyId: string | null; index?: number }
+/** What is being filled: a key to replace, an empty slot, or the place right beside a key. */
+export type KeyPadSlot =
+  | { pageId: string; keyId: string }
+  | { pageId: string; keyId: null; index: number }
+  | { pageId: string; keyId: null; beside: string; side: 'before' | 'after' }
 
-function putInSlot({ pageId, keyId, index }: KeyPadSlot, id: string): TerminalKeyPadPagesChange {
-  return index === undefined ? putKeyOnPage(pageId, id, keyId) : insertKeyOnPage(pageId, id, index)
+function putInSlot(slot: KeyPadSlot, id: string): TerminalKeyPadPagesChange {
+  if (slot.keyId !== null) {
+    return putKeyOnPage(slot.pageId, id, slot.keyId)
+  }
+  return 'beside' in slot
+    ? insertKeyBeside(slot.pageId, id, slot.beside, slot.side)
+    : insertKeyOnPage(slot.pageId, id, slot.index)
+}
+
+function slotKey(slot: KeyPadSlot): string {
+  const place =
+    slot.keyId ?? ('beside' in slot ? `${slot.side}:${slot.beside}` : `slot:${slot.index}`)
+  return `${slot.pageId}:${place}`
 }
 
 type CustomKeyRequest = { slot: KeyPadSlot; editKey: CustomKey | null }
@@ -83,7 +98,7 @@ export function KeyPadKeySheet({
     <>
       <KeyedBottomDrawer
         sheet={slot}
-        sheetKey={({ pageId, keyId, index }) => `${pageId}:${keyId ?? ''}:${index ?? ''}`}
+        sheetKey={slotKey}
         onClose={onClose}
         onAfterClose={() => {
           const next = nextRef.current
@@ -140,13 +155,13 @@ function KeySheetContent({
   const t = useMobileTranslation()
   const { pageId, keyId } = slot
   const current = pages.find((page) => page.id === pageId)
-  const pageKeyIds = current?.kind === 'keys' ? current.keyIds : []
+  const hasRoom = current?.kind === 'keys' && keyPadKeyCount(current.keyIds) < KEY_PAD_PAGE_KEYS
   const customById = new Map(customKeys.map((key) => [key.id, key]))
   const key = keyId === null ? null : terminalKeyPadKey(keyId)
   const editKey = key?.kind === 'custom' ? (customById.get(key.customId) ?? null) : null
   const put = (id: string) => onChange(putInSlot(slot, id))
   const otherPages = pages.flatMap((page, index) =>
-    page.kind === 'keys' && page.id !== pageId && page.keyIds.length < KEY_PAD_PAGE_KEYS
+    page.kind === 'keys' && page.id !== pageId && keyPadKeyCount(page.keyIds) < KEY_PAD_PAGE_KEYS
       ? [{ id: page.id, number: index + 1 }]
       : []
   )
@@ -156,7 +171,7 @@ function KeySheetContent({
         title={
           key
             ? keyPadKeyName(key, customById, t)
-            : slot.index !== undefined
+            : 'beside' in slot
               ? t('session.terminalKeyPad.insertKeyTitle', 'Insert a key here')
               : t('session.terminalKeyPad.addKey', 'Add a key')
         }
@@ -173,14 +188,20 @@ function KeySheetContent({
                 onPress={() => onCustomKey(editKey)}
               />
             ) : null}
-            {pageKeyIds.length < KEY_PAD_PAGE_KEYS ? (
+            {hasRoom ? (
               <ListRow
                 key="insertBefore"
                 title={t('session.terminalKeyPad.insertBefore', 'Insert a key before this one')}
                 navigates
-                onPress={() =>
-                  onSlot({ pageId, keyId: null, index: Math.max(0, pageKeyIds.indexOf(keyId)) })
-                }
+                onPress={() => onSlot({ pageId, keyId: null, beside: keyId, side: 'before' })}
+              />
+            ) : null}
+            {hasRoom ? (
+              <ListRow
+                key="insertAfter"
+                title={t('session.terminalKeyPad.insertAfter', 'Insert a key after this one')}
+                navigates
+                onPress={() => onSlot({ pageId, keyId: null, beside: keyId, side: 'after' })}
               />
             ) : null}
             {otherPages.map((page) => (

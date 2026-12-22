@@ -58,7 +58,8 @@ export const keyPadStylesSheet = themedStyleSheet((colors) => ({
   },
   keyDropTarget: {
     borderColor: colors.accentBlue,
-    borderWidth: 2
+    borderWidth: 2,
+    backgroundColor: colors.accentBlue
   },
   pressed: {
     opacity: feedback.pressedOpacity

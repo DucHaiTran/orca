@@ -28,6 +28,7 @@ import { KeyPadFace, keyPadKeyName, keyPadKeyShortLabel } from './KeyPadFace'
 import { keyPadStylesSheet } from './key-pad-styles'
 
 export const KEY_PAD_HOLD_MS = 450
+const LIFTED_SCALE = 0.8
 
 /** A held key: where it came from and the slot of `toPageId` it would drop on (-1 for none). */
 export type KeyPadLift = {
@@ -53,6 +54,7 @@ export function KeyPadPageGrid({
   touch,
   lift,
   dropIndex,
+  carriedKeyId,
   arranging,
   sendKeyProps,
   onSendKey,
@@ -72,13 +74,15 @@ export function KeyPadPageGrid({
   lift: KeyPadLift | null
   /** The slot a key held anywhere would drop on, on this page. */
   dropIndex: number | null
+  /** The key held over this page from another one, which this page would paint over. */
+  carriedKeyId: string | null
   /** Taps edit instead of typing and every key, fixed ones too, holds to be dragged. */
   arranging: boolean
   sendKeyProps: (key: TerminalKeyPadSendKey, repeat: boolean, touch: KeyRowTouch) => PressableProps
   onSendKey: (key: TerminalKeyPadSendKey) => void
   onHoldKey: (page: TerminalKeyPadPage, keyId: string) => void
   onEditKey: (page: TerminalKeyPadKeysPage, keyId: string) => void
-  onEmptySlot: (pageId: string) => void
+  onEmptySlot: (pageId: string, index: number) => void
   onHistory: () => void
   onShortcuts: () => void
   onNumberPad: () => void
@@ -144,6 +148,7 @@ export function KeyPadPageGrid({
     }
   }
 
+  const carried = carriedKeyId === null ? null : terminalKeyPadKey(carriedKeyId)
   const cell = (
     id: string,
     children: ReactNode,
@@ -163,7 +168,14 @@ export function KeyPadPageGrid({
         { height: keyHeight },
         look.lifted && lift && styles.slotLifted,
         look.lifted &&
-          lift && { transform: [{ translateX: lift.dx + lift.shift }, { translateY: lift.dy }] }
+          lift && {
+            transform: [
+              { translateX: lift.dx + lift.shift },
+              { translateY: lift.dy },
+              // Smaller than a slot, so the slot it would drop on shows around it.
+              { scale: lift.dragged ? LIFTED_SCALE : 1 }
+            ]
+          }
       ]}
     >
       <PhoneDockKey
@@ -179,7 +191,11 @@ export function KeyPadPageGrid({
         ]}
         accessibilityRole="button"
       >
-        {children}
+        {look.target && carried ? (
+          <KeyPadFace padKey={carried} armed customKeys={customById} />
+        ) : (
+          children
+        )}
       </PhoneDockKey>
     </View>
   )
@@ -291,19 +307,20 @@ export function KeyPadPageGrid({
           )
         )
       : Array.from({ length: KEY_PAD_PAGE_KEYS }, (_, index) => {
-          const id = page.keyIds[index]
-          return id === undefined
+          const id = page.keyIds[index] ?? null
+          return id === null
             ? cell(
                 `empty-${index}`,
                 <Plus size={16} color={colors.textMuted} strokeWidth={2} />,
                 {
-                  ...fire(`empty-${index}`, () => onEmptySlot(page.id)),
+                  ...fire(`empty-${index}`, () => onEmptySlot(page.id, index)),
                   accessibilityLabel: t('session.terminalKeyPad.addKey', 'Add a key')
                 },
-                { empty: true }
+                { empty: true, target: dropIndex === index }
               )
             : padKey(id, {}, page, index)
         })
+  const liftedRow = lift ? Math.floor(lift.from / KEY_PAD_COLUMNS) : null
   return (
     <View
       // A held key is drawn by its own page, which then has to sit over the page it was carried to.
@@ -311,8 +328,12 @@ export function KeyPadPageGrid({
       aria-hidden={hidden}
       importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
     >
-      <View style={styles.row}>{cells.slice(0, KEY_PAD_COLUMNS)}</View>
-      <View style={styles.row}>{cells.slice(KEY_PAD_COLUMNS)}</View>
+      <View style={[styles.row, liftedRow === 0 && styles.slotLifted]}>
+        {cells.slice(0, KEY_PAD_COLUMNS)}
+      </View>
+      <View style={[styles.row, liftedRow === 1 && styles.slotLifted]}>
+        {cells.slice(KEY_PAD_COLUMNS)}
+      </View>
     </View>
   )
 }

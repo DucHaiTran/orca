@@ -17,22 +17,20 @@ export function keyPadKeyHeight(short: boolean): number {
 
 /**
  * The slot under a key dragged by (dx, dy) from slot `from`, by where the key's centre is now, held
- * to the grid. Slots past the last key count as the end.
+ * to the grid.
  */
 export function keyPadDropIndex({
   from,
   dx,
   dy,
   pageWidth,
-  keyHeight,
-  keyCount
+  keyHeight
 }: {
   from: number
   dx: number
   dy: number
   pageWidth: number
   keyHeight: number
-  keyCount: number
 }): number {
   const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max)
   const columnStep = (pageWidth + KEY_PAD_GAP) / KEY_PAD_COLUMNS
@@ -44,5 +42,5 @@ export function keyPadDropIndex({
     Math.round(Math.floor(from / KEY_PAD_COLUMNS) + dy / (keyHeight + KEY_PAD_GAP)),
     1
   )
-  return Math.min(row * KEY_PAD_COLUMNS + column, keyCount - 1)
+  return row * KEY_PAD_COLUMNS + column
 }

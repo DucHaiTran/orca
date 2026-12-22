@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CustomKey } from './terminal-custom-keys'
 import {
   addKeyPadPage,
-  moveKeyOnPage,
   moveKeyPadPage,
   moveKeyToPage,
   parseTerminalKeyPad,
@@ -19,7 +18,7 @@ import {
   type TerminalKeyPadPage
 } from './terminal-key-pad'
 import { fixedKeyPadPageKeyIds } from './terminal-key-pad-fixed-order'
-import { insertKeyOnPage, moveKeyPadKey } from './terminal-key-pad-arrange'
+import { insertKeyBeside, insertKeyOnPage, moveKeyPadKey } from './terminal-key-pad-arrange'
 
 const store = vi.hoisted(() => new Map<string, string>())
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -148,25 +147,36 @@ describe('reading a saved pad', () => {
       enabled: true,
       pages: [
         { kind: 'fixed', id: 'fixed', hidden: false },
-        { kind: 'keys', id: 'page-3', keyIds: ['tab', 'custom:x'] },
+        { kind: 'keys', id: 'page-3', keyIds: ['tab', null, null, null, null, 'custom:x'] },
         { kind: 'keys', id: 'page-4', keyIds: symbols.slice(0, 14) }
       ]
     })
     expect(parseTerminalKeyPad('{broken')).toEqual({ enabled: true })
   })
 
-  it('leaves out a custom key deleted elsewhere', () => {
+  it('empties the slot of a custom key deleted elsewhere', () => {
     const pad = parseTerminalKeyPad(
       JSON.stringify({ pages: [{ id: 'page-1', keyIds: ['custom:gone', 'custom:kept'] }] })
     )
     expect(keysOf(terminalKeyPadPages(pad, [custom('kept')]), 'page-1')).toMatchObject({
-      keyIds: ['custom:kept']
+      keyIds: [null, 'custom:kept']
+    })
+  })
+
+  it('keeps empty slots between keys through a save and a reload', async () => {
+    await updateTerminalKeyPadPages(moveKeyPadKey('page-1', 'paste', 'page-1', 9))
+    const slots = ['history', ...Array.from({ length: 8 }, () => null), 'paste']
+    expect(JSON.parse(store.get(PAD)!).pages[1].keyIds).toEqual(slots)
+    expect(keysOf(savedPad().pages, 'page-1')).toMatchObject({ keyIds: slots })
+    await updateTerminalKeyPadPages(insertKeyOnPage('page-1', 'tab', 4))
+    expect(keysOf(savedPad().pages, 'page-1')).toMatchObject({
+      keyIds: ['history', null, null, null, 'tab', null, null, null, null, 'paste']
     })
   })
 })
 
 describe('editing pages', () => {
-  const page = (id: string, ...keyIds: string[]): TerminalKeyPadPage => ({
+  const page = (id: string, ...keyIds: (string | null)[]): TerminalKeyPadPage => ({
     kind: 'keys',
     id,
     keyIds
@@ -198,18 +208,19 @@ describe('editing pages', () => {
     expect(visibleTerminalKeyPadPages([fixed(true)])).toEqual([fixed()])
   })
 
-  it('moves a dropped key to its slot and shifts the ones between', () => {
+  it('drops a key on exactly the slot under it, moving only the keys up to the nearest gap', () => {
     const pages = [page('a', 'tab', 'enter', 'escape', 'space')]
-    expect(moveKeyOnPage('a', 'tab', 2)(pages)).toEqual([
-      page('a', 'enter', 'escape', 'tab', 'space')
+    const drop = (id: string, to: number, from = pages) => moveKeyPadKey('a', id, 'a', to)(from)
+    expect(drop('tab', 2)).toEqual([page('a', 'enter', 'escape', 'tab', 'space')])
+    expect(drop('space', 0)).toEqual([page('a', 'space', 'tab', 'enter', 'escape')])
+    expect(drop('tab', 6)).toEqual([page('a', null, 'enter', 'escape', 'space', null, null, 'tab')])
+    expect(drop('space', 13)).toEqual([
+      page('a', 'tab', 'enter', 'escape', ...Array.from({ length: 10 }, () => null), 'space')
     ])
-    expect(moveKeyOnPage('a', 'space', 0)(pages)).toEqual([
-      page('a', 'space', 'tab', 'enter', 'escape')
-    ])
-    expect(moveKeyOnPage('a', 'tab', 99)(pages)).toEqual([
-      page('a', 'enter', 'escape', 'space', 'tab')
-    ])
-    expect(moveKeyOnPage('a', 'gone', 0)(pages)).toEqual(pages)
+    expect(drop('gone', 0)).toEqual(pages)
+    const gapped = [page('a', 'tab', null, 'enter', 'escape')]
+    expect(drop('tab', 3, gapped)).toEqual([page('a', null, 'enter', 'escape', 'tab')])
+    expect(drop('escape', 0, gapped)).toEqual([page('a', 'escape', 'tab', 'enter')])
   })
 
   it('replaces the key in a slot, moving one that was already on the page', () => {
@@ -229,20 +240,33 @@ describe('editing pages', () => {
     expect(moveKeyToPage('a', 'b', 'tab')(pages)).toEqual([page('a'), full, page('b', 'tab')])
   })
 
-  it('inserts a key at any slot and shifts the rest, but not onto a full page', () => {
-    const pages = [page('a', 'tab', 'enter', 'escape')]
-    expect(insertKeyOnPage('a', 'space', 1)(pages)).toEqual([
-      page('a', 'tab', 'space', 'enter', 'escape')
+  it('fills the empty slot that was tapped and leaves the other gaps', () => {
+    const pages = [page('a', 'tab', null, null, 'enter')]
+    expect(insertKeyOnPage('a', 'space', 2)(pages)).toEqual([
+      page('a', 'tab', null, 'space', 'enter')
     ])
-    expect(insertKeyOnPage('a', 'space', 0)(pages)).toEqual([
-      page('a', 'space', 'tab', 'enter', 'escape')
+    expect(insertKeyOnPage('a', 'space', 7)(pages)).toEqual([
+      page('a', 'tab', null, null, 'enter', null, null, null, 'space')
     ])
-    expect(insertKeyOnPage('a', 'space', 99)(pages)).toEqual([
-      page('a', 'tab', 'enter', 'escape', 'space')
-    ])
-    expect(insertKeyOnPage('a', 'escape', 0)(pages)).toEqual([page('a', 'escape', 'tab', 'enter')])
-    const full = page('full', ...Array.from('|~/-_&*$;=+<>(', (symbol) => `chord::${symbol}`))
-    expect(insertKeyOnPage('full', 'tab', 3)([full])).toEqual([full])
+    expect(insertKeyOnPage('a', 'enter', 1)(pages)).toEqual([page('a', 'tab', 'enter')])
+  })
+
+  it('inserts right beside a key without moving the other row while its own has a gap', () => {
+    const row = ['~', '/', '-', '_', '&', '*', '$'].map((symbol) => `chord::${symbol}`)
+    const pages = [page('a', 'tab', 'enter', null, 'escape')]
+    const beside = (id: string, side: 'before' | 'after', from = pages) =>
+      insertKeyBeside('a', 'space', id, side)(from)
+    expect(beside('tab', 'before')).toEqual([page('a', 'space', 'tab', 'enter', 'escape')])
+    expect(beside('tab', 'after')).toEqual([page('a', 'tab', 'space', 'enter', 'escape')])
+    expect(beside('escape', 'before')).toEqual([page('a', 'tab', 'enter', 'space', 'escape')])
+    expect(beside('escape', 'after')).toEqual([page('a', 'tab', 'enter', null, 'escape', 'space')])
+    // The last key of a row: its row closes the gap on its left, the lower row stays.
+    const lower = [page('a', null, ...row.slice(1), 'tab')]
+    expect(beside(row[6], 'after', lower)).toEqual([page('a', ...row.slice(1), 'space', 'tab')])
+    const upperFull = [page('a', ...row, 'tab')]
+    expect(beside(row[6], 'after', upperFull)).toEqual([page('a', ...row, 'space', 'tab')])
+    const full = page('a', ...Array.from('|~/-_&*$;=+<>(', (symbol) => `chord::${symbol}`))
+    expect(beside('chord::~', 'after', [full])).toEqual([full])
   })
 
   it('drags a key to any slot of another page, and the fixed keys only among themselves', () => {
@@ -250,7 +274,7 @@ describe('editing pages', () => {
     const pages = [fixed(), page('a', 'tab', 'enter'), page('b', 'escape', 'space'), full]
     expect(moveKeyPadKey('a', 'tab', 'b', 1)(pages)).toEqual([
       fixed(),
-      page('a', 'enter'),
+      page('a', null, 'enter'),
       page('b', 'escape', 'tab', 'space'),
       full
     ])

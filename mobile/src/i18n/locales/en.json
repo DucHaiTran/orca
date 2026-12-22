@@ -4125,6 +4125,7 @@
       "numberPadEnter": "Send with Enter",
       "insertKeyTitle": "Insert a key here",
       "insertBefore": "Insert a key before this one",
+      "insertAfter": "Insert a key after this one",
       "arrange": "Arrange keys",
       "arrangeSubtitle": "Hold any key and drag it to another slot or page",
       "arrangeHint": "Hold and drag to move this key.",
