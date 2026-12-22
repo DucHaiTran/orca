@@ -101,7 +101,7 @@ type NavBarProps = {
   refreshing?: boolean
   /** Every screen's bar offers Recent; off for sheets and the pairing flow. */
   recent?: boolean
-  /** A chat's bar: inside the shell, the shell draws Recent over the empty place this leaves. */
+  /** A chat's bar: inside the iOS shell, the shell draws Recent over the empty place this leaves. */
   chatBar?: boolean
 }
 
@@ -124,7 +124,6 @@ export function NavBar({
 }: NavBarProps) {
   const styles = useThemedStyles(stylesSheet)
   const onSheet = useContext(NavBarButtonOnSheetContext)
-  // The shell draws a chat bar's Recent itself, so older pages get one too.
   const shellDrawsRecent = useShellDrawsRecent()
   const showsRecent = recent && !onSheet
   // Recent is second from the right, or last on a bar with nothing there; any other button moves beside Back.

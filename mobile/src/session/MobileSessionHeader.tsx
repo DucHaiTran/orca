@@ -34,7 +34,7 @@ import type { MobileSessionController } from './use-mobile-session-controller'
 import { useTopChromeSpace } from '../layout/use-top-chrome-space'
 import { useKeyboardPersistingTaps } from '../platform/keyboard/keyboard-persisting-taps'
 
-/** One 52 pt bar: back, the open tab (the workspace under it), ⋯ (a bot's Items), and the tab count that opens the sidebar. */
+/** One 52 pt bar: back, the open tab (the workspace under it), whose title opens the one menu, and the tab count that opens the sidebar. */
 export function MobileSessionHeader({
   controller,
   summaries,
@@ -78,7 +78,7 @@ export function MobileSessionHeader({
   const showRefreshLine = useRefreshHint(catchingUp && connState === 'connected')
   const moreRef = useRef<HostInstance>(null)
   const titleRef = useRef<HostInstance>(null)
-  // A bot's home trades ⋯ for its Items; the title still opens the menu, centred under it.
+  // The title opens the menu, a bot's Items in it. With no tab open it can't, so ⋯ or Items has a button.
   const botItems = itemsOnPhone && routeBot ? routeBot : null
   const openMenu = () => {
     const expectedTabId = activeSessionTab?.id ?? null
@@ -143,6 +143,10 @@ export function MobileSessionHeader({
       />
     </>
   )
+  const itemsLabel =
+    botItems && botItems.needsYou > 0
+      ? t('session.header.itemsNeedYou', 'Items, {{count}} need you', { count: botItems.needsYou })
+      : t('session.header.items', 'Items')
   // The tab is the title; with none open, the workspace is.
   const title = active ? (
     <MobileSessionTitleBlock
@@ -152,9 +156,11 @@ export function MobileSessionHeader({
       leading={<MobileSessionTabMark row={active} size={16} />}
       subtitle={connectionIssue ? terminalSummary : place}
       status={connectionIssue ? statusDot : null}
-      accessibilityLabel={
-        isForkedChatTab(active.tab) ? mobileForkAccessibleName(active.title, t) : active.title
-      }
+      needsYou={(botItems?.needsYou ?? 0) > 0}
+      accessibilityLabel={[
+        isForkedChatTab(active.tab) ? mobileForkAccessibleName(active.title, t) : active.title,
+        ...(botItems && botItems.needsYou > 0 ? [itemsLabel] : [])
+      ].join(', ')}
       onPress={press(openMenu)}
       showConnectionRetry={showConnectionRetry}
       onRetry={press(retry)}
@@ -187,17 +193,11 @@ export function MobileSessionHeader({
           onPress={press(() => openAfterKeyboardDismiss(() => controller.setSessionSheet(prompts)))}
         />
       ) : null}
-      {botItems ? (
+      {active ? null : botItems ? (
         <NavBarButton
           icon={botItems.needsYou > 0 ? ItemsNeedYouIcon : ItemsIcon}
           active={activePanel === 'items'}
-          accessibilityLabel={
-            botItems.needsYou > 0
-              ? t('session.header.itemsNeedYou', 'Items, {{count}} need you', {
-                  count: botItems.needsYou
-                })
-              : t('session.header.items', 'Items')
-          }
+          accessibilityLabel={itemsLabel}
           // Docked and open, it closes again as the sidebar row does.
           onPress={press(() =>
             activePanel === 'items' ? handlePanelTap('items') : openBotPanel({ tab: 'items' })
@@ -248,8 +248,8 @@ export function MobileSessionHeader({
       </GestureDetector>
       <MobileSessionHeaderMoreMenu
         controller={controller}
-        anchorRef={botItems ? titleRef : moreRef}
-        align={botItems ? 'center' : 'end'}
+        anchorRef={active ? titleRef : moreRef}
+        align={active ? 'center' : 'end'}
       />
     </View>
   )

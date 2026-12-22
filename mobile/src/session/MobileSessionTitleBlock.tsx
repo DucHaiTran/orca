@@ -23,6 +23,7 @@ export function MobileSessionTitleBlock({
   title,
   forked = false,
   leading,
+  needsYou = false,
   subtitle,
   status,
   accessibilityLabel,
@@ -37,6 +38,8 @@ export function MobileSessionTitleBlock({
   forked?: boolean
   /** Before the title: the tab's mark, or a bot's avatar. */
   leading?: ReactNode
+  /** The bot has Items waiting on the user: a dot after the title. */
+  needsYou?: boolean
   subtitle: string
   /** The connection's dot, shown only while something is wrong with it. */
   status: { state: ConnectionState; verdict?: ConnectionVerdict } | null
@@ -104,6 +107,7 @@ export function MobileSessionTitleBlock({
                     {layer.title}
                   </Text>
                 )}
+                {slot === 1 && needsYou ? <View style={styles.needsYou} /> : null}
               </Animated.View>
             ) : null
           )}
@@ -144,6 +148,13 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   // Keeps web SVGs from shrinking before the title ellipsizes.
   leading: { flexShrink: 0 },
+  needsYou: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+    backgroundColor: colors.agentQuestion
+  },
   title: {
     ...type.navTitle,
     flexShrink: 1,

@@ -47,7 +47,7 @@ private val BAR_WATCH_SCRIPT = """
   (function(y,backX,rightX,step){
   if(window.__orcaBarRoom)window.__orcaBarRoom();
   if(!document.body)return;
-  var moved=[],soon=0,settled=0;
+  var STEADY_MS=60,EMPTY_MS=450,moved=[],soon=0,settled=0,steady=0,seen=null,since=0,told=null;
   function hitAt(x){return document.elementFromPoint(x,y)}
   function controlAt(x){var h=hitAt(x);return h&&h.closest('[role="button"],[role="link"],button,a')}
   function box(e){return e.getBoundingClientRect()}
@@ -68,7 +68,8 @@ private val BAR_WATCH_SCRIPT = """
     return Math.round(o*100)/100+','+(tap?1:0);
   }
   function report(x){var out=window.$MOBILE_WEB_SHELL_BAR_OBJECT;if(out)out.postMessage(x>=0?x+','+look():String(x))}
-  function restore(){moved.forEach(function(b){b.style.transform=''});moved=[]}
+  function restore(){moved.forEach(function(m){m[0].style.transform=''})}
+  function move(){moved.forEach(function(m){m[0].style.transform=m[1]})}
   function occupied(){
     var h=hitAt(rightX);
     if(!h)return null;
@@ -78,27 +79,37 @@ private val BAR_WATCH_SCRIPT = """
     var text=Array.prototype.some.call(h.childNodes,function(n){return n.nodeType===3&&n.data.trim()});
     return text&&box(h).left>innerWidth/2?h:null;
   }
+  // Where Recent goes on the bar as it stands, and the buttons to move aside for it.
+  function measure(){
+    var last=occupied();
+    if(last&&last.closest('[data-testid="recent-button"]'))return {x:-1,aside:[]};
+    if(!last)return {x:rightX,aside:[]};
+    var r=box(last),spot=r.width<=72?rightX-step:r.left-step/2-4,aside=[];
+    for(var x=spot;x>innerWidth/2;x-=step){
+      var b=controlAt(x);
+      if(!b||b===last||!small(b)||aside.indexOf(b)>=0)break;
+      if(b.closest('[data-testid="recent-button"]'))return {x:-1,aside:[]};
+      aside.unshift(b);
+    }
+    return {x:spot,aside:aside.map(function(b,i){
+      var c=box(b);
+      return [b,'translateX('+(backX+step*(i+1)-(c.left+c.right)/2)+'px)'];
+    })};
+  }
   function place(){
     if($HIDE_RECENT)return report(-1);
     // Under a menu the bar is only covered: what was moved stays moved.
     if(!small(controlAt(backX)))return report(-2);
     restore();
-    var last=occupied();
-    if(last&&last.closest('[data-testid="recent-button"]'))return report(-1);
-    if(!last)return report(rightX);
-    var r=box(last),spot=r.width<=72?rightX-step:r.left-step/2-4,aside=[];
-    for(var x=spot;x>innerWidth/2;x-=step){
-      var b=controlAt(x);
-      if(!b||b===last||!small(b)||aside.indexOf(b)>=0)break;
-      if(b.closest('[data-testid="recent-button"]'))return report(-1);
-      aside.unshift(b);
-    }
-    aside.forEach(function(b,i){
-      var c=box(b);
-      b.style.transform='translateX('+(backX+step*(i+1)-(c.left+c.right)/2)+'px)';
-    });
-    moved=aside;
-    report(spot);
+    var next=measure(),now=performance.now();
+    if(next.x!==seen){seen=next.x;since=now}
+    // A bar still sliding in or filling up reads as empty on the right, so that answer has to last.
+    var left=next.x===told||next.x===-1?0:since+(next.x===rightX?EMPTY_MS:STEADY_MS)-now;
+    if(left<=0){moved=next.aside;told=next.x;report(told)}
+    else{clearTimeout(steady);steady=setTimeout(place,left)}
+    move();
+    // What this pass wrote is not the page changing.
+    watch.takeRecords();
   }
   // The second pass is for a slide that ends without touching the document's tree.
   function changed(){
@@ -112,7 +123,7 @@ private val BAR_WATCH_SCRIPT = """
   window.__orcaBarRoom=function(){
     watch.disconnect();removeEventListener('resize',changed);
     document.removeEventListener('touchend',changed,{capture:true});
-    clearTimeout(soon);clearTimeout(settled);window.__orcaBarRoom=null;restore();
+    clearTimeout(soon);clearTimeout(settled);clearTimeout(steady);window.__orcaBarRoom=null;restore();
   };
   place();
   })

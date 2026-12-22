@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { RecentScreensButton } from '../../navigation/recent/RecentScreensButton'
 import { NAV_BAR_BUTTON_SIZE } from '../../components/nav-bar/NavBarButton'
 import { BAR_INSET, NAV_BAR_HEIGHT } from '../../components/nav-bar/NavBar'
@@ -58,6 +58,8 @@ export function ShellRecentButton({
   useEffect(() => {
     if (slot.kind === 'at') {
       lastX.current = { pathname, x: slot.x }
+    } else if (slot.kind === 'own') {
+      lastX.current = null
     }
   }, [slot, pathname])
   // Asked again per location: the page swaps screens inside one document.
@@ -68,15 +70,18 @@ export function ShellRecentButton({
       width - insets.right - LAST_FROM_RIGHT,
       BAR_STEP
     )
-    return stop
-  }, [pathname, width, insets.top, insets.left, insets.right, watch, stop])
+  }, [pathname, width, insets.top, insets.left, insets.right, watch])
+  // A new watch takes over from the last one in the page itself; stopping between them would show the
+  // page's buttons back in their own places for a frame.
+  useEffect(() => stop, [stop])
   if (onViewer) {
     return null
   }
   const x = shellRecentCentre(slot, {
     onChat,
     last: lastX.current?.pathname === pathname ? lastX.current.x : null,
-    usual: width - insets.right - LAST_FROM_RIGHT - BAR_STEP
+    // Android's watcher answers within moments; a guess before it is a place to jump from.
+    usual: Platform.OS === 'android' ? null : width - insets.right - LAST_FROM_RIGHT - BAR_STEP
   })
   if (x === null) {
     return null

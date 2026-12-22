@@ -14,6 +14,7 @@ import {
   SquareChevronRight
 } from 'lucide-react-native'
 import { MobileAgentSessionHistoryIcon } from '../agent-history/MobileAgentSessionHistoryIcon'
+import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
 import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
@@ -48,7 +49,7 @@ type Props = {
   align?: 'end' | 'center'
 }
 
-/** The header's one menu, from ⋯ or the title: this tab's actions, the workspace's, then Close. */
+/** The header's one menu, from the title: a bot's Items, this tab's actions, the workspace's, then Close. */
 export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Props) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -67,6 +68,10 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
     showGitGraphAction,
     openGitGraph,
     routeBot,
+    itemsOnPhone,
+    activePanel,
+    handlePanelTap,
+    openBotPanel,
     canSplitTerminals,
     terminalSplitActive,
     setShowTerminalLayout,
@@ -176,6 +181,33 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
         ]
       : [])
   ]
+  const needsYou = routeBot?.needsYou ?? 0
+  const ItemsMark = needsYou > 0 ? ItemsNeedYouIcon : ItemsIcon
+  const botItems: ActionSheetAction[] =
+    itemsOnPhone && routeBot
+      ? [
+          {
+            id: 'items',
+            label: t('session.header.items', 'Items'),
+            ...(needsYou > 0
+              ? {
+                  status: String(needsYou),
+                  accessibilityLabel: t(
+                    'session.header.itemsNeedYou',
+                    'Items, {{count}} need you',
+                    { count: needsYou }
+                  )
+                }
+              : {}),
+            renderIcon: () => <ItemsMark size={17} color={colors.textPrimary} />,
+            ...(activePanel === 'items' ? { checked: true } : {}),
+            closeBeforePress: true,
+            // Docked and open, it closes again as the sidebar row does.
+            onPress: () =>
+              activePanel === 'items' ? handlePanelTap('items') : openBotPanel({ tab: 'items' })
+          }
+        ]
+      : []
   const tabRows = (): ActionSheetAction[] => {
     const tab = menuTab
     if (!tab) {
@@ -319,6 +351,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       footer={browserProfileFooter}
       // A builder, so a closed menu scans no tabs on the header's renders.
       groups={() => [
+        botItems,
         [...tabRows(), ...mobileSessionSheetActions(menuTab, controller, t), ...workerActions],
         workspace,
         menuTab ? closeActions(menuTab) : []

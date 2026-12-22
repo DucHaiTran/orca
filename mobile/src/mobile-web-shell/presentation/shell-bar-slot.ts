@@ -32,12 +32,12 @@ export function sameShellBarSlot(a: ShellBarSlot, b: ShellBarSlot): boolean {
 }
 
 /**
- * Recent's centre on the bar, or null to draw none. A chat keeps its place while a menu covers the bar, and
- * takes the usual one where nothing watches the bar (iOS); other screens show it only on a bar in sight.
+ * Recent's centre on the bar, or null to draw none. A chat keeps what its bar last had while a menu covers
+ * it, and takes `usual` where nothing watches the bar (iOS); other screens show it only on a bar in sight.
  */
 export function shellRecentCentre(
   slot: ShellBarSlot,
-  chat: { onChat: boolean; last: number | null; usual: number }
+  chat: { onChat: boolean; last: number | null; usual: number | null }
 ): number | null {
   switch (slot.kind) {
     case 'at':
