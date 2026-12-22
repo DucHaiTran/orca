@@ -1,3 +1,4 @@
+import { HostCaption } from '../../host-descriptors/HostVersionText'
 import { useCallback, useState } from 'react'
 import { GitGraph, History } from 'lucide-react-native'
 import { ActionSheetModal, type ActionSheetAction } from '../../components/sheets/ActionSheetModal'
@@ -21,7 +22,10 @@ export function useProjectMenu({
   rows: readonly Worktree[]
   quickScreensOf: (row: Worktree) => WorktreeQuickScreen[]
   openScreen: (row: Worktree, screen: WorktreeQuickScreen) => void
-  controller: Pick<HostScreenController, 'client' | 'connState' | 'hostCapabilities' | 'state'>
+  controller: Pick<
+    HostScreenController,
+    'client' | 'connState' | 'hostCapabilities' | 'hostId' | 'state'
+  >
 }) {
   const t = useMobileTranslation()
   const copyPath = useCopyPathAction()
@@ -32,7 +36,7 @@ export function useProjectMenu({
     []
   )
   const root = menu?.rootId ? rows.find((row) => row.worktreeId === menu.rootId) : undefined
-  const { client, connState, hostCapabilities, state } = controller
+  const { client, connState, hostCapabilities, hostId, state } = controller
   const { server } = useWorkspaceServer({
     client,
     connState,
@@ -82,6 +86,7 @@ export function useProjectMenu({
       visible={menu !== null}
       title={menu?.title}
       centeredTitle
+      caption={hostId ? <HostCaption hostId={hostId} center /> : null}
       actions={actions}
       onClose={() => setMenu(null)}
     />

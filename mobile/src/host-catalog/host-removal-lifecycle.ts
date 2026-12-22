@@ -9,6 +9,8 @@ import {
 import { unregisterPushForRemovedHost } from '../notifications/push-registration'
 import { forgetNativeHostQueries } from '../query/native-query-persistence'
 import { forgetHostDescriptor } from '../host-descriptors/host-descriptor-store'
+import { forgetHostVersion } from '../host-descriptors/host-versions'
+import { forgetShellFillIns } from '../mobile-web-shell/presentation/shell-fill-ins'
 import { removeHost } from './host-store'
 import { forgetKeptBots } from '../bots/kept-server-bot-listings'
 import { forgetBotAvatarClients } from '../bots/bot-avatar-uploads'
@@ -33,6 +35,8 @@ export async function removeHostAndCloseClient(
   }
   forgetHostClient(hostId)
   forgetHostDescriptor(hostId)
+  forgetHostVersion(hostId)
+  forgetShellFillIns(hostId)
   forgetHostInstallation(hostId)
   // Before the wipe, so nothing this world still holds is written back after it.
   forgetNativeHostQueries(queryClient, hostId)

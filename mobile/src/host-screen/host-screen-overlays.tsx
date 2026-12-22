@@ -1,3 +1,4 @@
+import { HostCaption } from '../host-descriptors/HostVersionText'
 import { useState } from 'react'
 import { openExternalLink } from '../platform/external-links/external-link'
 import { workspaceRouteHref } from '../navigation/workspace-execution-host'
@@ -193,6 +194,7 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
               actions={rowMenuActions}
               title={actionTarget ? actionTarget.displayName || actionTarget.repo : undefined}
               message={actionTarget ? workspaceSubjectLine(actionTarget) : undefined}
+              caption={hostId ? <HostCaption hostId={hostId} /> : null}
               headerIcon={
                 actionTarget ? (
                   <MobileRepoIcon

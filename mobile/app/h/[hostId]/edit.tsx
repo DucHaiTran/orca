@@ -36,6 +36,8 @@ import {
   settingsScreenStylesSheet
 } from '../../../src/settings/settings-screen-frame'
 import { HostUpdatesSection } from '../../../src/host-screen/identity/updates/HostUpdatesSection'
+import { ShellFillInSheet } from '../../../src/mobile-web-shell/presentation/ShellFillInSheet'
+import { useShellFillIns } from '../../../src/mobile-web-shell/presentation/shell-fill-ins'
 import { TransientToast, useTransientToast } from '../../../src/components/feedback/TransientToast'
 
 export default function EditHostScreen() {
@@ -61,6 +63,8 @@ export default function EditHostScreen() {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [fillInsOpen, setFillInsOpen] = useState(false)
+  const fillIns = useShellFillIns(hostId)
   const hostTitle = useHostDisplay(host).title
   // Ref blocks re-entry before async setSaving rerenders.
   const savingRef = useRef(false)
@@ -311,6 +315,23 @@ export default function EditHostScreen() {
               openUpdate={update === 'orca'}
             />
 
+            {fillIns.length > 0 ? (
+              <SettingsSection
+                footer={t(
+                  'shellFillIn.editNote',
+                  'What the app adds because this computer’s Orca is older or the original version.'
+                )}
+              >
+                <ListRow
+                  key="fill-ins"
+                  title={t('shellFillIn.title', 'Added by the app')}
+                  value={String(fillIns.length)}
+                  navigates
+                  onPress={() => setFillInsOpen(true)}
+                />
+              </SettingsSection>
+            ) : null}
+
             <SettingsSection>
               <ListRow
                 key="remove"
@@ -323,6 +344,11 @@ export default function EditHostScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       )}
+      <ShellFillInSheet
+        hostId={hostId}
+        visible={fillInsOpen}
+        onClose={() => setFillInsOpen(false)}
+      />
       <TransientToast message={toastMessage} bottomInset={insets.bottom} />
       <ConfirmModal
         visible={confirmRemove}

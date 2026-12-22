@@ -9,3 +9,6 @@ declare const ORCA_DIAGNOSTICS_TOKEN_URL: string | null
 
 // Full commit the build was made from (`git rev-parse HEAD`); official skill installs pin to it.
 declare const ORCA_BUILD_COMMIT: string
+
+// Which build this is (config/scripts/build-identity/build-label.mjs); only the desktop main bundle defines it.
+declare const ORCA_BUILD_LABEL: { name: 'official' | 'stable' | 'dev'; branch: string | null }

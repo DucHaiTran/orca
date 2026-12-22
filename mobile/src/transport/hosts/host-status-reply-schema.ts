@@ -16,6 +16,11 @@ export const hostStatusSchema = z.looseObject({
   protocolVersion: salvagedOptional('protocolVersion', z.number()),
   minCompatibleMobileVersion: salvagedOptional('minCompatibleMobileVersion', z.number()),
   appVersion: salvagedOptional('appVersion', z.string()),
+  // Which build of that version: a newer host names it (official, stable, dev), its commit and branch.
+  appBuild: salvagedOptional(
+    'appBuild',
+    z.looseObject({ name: z.string(), commit: z.string(), branch: z.string().nullable() })
+  ),
   runtimeId: salvagedOptional('runtimeId', z.string()),
   floatingWorkspaceEnabled: salvagedOptional('floatingWorkspaceEnabled', z.boolean()),
   capabilities: salvagedOptional('capabilities', z.array(z.string())),

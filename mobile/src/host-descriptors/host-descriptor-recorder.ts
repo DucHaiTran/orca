@@ -1,5 +1,6 @@
 import { recordHostDescriptor } from './host-descriptor-store'
 import { updateHostDescriptor } from './host-descriptor-persistence'
+import { recordHostVersion } from './host-versions'
 import { recordHostInstallation } from './direct-pairing-installations'
 import type { HostStatusReply } from '../transport/hosts/host-status-reply-schema'
 
@@ -17,6 +18,7 @@ export function recordHostDescriptorFromStatus(
     installationId
   }
   recordHostDescriptor(hostId, descriptor)
+  recordHostVersion(hostId, status)
   recordHostInstallation(hostId, installationId, status.runtimeId, options)
   void updateHostDescriptor(hostId, descriptor)
 }

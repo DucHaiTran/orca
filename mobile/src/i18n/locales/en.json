@@ -409,6 +409,9 @@
     },
     "routeNotice": {
       "worktreeMissing": "That workspace no longer exists on this host."
+    },
+    "version": {
+      "selfBuilt": "self-built"
     }
   },
   "app": {
@@ -10704,5 +10707,18 @@
       "app": "Crash the app",
       "native": "Crash native code"
     }
+  },
+  "shellFillIn": {
+    "editNote": "What the app adds because this computer’s Orca is older or the original version.",
+    "title": "Added by the app",
+    "version": "Orca {{version}}",
+    "recentButton": "Recent button",
+    "imageRemove": "Remove button on an attached image",
+    "imageCount": "Count of attached images",
+    "movedButtons": "Top bar buttons moved beside Back",
+    "chatHistory": "Chats saved to Recent",
+    "imageSwipe": "Swipe between attached images",
+    "why": "Screens of {{name}} come from its own Orca, which is an older or the original version and lacks these. The app adds them and draws its own in yellow so you can tell. They turn normal once that Orca has them.",
+    "notice": "Added by the app for an older or original Orca: {{features}}"
   }
 }

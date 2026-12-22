@@ -1,7 +1,8 @@
 /** Where the page's bar has room for Recent, as its native watcher reports it. */
 export type ShellBarSlot =
-  /** `opacity` and `tappable` follow the page's Back, so Recent dims and sleeps with the bar. */
-  | { kind: 'at'; x: number; opacity: number; tappable: boolean }
+  /** `opacity` and `tappable` follow the page's Back, so Recent dims and sleeps with the bar;
+   *  `moved` counts the page's buttons put beside Back for it. */
+  | { kind: 'at'; x: number; opacity: number; tappable: boolean; moved: number }
   /** The page draws its own Recent, or shows an image full screen. */
   | { kind: 'own' }
   /** Nothing said yet, or a menu, sheet or full-screen view covers the bar. */
@@ -12,6 +13,7 @@ export function readShellBarSlot(report: {
   x: number
   opacity?: number
   tappable?: boolean
+  moved?: number
 }): ShellBarSlot {
   const { x } = report
   if (!Number.isFinite(x)) {
@@ -21,14 +23,14 @@ export function readShellBarSlot(report: {
     return x === -1 ? { kind: 'own' } : { kind: 'unknown' }
   }
   const opacity = Number.isFinite(report.opacity) ? Math.min(1, Math.max(0, report.opacity!)) : 1
-  return { kind: 'at', x, opacity, tappable: report.tappable !== false }
+  return { kind: 'at', x, opacity, tappable: report.tappable !== false, moved: report.moved ?? 0 }
 }
 
 export function sameShellBarSlot(a: ShellBarSlot, b: ShellBarSlot): boolean {
   if (a.kind !== 'at' || b.kind !== 'at') {
     return a.kind === b.kind
   }
-  return a.x === b.x && a.opacity === b.opacity && a.tappable === b.tappable
+  return a.x === b.x && a.opacity === b.opacity && a.tappable === b.tappable && a.moved === b.moved
 }
 
 /**

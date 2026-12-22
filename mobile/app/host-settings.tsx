@@ -18,6 +18,7 @@ import { peekSettledHostList } from '../src/host-catalog/host-list-load-sharing'
 import type { HostCatalogEntry } from '../src/host-catalog/host-profile'
 import { removeHostAndCloseClient } from '../src/host-catalog/host-removal-lifecycle'
 import { loadHostCatalog } from '../src/host-catalog/host-store'
+import { HostNameAndVersion } from '../src/host-descriptors/HostVersionText'
 import { useHostDisplay } from '../src/host-descriptors/use-host-display'
 import { useOpenMobileHostEdit } from '../src/host-screen/identity/use-open-mobile-host-edit'
 import { useMobileTranslation } from '../src/i18n/use-mobile-translation'
@@ -96,8 +97,8 @@ function HostRow({ host }: { host: HostCatalogEntry }) {
   return (
     <ListRow
       title={display.title}
+      titleContent={<HostNameAndVersion hostId={host.id} name={display.title} />}
       emphasis="content"
-      titleEllipsis="middle"
       subtitle={status}
       subtitleIcon={<StatusDot state={state} verdict={verdict} />}
       leading={<MachineGlyph kind={display.machineKind} color={colors.textSecondary} size={20} />}

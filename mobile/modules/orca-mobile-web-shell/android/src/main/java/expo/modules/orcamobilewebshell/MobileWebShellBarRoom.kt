@@ -6,23 +6,30 @@ internal const val MOBILE_WEB_SHELL_BAR_OBJECT = "orcaShellBar"
 // A page element that wants no Recent over it while mounted, or any page's full-screen image viewer.
 private const val HIDE_RECENT = "(document.querySelector('[data-orca-shell-recent=\"hide\"]')||$IMAGE_VIEWER_STAGE)"
 
-/** Recent's place, and how the page's bar looks there: its Back's opacity and whether it takes taps. */
-internal data class MobileWebShellBarSlot(val x: Double, val opacity: Double, val tappable: Boolean)
+/** Recent's place, how the page's bar looks there (its Back's opacity, whether it takes taps), and how many
+ * of the page's buttons were moved aside for it. */
+internal data class MobileWebShellBarSlot(
+  val x: Double,
+  val opacity: Double,
+  val tappable: Boolean,
+  val moved: Int
+)
 
-/** Reads a report, `x` or `x,opacity,tappable`; anything but plain finite numbers is dropped. */
+/** Reads a report, `x` or `x,opacity,tappable,moved`; anything but plain finite numbers is dropped. */
 internal fun mobileWebShellBarSlot(message: String?): MobileWebShellBarSlot? {
   if (message == null || message.length > 48) return null
   val parts = message.split(',')
   val x = parts[0].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
-  if (parts.size == 1) return MobileWebShellBarSlot(x, 1.0, true)
-  if (parts.size != 3) return null
+  if (parts.size == 1) return MobileWebShellBarSlot(x, 1.0, true, 0)
+  if (parts.size != 4) return null
   val opacity = parts[1].toDoubleOrNull()?.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: return null
   val tappable = when (parts[2]) {
     "1" -> true
     "0" -> false
     else -> return null
   }
-  return MobileWebShellBarSlot(x, opacity, tappable)
+  val moved = parts[3].toIntOrNull()?.takeIf { it >= 0 } ?: return null
+  return MobileWebShellBarSlot(x, opacity, tappable, moved)
 }
 
 /**
@@ -68,7 +75,7 @@ private val BAR_WATCH_SCRIPT = """
     }
     return Math.round(o*100)/100+','+(tap?1:0);
   }
-  function report(x){var out=window.$MOBILE_WEB_SHELL_BAR_OBJECT;if(out)out.postMessage(x>=0?x+','+look():String(x))}
+  function report(x){var out=window.$MOBILE_WEB_SHELL_BAR_OBJECT;if(out)out.postMessage(x>=0?x+','+look()+','+moved.length:String(x))}
   function restore(){moved.forEach(function(m){m[0].style.transform=''})}
   function move(){moved.forEach(function(m){m[0].style.transform=m[1]})}
   function occupied(){

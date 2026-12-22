@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { groupList } from '../../bots/bot-group-operations'
 import { botHomeWorktreeId, hostBotsKey, readHostBots } from '../../bots/host-bots-read'
 import { recordRecentScreen } from '../../navigation/recent/recent-screens'
@@ -27,14 +27,15 @@ function readChatLocation(location: string): ChatLocation | null {
 
 /**
  * Notes a bot chat or group room the page shows in Recent. An older page served by the host
- * records nothing, so the shell does it from where the page says it is.
+ * records nothing, so the shell does it from where the page says it is. True once this chat is noted.
  */
-export function useShellRecordsRecentChat(hostId: string, location: string): void {
+export function useShellRecordsRecentChat(hostId: string, location: string): boolean {
   const { client, state } = useHostClient(hostId, { passive: true })
   const chat = readChatLocation(location)
   const chatHostId = chat?.hostId
   const kind = chat?.kind
   const id = chat?.id
+  const [noted, setNoted] = useState<string | null>(null)
   useEffect(() => {
     if (!client || state !== 'connected' || chatHostId !== hostId || !kind || !id) {
       return
@@ -49,6 +50,7 @@ export function useShellRecordsRecentChat(hostId: string, location: string): voi
         const group = groups?.find((candidate) => candidate.id === id)
         if (live && group) {
           recordRecentScreen({ kind: 'group', title: group.name, hostId, targetId: id })
+          setNoted(id)
         }
         return
       }
@@ -66,10 +68,12 @@ export function useShellRecordsRecentChat(hostId: string, location: string): voi
           botId: bot.id,
           ...(bot.avatar ? { botAvatar: bot.avatar } : {})
         })
+        setNoted(id)
       }
     })()
     return () => {
       live = false
     }
   }, [client, state, hostId, chatHostId, kind, id])
+  return id !== undefined && noted === id
 }

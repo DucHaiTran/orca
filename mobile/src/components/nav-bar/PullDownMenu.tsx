@@ -42,6 +42,7 @@ type ClosedPullDownMenuItem = Omit<ActionSheetAction, 'onPress' | 'renderIcon'> 
 }
 
 type ClosedPullDownMenuSnapshot = {
+  header: ReactNode
   footer: string | null
   groups: readonly (readonly ClosedPullDownMenuItem[])[]
 }
@@ -62,6 +63,8 @@ type PullDownMenuProps = {
   anchorRef: RefObject<HostInstance | null>
   /** Groups are separated by a thicker divider, like an iOS menu's sections; a builder runs only while placed. */
   groups: PullDownMenuGroups | (() => PullDownMenuGroups)
+  /** One read-only line above the first group, e.g. the computer it acts on. */
+  header?: ReactNode
   /** Optional read-only caption below the last group; on a top-anchored menu, late updates never shift rows. */
   footer?: string | null
   align?: 'end' | 'center'
@@ -73,6 +76,7 @@ export function PullDownMenu({
   visible,
   anchorRef,
   groups,
+  header,
   footer,
   align,
   onClose
@@ -130,6 +134,7 @@ export function PullDownMenu({
     return () => cancelAnimationFrame(frame)
   }, [presented])
 
+  const shownHeader = frozen ? frozen.header : placement ? header : null
   const shownFooter = frozen ? frozen.footer : placement ? (footer ?? null) : null
   const liveGroups =
     frozen || !placement
@@ -148,7 +153,11 @@ export function PullDownMenu({
     }
     action.onPress()
     if (!action.skipAutoClose) {
-      setClosedOn({ groups: freezeMenuGroups(liveGroups), footer: shownFooter })
+      setClosedOn({
+        groups: freezeMenuGroups(liveGroups),
+        header: shownHeader,
+        footer: shownFooter
+      })
       onClose()
     }
   }
@@ -174,6 +183,7 @@ export function PullDownMenu({
         <PullDownMenuPanel visible={visible} placement={placement} align={align}>
           <View style={styles.menuClip}>
             <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+              {shownHeader ? <View style={styles.header}>{shownHeader}</View> : null}
               {shown.map((group, groupIndex) => (
                 <View
                   key={groupIndex}
@@ -337,6 +347,12 @@ const stylesSheet = themedStyleSheet((colors, scheme) => ({
   groupGap: {
     borderTopWidth: spacing.xsm,
     borderTopColor: colors.sheetSurface
+  },
+  header: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator
   },
   footer: {
     paddingHorizontal: spacing.lg,

@@ -2,6 +2,7 @@ import { isConsentDesktop } from './agent-cli-consent-desktop'
 import { SHARE_SCOPED } from '../../../../../shared/bots/bot-share-rpc-methods'
 import { defineMethod, type RpcContext } from '../../core'
 import { getRemoteServerUpdaterSnapshot } from '../../../hosts/management/remote-server-updater'
+import { readAppBuild } from '../../../hosts/platform-probe/app-build'
 import { getPublishedHostDescriptor } from '../../../hosts/platform-probe/host-descriptor'
 import { StatusGetParams } from '../../../../../shared/rpc-contract/host-management/status-params'
 import { readHostMachineWithin } from '../../../hosts/platform-probe/runtime-host-machine'
@@ -46,6 +47,7 @@ export const STATUS_METHODS = [
         warmGitBashAvailabilityWithin(MACHINE_NAME_PUBLISH_WAIT_MS)
       ])
       const snapshot = await getRemoteServerUpdaterSnapshot(runtime.getRuntimeId())
+      const appBuild = readAppBuild()
       const hostDescriptor = getPublishedHostDescriptor(runtime.getRuntimeId())
       return {
         ...runtime.getStatus(),
@@ -58,6 +60,7 @@ export const STATUS_METHODS = [
           ? { agentSessionsHidden: true }
           : {}),
         appVersion: snapshot.appVersion,
+        ...(appBuild ? { appBuild } : {}),
         ...(teammate ? {} : { remoteUpdateSupport: snapshot.support })
       }
     }

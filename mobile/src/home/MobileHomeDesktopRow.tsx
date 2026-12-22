@@ -8,6 +8,7 @@ import type { ConnectionVerdict } from '../transport/connection/connection-healt
 import { verdictDisplayLabel } from '../transport/connection/connection-health'
 import { mobileConnectionPathAccessibilityLabel } from '../transport/connection/mobile-connection-path-label'
 import { useHostDisplay } from '../host-descriptors/use-host-display'
+import { HostNameLine, useHostVersionLabel } from '../host-descriptors/HostVersionText'
 import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import type { HostCatalogEntry, HostProfile } from '../host-catalog/host-profile'
@@ -106,6 +107,7 @@ export function MobileHomeDesktopRow(props: {
   const statusColor = PROBLEM_VERDICTS.has(statusVerdict.kind) ? dotColor : colors.textMuted
   const worktreeSummary = worktreeSummaries(props.worktreeInfo, t)
   const display = useHostDisplay(props.host)
+  const version = useHostVersionLabel(props.host.id)
   const credentialHint = credentialMissing
     ? t('components.hostCard.tapToPairAgain', 'Tap to pair again')
     : credentialUnavailable
@@ -136,6 +138,7 @@ export function MobileHomeDesktopRow(props: {
       : null
   const accessibilityLabel = [
     t('components.hostCard.openHost', 'Open {{title}}', { title: display.title }),
+    version ? t('shellFillIn.version', 'Orca {{version}}', { version }) : null,
     display.machineLine ?? display.descriptorLine,
     statusLabel,
     connected ? mobileConnectionPathAccessibilityLabel(props.path, t) : null,
@@ -168,9 +171,11 @@ export function MobileHomeDesktopRow(props: {
         <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
       </View>
       <View style={styles.text}>
-        <Text style={styles.title} numberOfLines={1}>
-          {display.title}
-        </Text>
+        <HostNameLine hostId={props.host.id}>
+          <Text style={styles.title} numberOfLines={1}>
+            {display.title}
+          </Text>
+        </HostNameLine>
         {/* State then machine on one line keeps a desktop to two lines; a cut-off loses the machine. */}
         <Text style={styles.subtitle} numberOfLines={connected ? 1 : 2}>
           <Text style={{ color: statusColor }}>{statusLine}</Text>

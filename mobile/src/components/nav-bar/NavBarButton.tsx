@@ -25,6 +25,7 @@ type NavBarButtonProps = {
   icon: ComponentType<IconProps>
   accessibilityLabel: string
   onPress: () => void
+  onLongPress?: () => void
   size?: number
   /** The screen or panel this button opens is showing. */
   active?: boolean
@@ -33,6 +34,8 @@ type NavBarButtonProps = {
   busy?: boolean
   /** The icon's colour, e.g. a PR state's. */
   iconColor?: string
+  /** A soft fill behind it, e.g. on what the app adds to an older computer's page. */
+  fillColor?: string
   testID?: string
 }
 
@@ -43,11 +46,13 @@ export function NavBarButton({
   icon: Icon,
   accessibilityLabel,
   onPress,
+  onLongPress,
   size = NAV_BAR_BUTTON_SIZE,
   active = false,
   disabled = false,
   busy = false,
   iconColor,
+  fillColor,
   testID
 }: NavBarButtonProps) {
   const colors = useMobileColors()
@@ -62,6 +67,7 @@ export function NavBarButton({
         disabled && styles.disabled
       ]}
       onPress={onPress}
+      onLongPress={onLongPress}
       disabled={disabled}
       testID={testID}
       accessibilityRole="button"
@@ -74,6 +80,7 @@ export function NavBarButton({
         style={[
           styles.button,
           size !== NAV_BAR_BUTTON_SIZE && { width: size, height: size },
+          fillColor !== undefined && { backgroundColor: fillColor },
           active && styles.active
         ]}
       >

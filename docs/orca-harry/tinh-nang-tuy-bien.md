@@ -1,6 +1,6 @@
 # Orca Harry và Orca Dev: các tính năng đã tùy biến
 
-Cập nhật: 22/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+3** (versionCode 55, gói `com.stably.orca.mobile.four`).
+Cập nhật: 23/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+4** (versionCode 56, gói `com.stably.orca.mobile.four`).
 
 Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết mình đã sửa gì, nằm ở đâu, chỗ nào dễ xung đột.
 
@@ -44,6 +44,18 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
   - Chỉ coi là offline sau 5 giây mất kết nối (10 giây nếu từ lúc mở app chưa kết nối được lần nào). Giờ điện thoại ngủ không tính (`host-offline-track.ts`).
   - App theo dõi kết nối (`HostOfflineTracker.tsx`) rồi chia sẻ cho trang của host qua khóa `orca:hostOffline`, gồm cả tên các computer. Trang chỉ ghi vào khóa này để nhờ app kết nối lại.
 - **Chấm ở đầu dòng là trạng thái session**: xanh khi đang chạy, xám khi nghỉ, dấu hỏi khi chờ trả lời. Màu của computer chỉ còn ở tên. Trạng thái lấy từ danh sách mà Home hoặc trang computer đang đọc sẵn (`use-recent-agent-reads.ts`), không hỏi thêm host; dữ liệu cũ quá 1 phút thì không hiện chấm.
+
+### Phần app vẽ bù cho Orca cũ hoặc bản gốc
+- Nút do app vẽ thêm lên trang của host có **màu vàng**: nút Recent, nút Remove image và bộ đếm n / N khi xem ảnh. Nút do trang tự vẽ giữ màu thường.
+- Phần không tô màu được (nút của trang bị dời sang cạnh Back, vuốt giữa các ảnh, ghi chat vào Recent) thì báo bằng một dòng ngắn dưới thanh trên cùng, khoảng 6 giây, một lần cho mỗi bản trang của host.
+- **Nhấn giữ nút vàng** để xem vì sao vàng, phiên bản Orca của computer và danh sách phần bù. Danh sách này cũng có ở **Edit computer > Added by the app**.
+- Danh sách làm lại từ đầu khi host đổi bản trang, và mất khi trang mới đã có đủ. Code: `shell-fill-ins.ts`, `ShellFillInSheet.tsx`, `use-shell-fill-in-notice.ts`. iOS không đánh dấu nút Recent, vì ở đó app không biết trang đã có nút hay chưa.
+
+### Phiên bản Orca của computer
+- Chữ nhỏ màu xám ngay sau tên computer. Thiếu chỗ thì phiên bản bị cắt trước, tên giữ nguyên. Computer offline thì hiện phiên bản biết lần cuối, mờ đi.
+- Chỗ hiện: danh sách Computers ở Feed và bảng nhấn giữ của nó, tên computer ở Recent (By computer), đầu menu của dòng và của repo ở Recent, menu ⋯ của màn hình computer, menu project, menu workspace, menu session, menu tiêu đề của chat và terminal, menu dòng ở tab Agents, và mục Orca version trong Edit computer. Dòng Bots và Active ở Feed không có vì chật.
+- Cách đọc: `1.4.318` là bản chính thức; `1.4.318 · dev e43fc70` và `1.4.318 · stable 7e2eb90` là bản tự build có gửi nhãn; `1.4.318 · self-built` là bản tự build cũ, chưa gửi nhãn.
+- Nhãn lấy từ `status.get` lúc kết nối, trường `appBuild` (`app-build.ts`, `build-label.mjs`); không hỏi thêm host. Tên bản theo nhánh lúc build: nhánh kết thúc bằng `stable` là "stable", còn lại là "dev". App chia sẻ cho trang qua khóa `orca:hostVersions` (`host-versions.ts`).
 
 ### Danh sách workspace và màn hình computer
 - Gộp các nhánh và worktree của cùng một git repo thành một project (tùy chọn, mặc định bật). Workspace do bot tạo có huy hiệu bot.

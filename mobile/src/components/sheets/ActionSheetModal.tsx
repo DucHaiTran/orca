@@ -46,6 +46,8 @@ type Props = {
   /** One short line under a centred title, e.g. what kind of tab it is. */
   subtitle?: string
   subtitleAccessibilityLabel?: string
+  /** One line under the header, e.g. the computer it acts on. */
+  caption?: ReactNode
   /** Puts destructive actions in their own group below the rest. */
   groupDestructive?: boolean
   actions: ActionSheetAction[]
@@ -74,6 +76,8 @@ type ContentProps = {
   centeredTitle?: boolean
   subtitle?: string
   subtitleAccessibilityLabel?: string
+  /** One line under the header, e.g. the computer it acts on. */
+  caption?: ReactNode
   groupDestructive?: boolean
   /** Drawn between the header and the actions. */
   children?: ReactNode
@@ -90,6 +94,7 @@ export function ActionSheetContent({
   centeredTitle = false,
   subtitle,
   subtitleAccessibilityLabel,
+  caption,
   groupDestructive = false,
   children,
   actions,
@@ -159,6 +164,7 @@ export function ActionSheetContent({
         )
       )}
 
+      {caption ? <View style={styles.caption}>{caption}</View> : null}
       {children}
 
       {groups.map((group, index) => (
@@ -242,6 +248,7 @@ export function ActionSheetModal({
   headerIcon,
   centeredTitle,
   subtitle,
+  caption,
   groupDestructive,
   actions,
   cancelLabel,
@@ -280,6 +287,7 @@ export function ActionSheetModal({
         headerIcon={headerIcon}
         centeredTitle={centeredTitle}
         subtitle={subtitle}
+        caption={caption}
         groupDestructive={groupDestructive}
         actions={sequencedActions}
         cancelLabel={cancelLabel}
@@ -331,6 +339,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     textAlign: 'center',
     paddingHorizontal: spacing.lg
   },
+  caption: { paddingHorizontal: LIST_ROW_PADDING, paddingBottom: spacing.sm },
   titledGroup: { marginTop: spacing.lg },
   laterGroup: { marginTop: spacing.md },
   // A ListRow's 48 pt and 15 pt title, centred: the row answers the sheet rather than naming a thing.

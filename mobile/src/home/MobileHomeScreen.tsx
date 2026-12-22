@@ -1,3 +1,4 @@
+import { HostNameAndVersion } from '../host-descriptors/HostVersionText'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -343,7 +344,11 @@ export function MobileHomeScreen() {
         />
         <ActionSheetModal
           visible={actionTarget != null}
-          title={actionTarget?.name}
+          title={
+            actionTarget ? (
+              <HostNameAndVersion hostId={actionTarget.id} name={actionTarget.name} />
+            ) : undefined
+          }
           message={
             actionTarget
               ? [

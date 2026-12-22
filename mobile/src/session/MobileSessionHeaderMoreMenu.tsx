@@ -1,3 +1,4 @@
+import { HostCaption } from '../host-descriptors/HostVersionText'
 import { useEffect, useState, type RefObject } from 'react'
 import { useCopyPathAction } from '../platform/clipboard/use-copy-path-action'
 import { useHostUpdateToast } from '../host-update-notice/HostUpdateNotice'
@@ -348,6 +349,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       visible={menu.visible}
       anchorRef={anchorRef}
       align={align}
+      header={hostId ? <HostCaption hostId={hostId} /> : null}
       footer={browserProfileFooter}
       // A builder, so a closed menu scans no tabs on the header's renders.
       groups={() => [

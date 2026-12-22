@@ -43,6 +43,8 @@ import {
   restartHostOrcaUpdate,
   settleHostOrcaUpdate
 } from './host-orca-update'
+import { hostVersionLabel } from '../../../host-descriptors/host-version-label'
+import { useHostVersion } from '../../../host-descriptors/host-versions'
 import { useHostOrcaUpdate } from './use-host-orca-update'
 import {
   checkHostAgentCliUpdates,
@@ -84,6 +86,10 @@ export function HostUpdatesSection(props: {
   const [sheetOpen, setSheetOpen] = useState(false)
   const installed = orca.snapshot?.appVersion ?? desktopAppVersion
   const offered = offeredOrcaVersion(orca.snapshot)
+  const heard = useHostVersion(hostId)
+  // The same number says nothing of which build it is, so the build goes with it.
+  const installedLabel =
+    heard && (!installed || heard.version === installed) ? hostVersionLabel(heard, t) : installed
   const servers = useHostServerUpdates({
     hostId,
     client,
@@ -239,7 +245,7 @@ export function HostUpdatesSection(props: {
     }
   })
 
-  if (!installed && listed.length === 0 && !servers.anyDue) {
+  if (!installedLabel && listed.length === 0 && !servers.anyDue) {
     return null
   }
   const updateSteps =
@@ -265,7 +271,7 @@ export function HostUpdatesSection(props: {
           <ListRow
             key="version"
             title={t('host.edit.orcaVersion', 'Orca version')}
-            value={installed ?? undefined}
+            value={installedLabel ?? undefined}
           />
         </SettingsSection>
         {/* Stays mounted so a finished update closes itself and says so, once the row stops offering it. */}
@@ -312,7 +318,7 @@ export function HostUpdatesSection(props: {
           )
         }
       >
-        {installed ? (
+        {installedLabel ? (
           <ListRow
             key="orca"
             title={t('host.updates.orca', 'Orca')}
@@ -320,10 +326,10 @@ export function HostUpdatesSection(props: {
             subtitle={
               orcaDue
                 ? t('host.updates.versions', '{{installed}} → {{latest}}', {
-                    installed,
+                    installed: installedLabel,
                     latest
                   })
-                : installed
+                : installedLabel
             }
             {...(orcaDue && automatic
               ? {

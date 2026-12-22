@@ -1,3 +1,4 @@
+import { HostCaption } from '../../host-descriptors/HostVersionText'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Copy, ExternalLink, LayoutList } from 'lucide-react-native'
 import { ActionSheetModal, type ActionSheetAction } from '../../components/sheets/ActionSheetModal'
@@ -139,6 +140,7 @@ export function useWorkspaceSessionActions({
         visible={menuOpen}
         title={menu?.session.title}
         subtitle={menu ? menuSubtitle || menu.item.displayName || menu.item.branch : undefined}
+        caption={hostId ? <HostCaption hostId={hostId} center /> : null}
         actions={actions}
         onClose={() => setMenuOpen(false)}
       />

@@ -58,7 +58,6 @@ import { ShellStateScreen } from './presentation/ShellStateScreen'
 import { openUrlForPage } from './open-url-for-page'
 import { useShellBar } from './presentation/use-shell-bar'
 import { ShellPageControls } from './presentation/ShellPageControls'
-import { useShellRecordsRecentChat } from './presentation/use-shell-records-recent-chat'
 import {
   useReportedShellOverlayLoad,
   type ShellOverlayLoad
@@ -243,7 +242,6 @@ export function MobileWebShellScreen({
     onRouteParamClear
   })
   const pageRoute = usePeerBoundPageRoute(openTarget.pageRoute, hostId)
-  useShellRecordsRecentChat(hostId, openTarget.location ?? route.pathname)
   const holdPageLocation = usePageLocationOnFold(
     isWideLayout,
     () => navigation.isFocused(),
@@ -427,6 +425,8 @@ export function MobileWebShellScreen({
       {overlay ? null : <ShellPageCover label={openingLabel} visible={pageFrame === 'unpainted'} />}
       <ShellPageControls
         hidden={overlay || noticeShown || pageFrame !== 'painted'}
+        hostId={hostId}
+        build={state.buildId}
         recent={!isWideLayout}
         pathname={openTarget.location ?? route.pathname}
         insets={pageInsets}

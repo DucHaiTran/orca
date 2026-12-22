@@ -15,6 +15,7 @@ import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { triggerMediumImpact } from '../../platform/haptics/haptics'
 import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { HostCaption } from '../../host-descriptors/HostVersionText'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { showToast } from '../../ui/components/Toast'
 import type { RecentRepoTarget } from './recent-repo-target'
@@ -28,6 +29,7 @@ export function RecentRepoHeader({
   expanded,
   onToggleMenu,
   target,
+  hostIds,
   offline,
   onOpenGraph,
   onOpenHistory,
@@ -43,6 +45,8 @@ export function RecentRepoHeader({
   onToggleMenu: () => void
   /** Where its Git Graph and Agent history open; null until a computer has listed the repo. */
   target: RecentRepoTarget | null
+  /** The computers its rows are on. */
+  hostIds: readonly string[]
   /** The target's computer can't be reached. */
   offline: boolean
   onOpenGraph: () => void
@@ -134,6 +138,11 @@ export function RecentRepoHeader({
       </Pressable>
       {expanded ? (
         <View style={styles.menu}>
+          <View style={styles.computer}>
+            {hostIds.map((hostId) => (
+              <HostCaption key={hostId} hostId={hostId} />
+            ))}
+          </View>
           {target?.path ? (
             <Text style={styles.info} numberOfLines={2}>
               {target.path}
@@ -185,6 +194,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   moreOpen: { backgroundColor: colors.bgRaised },
   menu: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
+  computer: { paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
   info: {
     fontSize: 12,
     color: colors.textSecondary,

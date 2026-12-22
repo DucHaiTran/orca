@@ -21,6 +21,7 @@ import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { SessionActivityDot } from '../../worktree/session-lines/SessionActivityDot'
 import { RecentStatusDot } from './RecentStatusDot'
 import { RecentBotFace } from './RecentBotFace'
+import { HostCaption } from '../../host-descriptors/HostVersionText'
 import { useHostColor } from '../../host-descriptors/host-colors'
 import { useRecentHostName } from './use-recent-host-name'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -295,6 +296,9 @@ export function RecentScreenRow({
       </Pressable>
       {expanded ? (
         <View style={styles.menu}>
+          <View style={styles.computer}>
+            <HostCaption hostId={entry.hostId} />
+          </View>
           {notes.map((note) => (
             <View key={note.id} style={styles.note}>
               <note.icon size={14} color={colors.skillToken} />
@@ -382,6 +386,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   moreOpen: { backgroundColor: colors.bgRaised },
   menu: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
+  computer: { paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
   info: {
     borderRadius: 8,
     backgroundColor: colors.bgPanel,

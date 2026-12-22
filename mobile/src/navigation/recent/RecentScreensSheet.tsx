@@ -152,6 +152,7 @@ export function RecentScreensSheet({
         expanded={menuKey === key}
         onToggleMenu={() => setMenuKey((current) => (current === key ? null : key))}
         target={target}
+        hostIds={[...new Set(group.items.map((item) => item.entry.hostId))]}
         offline={target !== null && target.hostId in offlineHosts}
         onOpenGraph={() => target && openRepo('gitGraph', target)}
         onOpenHistory={() => target && openRepo('agentHistory', target)}

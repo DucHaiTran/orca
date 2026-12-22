@@ -24,7 +24,14 @@ export function useShellBar(bridgeViewRef: RefCallback<OrcaMobileWebShellViewHan
     [bridgeViewRef]
   )
   const onBarSlot = useCallback(
-    (event: NativeSyntheticEvent<{ x: number; opacity?: number; tappable?: boolean }>) => {
+    (
+      event: NativeSyntheticEvent<{
+        x: number
+        opacity?: number
+        tappable?: boolean
+        moved?: number
+      }>
+    ) => {
       const next = readShellBarSlot(event.nativeEvent)
       setSlot((held) => (sameShellBarSlot(held, next) ? held : next))
     },

@@ -39,10 +39,19 @@ put. The host's version decides the page, the APK's version decides the shell.
    - Hide while the bar is not in its place: side bar open, image viewer.
    - Under a menu the bar is only covered. A chat keeps the button where it was, dimmed with the bar.
    - Copy the bar's opacity and whether it takes taps.
-5. **Leave room for the buttons that are really there.** `NavBar` reserves both sides for the fuller
+5. **Say what the shell filled in.** Everything the shell adds because the page is from an older or
+   original Orca is an entry in `SHELL_FILL_INS` (`shell-fill-ins.ts`), with a label:
+   - A button or text the shell draws is yellow: `fillInTint` (`fill-in-tint.ts`), and holding a button
+     opens `ShellFillInSheet`, which says why and shows the host's version. List it in `fillInIsYellow`.
+   - Anything with nothing to colour (a gesture, moved page buttons, records) is told once per page
+     build by `useShellFillInNotice`, in a line under the bar that takes no taps.
+   - Report it from `ShellPageControls` only while it is really in use, so Edit computer > Added by the
+     app stays true. The page's own controls are never yellow. iOS can't tell the page's own Recent from
+     a missing one, so it marks none there.
+6. **Leave room for the buttons that are really there.** `NavBar` reserves both sides for the fuller
    side, counted with `slotButtons`. Do not hard-code a width or put a wide control in `subtitle`; give
    it a line of its own, as `HostConnectionStatus` does with Reconnect.
-6. **Page and app are separate JavaScript worlds.** A module store is not shared. Share a value through
+7. **Page and app are separate JavaScript worlds.** A module store is not shared. Share a value through
    a mirrored key: `PAGE_STORAGE_EXACT_KEYS` and `NEGOTIATED_PAGE_STORAGE_KEYS`, plus
    `SHELL_PUSHED_STORAGE_KEYS` if an open page must follow changes (`page-storage-keys.ts`).
 
@@ -51,6 +60,7 @@ put. The host's version decides the page, the APK's version decides the shell.
 - `mobile/modules/orca-mobile-web-shell/android/.../MobileWebShellBarRoom.kt`: script that finds the free place on a page's bar.
 - `mobile/src/mobile-web-shell/presentation/ShellRecentButton.tsx`, `shell-bar-slot.ts`, `use-shell-bar.ts`: what the shell draws, and when.
 - `mobile/src/mobile-web-shell/presentation/ShellPageControls.tsx`: everything the shell draws over a painted page.
+- `mobile/src/mobile-web-shell/presentation/shell-fill-ins.ts`, `use-shell-fill-in-notice.ts`, `ShellFillInSheet.tsx`: what the shell filled in for each host, and how it says so.
 - `mobile/modules/orca-mobile-web-shell/android/.../MobileWebShellAttachments.kt`: the same idea for the image viewer.
 
 ## Examples
@@ -70,4 +80,4 @@ host changes can still show the cached page, so open the screen twice.
 - [ ] Show the keyboard.
 - [ ] Rotate; the wide layout draws no shell button.
 - [ ] Long title, 2.0 font scale, narrow screen (`wm size 720x2340`).
-- [ ] Old host and new host, each with the new APK.
+- [ ] Old host and new host, each with the new APK: yellow on the old one only, in light and dark; the notice shows once.

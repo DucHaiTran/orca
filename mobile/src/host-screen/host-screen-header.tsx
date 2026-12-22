@@ -1,3 +1,4 @@
+import { HostCaption } from '../host-descriptors/HostVersionText'
 import { useRef, useState } from 'react'
 import { Pressable, Text, View, type HostInstance } from 'react-native'
 import {
@@ -283,6 +284,7 @@ export function HostScreenHeader({ controller }: { controller: HostScreenControl
         <PullDownMenu
           visible={menuOpen}
           anchorRef={moreRef}
+          header={<HostCaption hostId={hostId} />}
           groups={[navigationGroup, hostGroup]}
           onClose={() => setMenuOpen(false)}
         />

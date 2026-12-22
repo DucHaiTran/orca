@@ -25,13 +25,15 @@ export function ShellRecentButton({
   insets,
   covered,
   readTap,
-  bar
+  bar,
+  onExplainFillIn
 }: {
   pathname: string
   insets: BridgeSafeAreaInsets
   covered: boolean
   readTap: () => ShellPageTap | null
   bar: ShellBar
+  onExplainFillIn: () => void
 }) {
   const { width, height } = useWindowDimensions()
   const [viewer, setViewer] = useState(false)
@@ -100,7 +102,10 @@ export function ShellRecentButton({
       ]}
       pointerEvents={look && !look.tappable ? 'none' : 'auto'}
     >
-      <RecentScreensButton />
+      {/* Nothing watches the bar on iOS, so there the app can't tell this from the page's own. */}
+      <RecentScreensButton
+        onExplainFillIn={Platform.OS === 'android' ? onExplainFillIn : undefined}
+      />
     </View>
   )
 }

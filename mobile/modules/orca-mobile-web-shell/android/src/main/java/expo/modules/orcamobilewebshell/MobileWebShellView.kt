@@ -93,7 +93,7 @@ internal class OrcaMobileWebShellView(
   override fun documentExternalNavigation(url: String) = onExternalNavigation(mapOf("url" to url))
 
   override fun documentBarSlot(slot: MobileWebShellBarSlot) =
-    onBarSlot(mapOf("x" to slot.x, "opacity" to slot.opacity, "tappable" to slot.tappable))
+    onBarSlot(mapOf("x" to slot.x, "opacity" to slot.opacity, "tappable" to slot.tappable, "moved" to slot.moved))
 
   override fun documentAttachmentShown(shown: MobileWebShellAttachmentShown) =
     onAttachmentShown(mapOf("index" to shown.index, "count" to shown.count))

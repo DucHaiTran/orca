@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { Text, View } from 'react-native'
 import { ComposerImageRemove } from '../../session/native-chat/composer/attachments/ComposerImageRemove'
-import { spacing, typography } from '../../theme/mobile-theme'
+import { radii, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { fillInTint } from '../../theme/fill-in-tint'
 import type { BridgeSafeAreaInsets } from '../bridge/page-geometry/bridge-safe-area-insets'
 import type { ShellAttachments } from './use-shell-attachments'
 
@@ -12,10 +13,12 @@ const VIEWER_BUTTON = 44
 /** "n / N" and Remove over an older desktop's composer image viewer, which has neither. */
 export function ShellAttachmentControls({
   insets,
-  attachments: { shown, watch, remove }
+  attachments: { shown, watch, remove },
+  onExplainFillIn
 }: {
   insets: BridgeSafeAreaInsets
   attachments: ShellAttachments
+  onExplainFillIn: () => void
 }) {
   const styles = useThemedStyles(stylesSheet)
   useEffect(watch, [watch])
@@ -39,7 +42,10 @@ export function ShellAttachmentControls({
         style={[styles.footer, { bottom: insets.bottom + spacing.lg }]}
         pointerEvents="box-none"
       >
-        <ComposerImageRemove onRemove={() => remove(shown.index, shown.count)} />
+        <ComposerImageRemove
+          onRemove={() => remove(shown.index, shown.count)}
+          onExplainFillIn={onExplainFillIn}
+        />
       </View>
     </>
   )
@@ -55,7 +61,12 @@ const stylesSheet = themedStyleSheet((colors) => ({
   positionText: {
     fontSize: typography.bodySize,
     fontWeight: '600',
-    color: colors.textPrimary
+    color: fillInTint(colors).color,
+    backgroundColor: fillInTint(colors).pill,
+    borderRadius: radii.pill,
+    overflow: 'hidden',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs
   },
   footer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' }
 }))

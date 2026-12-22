@@ -21,6 +21,9 @@ const CLOSED_BOT_GROUP_THREADS_PREFIX = 'orca:closedBotGroupThreads:'
 /** The computers the app can't reach now, for a page's Recent; a page writes it only to ask for a reconnect. */
 export const HOST_OFFLINE_STORAGE_KEY = 'orca:hostOffline'
 
+/** Every computer's last known Orca version, for a page that is told only its own; the app alone writes it. */
+export const HOST_VERSIONS_STORAGE_KEY = 'orca:hostVersions'
+
 export const TERMINAL_SHORTCUT_STORAGE_KEYS = [
   'orca:terminal-accessory-layout',
   'orca:custom-accessory-keys',
@@ -53,7 +56,8 @@ export const TERMINAL_SETTINGS_STORAGE_KEYS = [
 /** What the shell sends an open page again when it changes in the app. */
 export const SHELL_PUSHED_STORAGE_KEYS = [
   ...TERMINAL_SETTINGS_STORAGE_KEYS,
-  HOST_OFFLINE_STORAGE_KEY
+  HOST_OFFLINE_STORAGE_KEY,
+  HOST_VERSIONS_STORAGE_KEY
 ] as const
 
 export const PAGE_STORAGE_EXACT_KEYS = [
@@ -98,6 +102,7 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   /** Whether Recent files its rows under their repos or lists one timeline. */
   'orca:recentScreensView',
   HOST_OFFLINE_STORAGE_KEY,
+  HOST_VERSIONS_STORAGE_KEY,
   /** Git Graph's Show remote branches and Show worktrees choices. */
   'orca:gitGraphOptions',
   /** The workspace list's phone-only choices, like grouping a repo's worktrees. */
@@ -126,6 +131,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:recentScreens',
   'orca:recentScreensView',
   HOST_OFFLINE_STORAGE_KEY,
+  HOST_VERSIONS_STORAGE_KEY,
   'orca:gitGraphOptions',
   'orca:workspaceListPhoneOptions',
   CLOSED_BOT_GROUP_THREADS_PREFIX

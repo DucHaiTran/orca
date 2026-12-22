@@ -67,6 +67,13 @@ export function browserUnavailableMessage(
   return detail ? `${base} (${detail})` : base
 }
 
+/** Which build a host runs: two hosts of one version differ by its name, commit and branch. */
+export type RuntimeAppBuild = {
+  name: 'official' | 'stable' | 'dev'
+  commit: string
+  branch: string | null
+}
+
 export type RuntimeStatus = {
   runtimeId: string
   /** Authenticated requester identity. Missing for in-process callers and older hosts. */
@@ -91,6 +98,8 @@ export type RuntimeStatus = {
   /** Absent on older hosts; missing degradation reports never prove all optional features work. */
   degradations?: RuntimeDegradation[]
   appVersion?: string
+  /** Absent from older hosts. */
+  appBuild?: RuntimeAppBuild
   remoteUpdateSupport?: RemoteServerUpdateSupport
   remoteControl?: RemoteRuntimeSharedConnectionDiagnostics | null
   hostPlatform?: NodeJS.Platform
