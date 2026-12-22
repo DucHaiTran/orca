@@ -10,6 +10,10 @@ export const MOBILE_PROJECT_RPC_METHODS = [
   'repo.gitAvailable',
   'repo.hooks',
   'repo.list',
+  // Remove project (mobile.project-removal.v1): leaves Orca only, as desktop's Remove Project does.
+  'repo.rm',
+  // Takes a workspace whose folder is already gone off the list; it cannot delete.
+  'worktree.forget',
   'repo.saveSparsePreset',
   'repo.searchRefs',
   'repo.sparsePresets',

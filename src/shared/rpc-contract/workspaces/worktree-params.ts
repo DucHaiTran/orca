@@ -147,6 +147,14 @@ export const WorktreeRemove = lazyZodSchema(() =>
   })
 )
 
+/** Take a workspace whose folder is gone off the list. A method of its own: an older host would strip a flag
+ *  on `worktree.rm` and delete for real. */
+export const WorktreeForget = lazyZodSchema(() =>
+  WorktreeSelector.extend({
+    hostId: OptionalExecutionHostId
+  })
+)
+
 /** Archive: delete the checkout, keep the branch and the workspace. Not exposed to users yet. */
 export const WorktreeArchive = lazyZodSchema(() =>
   WorktreeSelector.extend({

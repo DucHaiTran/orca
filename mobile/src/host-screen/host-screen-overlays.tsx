@@ -15,6 +15,7 @@ import { HostNewBotSheet } from './host-new-bot-sheet'
 import { WorkspaceDetailsSheet } from './workspace-actions/workspace-details-sheet'
 import { WorkspaceRenameSheet } from './workspace-actions/workspace-rename-sheet'
 import { WorkspaceStatusSheet } from './workspace-actions/workspace-status-sheet'
+import { RemoveProjectSheet } from './workspace-actions/remove-project-sheet'
 import { WorkspaceDeleteConfirmSheet } from './workspace-actions/workspace-delete-confirm-sheet'
 import { useWorkspaceRowMenuActions } from './workspace-actions/use-workspace-row-menu-actions'
 import { useWorkspaceHandToBot } from './workspace-actions/use-workspace-hand-to-bot'
@@ -85,6 +86,7 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
     setHandOffChoices(null)
     handToBot.reset()
     state.setConfirmDelete(null)
+    state.setConfirmRemoveProject(null)
     state.setActionTarget(null)
   }
   const menuFollowUp = useBottomDrawerFollowUp(closeActionSheet)
@@ -104,6 +106,19 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
     onHandToBot: handToBot.open,
     onChooseHandOff: setHandOffChoices
   })
+  const removeProjectSheet = state.confirmRemoveProject ? (
+    <RemoveProjectSheet
+      target={state.confirmRemoveProject}
+      rows={[...state.worktrees, ...state.serverWorkspaces.worktrees]}
+      onCancel={() => state.setConfirmRemoveProject(null)}
+      onRemove={() => {
+        if (state.confirmRemoveProject) {
+          void actions.handleRemoveProject(state.confirmRemoveProject)
+        }
+        closeActionSheet()
+      }}
+    />
+  ) : null
   const repoLook = actionTarget ? repoLookById.get(actionTarget.repoId) : undefined
 
   return (
@@ -121,7 +136,9 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
           }
           {...menuFollowUp.drawerProps}
         >
-          {state.confirmDelete ? (
+          {removeProjectSheet ? (
+            removeProjectSheet
+          ) : state.confirmDelete ? (
             <WorkspaceDeleteConfirmSheet
               row={state.confirmDelete}
               hostId={hostId ?? ''}
@@ -133,7 +150,9 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
               routeHost={actionServer.routeHost ?? undefined}
               onCancel={() => state.setConfirmDelete(null)}
               onDelete={() => {
-                if (state.confirmDelete) {
+                if (state.confirmDelete?.missingFolder) {
+                  void actions.handleForgetWorktree(state.confirmDelete)
+                } else if (state.confirmDelete) {
                   void actions.handleDeleteWorktree(state.confirmDelete)
                 }
                 state.setConfirmDelete(null)
@@ -195,6 +214,14 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
               ) : null}
             </ActionSheetContent>
           )}
+        </BottomDrawer>
+
+        {/* From a project's header, with no row menu to swap it into. */}
+        <BottomDrawer
+          visible={actionTarget === null && removeProjectSheet !== null}
+          onClose={() => state.setConfirmRemoveProject(null)}
+        >
+          {actionTarget === null ? removeProjectSheet : null}
         </BottomDrawer>
 
         <OrcaHookTrustDrawer

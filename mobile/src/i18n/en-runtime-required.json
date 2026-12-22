@@ -1013,6 +1013,14 @@
     "hostBottomBar": {
       "activeFilters_one": "Workspace options ({{count}} filter active)",
       "activeFilters_other": "Workspace options ({{count}} filters active)"
+    },
+    "projectRemoval": {
+      "busyAgents_one": "{{count}} agent is still working or waiting for you. Removing the project stops it.",
+      "busyAgents_other": "{{count}} agents are still working or waiting for you. Removing the project stops them.",
+      "terminals_one": "{{count}} open terminal closes.",
+      "terminals_other": "{{count}} open terminals close.",
+      "workspaces_one": "{{count}} workspace leaves the list.",
+      "workspaces_other": "{{count}} workspaces leave the list."
     }
   },
   "mcpServers": {

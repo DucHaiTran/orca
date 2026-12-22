@@ -4,28 +4,42 @@ import { ActionSheetModal, type ActionSheetAction } from '../../components/sheet
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useCopyPathAction } from '../../platform/clipboard/use-copy-path-action'
 import type { Section, Worktree } from '../../worktree/workspace-list/workspace-list-types'
+import { useWorkspaceServer } from '../../worktree/execution-hosts/workspace-server'
+import type { HostScreenController } from '../use-host-screen-controller'
+import { hostRemovesProjects } from '../workspace-actions/project-removal'
 import type { WorktreeQuickScreen } from '../workspace-actions/use-open-worktree-screen'
 
-type ProjectMenu = { title: string; path: string; rootId?: string }
+type ProjectMenu = { title: string; path: string; rootId?: string; repoId?: string }
 
-/** A repo header's menu: its Git Graph and Agent history from the root checkout, and its path. */
+/** A repo header's menu: Git Graph and Agent history from the root checkout, its path, and Remove project. */
 export function useProjectMenu({
   rows,
   quickScreensOf,
-  openScreen
+  openScreen,
+  controller
 }: {
   rows: readonly Worktree[]
   quickScreensOf: (row: Worktree) => WorktreeQuickScreen[]
   openScreen: (row: Worktree, screen: WorktreeQuickScreen) => void
+  controller: Pick<HostScreenController, 'client' | 'connState' | 'hostCapabilities' | 'state'>
 }) {
   const t = useMobileTranslation()
   const copyPath = useCopyPathAction()
   const [menu, setMenu] = useState<ProjectMenu | null>(null)
   const openProjectMenu = useCallback(
-    (title: string, path: string, rootId?: string) => setMenu({ title, path, rootId }),
+    (title: string, path: string, rootId?: string, repoId?: string) =>
+      setMenu({ title, path, rootId, repoId }),
     []
   )
   const root = menu?.rootId ? rows.find((row) => row.worktreeId === menu.rootId) : undefined
+  const { client, connState, hostCapabilities, state } = controller
+  const { server } = useWorkspaceServer({
+    client,
+    connState,
+    desktopCapabilities: hostCapabilities,
+    executionHost: root?.hostId
+  })
+  const removes = hostRemovesProjects(server?.gates.hostCapabilities ?? hostCapabilities)
   const screens = root ? quickScreensOf(root) : []
   const screenAction = (
     screen: WorktreeQuickScreen,
@@ -43,10 +57,25 @@ export function useProjectMenu({
           }
         ]
       : []
+  const removeProjectAction = (project: ProjectMenu, repoId: string): ActionSheetAction => ({
+    id: 'removeProject',
+    group: 'end',
+    label: t('hostScreen.projectRemoval.action', 'Remove project'),
+    destructive: true,
+    closeBeforePress: true,
+    onPress: () =>
+      state.setConfirmRemoveProject({
+        repoId,
+        name: project.title,
+        path: project.path,
+        hostId: root?.hostId
+      })
+  })
   const actions: ActionSheetAction[] = [
     ...screenAction('gitGraph', t('recent.openGitGraph', 'Open Git Graph'), GitGraph),
     ...screenAction('agentHistory', t('recent.kind.agentHistory', 'Agent history'), History),
-    ...copyPath(menu?.path, { onPress: () => setMenu(null) })
+    ...copyPath(menu?.path, { onPress: () => setMenu(null) }),
+    ...(menu?.repoId && removes ? [removeProjectAction(menu, menu.repoId)] : [])
   ]
   const element = (
     <ActionSheetModal

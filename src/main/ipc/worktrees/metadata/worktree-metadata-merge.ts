@@ -20,7 +20,8 @@ export function mergeWorktree(
     precomputed?.automaticDisplayName ??
     automaticWorktreeDisplayName({
       branch: git.branch,
-      projectName: defaultDisplayName,
+      // A project that can't be read gives no branches, and its name on every row tells none apart.
+      projectName: git.missingFolder && !git.isMainWorktree ? undefined : defaultDisplayName,
       path: git.path
     })
   // CLI-created labels predate displayNameIsPinned but are still explicit names.
@@ -63,6 +64,7 @@ export function mergeWorktree(
     isMainWorktree: git.isMainWorktree,
     ...(git.removalError ? { removalError: git.removalError } : {}),
     ...(git.removing ? { removing: true } : {}),
+    ...(git.missingFolder ? { missingFolder: git.missingFolder } : {}),
     ...(git.removalRecorded ? { removalRecorded: true } : {}),
     // Automatic labels follow the live branch; persisted values are only authoritative when pinned.
     displayName:

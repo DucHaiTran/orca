@@ -48,6 +48,9 @@ export type WorkspaceLinkedItem = {
   repoId?: string
 }
 
+/** Which folder a row lost: its own, or only its project's. `unreachable` may be a drive not mounted now. */
+export type MissingWorkspaceFolder = 'workspace' | 'project' | 'unreachable'
+
 export type GitWorktreeInfo = {
   path: string
   head: string
@@ -64,6 +67,8 @@ export type GitWorktreeInfo = {
   /** Local delete failed after Git deregistration; list the leftover so Delete can retry. */
   removalError?: string
   removing?: true
+  /** Set on the host's own rows only; absent when both folders are there or were not looked at. */
+  missingFolder?: MissingWorkspaceFolder
   /** The owning host durably recorded this pending deletion. Older hosts omit it. */
   removalRecorded?: true
 }

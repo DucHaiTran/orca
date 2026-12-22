@@ -3329,7 +3329,6 @@
       "lost": "Folgendes geht verloren: {{what}}",
       "ignoredLost": "Ignorierte Dateien gehen verloren",
       "checking": "Änderungen werden geprüft…",
-      "unchecked": "Änderungen konnten nicht geprüft werden",
       "ignoredNamesMore": "{{names}} und weitere",
       "ignoredNamesCount": "{{names}} +{{value0}}",
       "ignoredUnchecked": "Ignorierte Dateien konnten nicht vollständig geprüft werden",
@@ -3337,7 +3336,6 @@
       "removeFolderMessage": "„{{name}}“ aus Orca entfernen? Der Ordner auf dem Datenträger bleibt erhalten."
     },
     "hostScreenOverlays": {
-      "deleteConfirmMessage": "„{{name}}“ ({{branch}}) löschen?",
       "deleteDestroysEnvironment": "Dadurch wird auch die Umgebung „{{environment}}“ gelöscht, die Orca dafür erstellt hat, samt nicht committeter Änderungen und laufender Terminals.",
       "deleteKeepsEnvironment": "Die Umgebung „{{environment}}“, die Orca dafür erstellt hat, läuft weiter: Ihr Rezept hat keinen Löschschritt.",
       "pin": "Anheften",

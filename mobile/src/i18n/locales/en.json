@@ -1163,15 +1163,17 @@
       "lost": "{{what}} will be lost",
       "ignoredLost": "Ignored files will be lost",
       "checking": "Checking for changes…",
-      "unchecked": "Changes could not be checked",
       "ignoredNamesMore": "{{names}} and more",
       "ignoredNamesCount": "{{names}} +{{value0}}",
       "ignoredUnchecked": "Ignored files could not be fully checked",
       "removeTitle": "Remove workspace",
-      "removeFolderMessage": "Remove \"{{name}}\" from Orca? The folder on disk is kept."
+      "removeFolderMessage": "Remove \"{{name}}\" from Orca? The folder on disk is kept.",
+      "deleteTitle": "Delete \"{{name}}\" from disk?",
+      "deletesFolder": "This folder and everything in it is deleted from the computer:",
+      "branch": "Branch: {{branch}}",
+      "uncheckedRisk": "Changes could not be checked. Uncommitted work may be lost."
     },
     "hostScreenOverlays": {
-      "deleteConfirmMessage": "Delete \"{{name}}\" ({{branch}})?",
       "deleteDestroysEnvironment": "This also destroys the environment \"{{environment}}\" that Orca created for it, with any uncommitted work and running terminals on it.",
       "deleteKeepsEnvironment": "The environment \"{{environment}}\" that Orca created for it keeps running: its recipe has no destroy step.",
       "sleep": "Sleep",
@@ -1306,6 +1308,26 @@
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "Failed to trust archive script."
+    },
+    "projectRemoval": {
+      "failed": "Could not remove it. Try again.",
+      "busyAgents_one": "{{count}} agent is still working or waiting for you. Removing the project stops it.",
+      "busyAgents_other": "{{count}} agents are still working or waiting for you. Removing the project stops them.",
+      "stopAgentsTitle": "Stop its agents and remove it?",
+      "stopAndRemove": "Stop and remove",
+      "title": "Remove project \"{{name}}\"?",
+      "filesStay": "It only leaves Orca. The files stay on the computer.",
+      "workspaces_one": "{{count}} workspace leaves the list.",
+      "workspaces_other": "{{count}} workspaces leave the list.",
+      "terminals_one": "{{count}} open terminal closes.",
+      "terminals_other": "{{count}} open terminals close.",
+      "action": "Remove project"
+    },
+    "forgetConfirm": {
+      "title": "Remove \"{{name}}\" from the list?",
+      "projectGone": "Its project's folder was not found. This workspace's own folder stays on disk.",
+      "folderGone": "Its folder was not found. Nothing on disk is deleted.",
+      "action": "Remove from list"
     }
   },
   "webShell": {
@@ -1927,7 +1949,10 @@
       "botWorkspace": "Bot workspace",
       "sessionActive": "Active",
       "sessionInactive": "Inactive",
-      "sessionMenu": "Actions for {{title}}"
+      "sessionMenu": "Actions for {{title}}",
+      "folderNotFound": "Folder not found",
+      "projectFolderNotFound": "Project folder not found",
+      "folderUnreachable": "Folder can't be reached now"
     },
     "accountsSnapshot": {
       "invalidSnapshot": "Invalid accounts snapshot from host"

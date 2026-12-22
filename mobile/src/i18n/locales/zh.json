@@ -3325,7 +3325,6 @@
       "lost": "将丢失 {{what}}",
       "ignoredLost": "将丢失 Git 忽略的文件",
       "checking": "正在检查更改…",
-      "unchecked": "无法检查更改",
       "ignoredNamesMore": "{{names}} 等",
       "ignoredNamesCount": "{{names}} +{{value0}}",
       "ignoredUnchecked": "无法完整检查 Git 忽略的文件",
@@ -3333,7 +3332,6 @@
       "removeFolderMessage": "要从 Orca 中移除“{{name}}”吗？磁盘上的文件夹会保留"
     },
     "hostScreenOverlays": {
-      "deleteConfirmMessage": "要删除“{{name}}”（{{branch}}）吗？",
       "deleteDestroysEnvironment": "这也会销毁 Orca 为其创建的环境“{{environment}}”，包括其中未提交的更改和正在运行的终端",
       "deleteKeepsEnvironment": "Orca 为其创建的环境“{{environment}}”会继续运行：其配方没有销毁步骤",
       "pin": "置顶",

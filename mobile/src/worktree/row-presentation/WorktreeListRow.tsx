@@ -45,7 +45,7 @@ import { MobileRepoIcon } from '../../components/icons/MobileRepoIcon'
 import { WorktreeMetaGlyphs, prStateColor } from './WorktreeMetaGlyphs'
 import { worktreeListRowStylesSheet } from './worktree-list-row-styles'
 import { PrStateIcon } from '../../source-control/review/status/PrStateIcon'
-import { WorktreeUnsavedName } from './WorktreeUnsavedName'
+import { WorktreeRowNotes } from './WorktreeRowNotes'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'
 import type { WorkspaceTerminalTab } from '../../host-screen/workspace-list/use-workspace-terminal-tabs'
 import { WorktreeOpenSessions, WorktreeRowQuickButtons } from './WorktreeRowTrailing'
@@ -376,7 +376,7 @@ function WorktreeListRowComponent({
                 )}
               </View>
             )}
-            {unsavedName ? <WorktreeUnsavedName name={unsavedName} /> : null}
+            <WorktreeRowNotes item={item} unsavedName={unsavedName} />
             {/* Match desktop agent activity only; plain terminal shell-output tails stay hidden. */}
             {view.botWorkspace ? null : (
               <WorktreeOpenSessions

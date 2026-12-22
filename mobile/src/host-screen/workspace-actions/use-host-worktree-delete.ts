@@ -23,6 +23,7 @@ import { removeWorktreeRow } from '../../worktree/row-presentation/worktree-host
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
 import type { HostScreenState } from '../use-host-screen-state'
 import { useWorktreeDeleteFailure } from './use-worktree-delete-failure'
+import { useProjectRemoval } from './project-removal'
 import { decideArchiveHookRun } from './archive-hook-run-decision'
 
 // Keep the clients the delete started on, so a host switch cannot redirect a pending approval.
@@ -48,7 +49,7 @@ export type ArchiveHookFailure = RowClients & {
 
 export function useHostWorktreeDelete(args: {
   client: RpcClient | null
-  clientForRow: (item: Worktree) => RpcClient | null
+  clientForRow: (item: Pick<Worktree, 'hostId'>) => RpcClient | null
   fetchWorktrees: () => Promise<void>
   state: HostScreenState
 }) {
@@ -77,6 +78,8 @@ export function useHostWorktreeDelete(args: {
       entry && client && entry.desktopClient === client ? entry : null,
     [client]
   )
+
+  const projectRemoval = useProjectRemoval({ clientForRow, fetchWorktrees, setActionError })
 
   const hideRow = useCallback((item: Worktree) => {
     const removeFromList = (list: Worktree[]) => removeWorktreeRow(list, item)
@@ -285,6 +288,7 @@ export function useHostWorktreeDelete(args: {
 
   return {
     ...deleteFailure,
+    ...projectRemoval,
     archiveHookFailure: visibleFailure,
     archiveTrustRequest: onThisDesktop(archiveTrustRequest),
     approveArchiveTrust,

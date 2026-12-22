@@ -3331,7 +3331,6 @@
       "lost": "{{what}}가 사라집니다",
       "ignoredLost": "무시된 파일이 사라집니다",
       "checking": "변경 사항 확인 중…",
-      "unchecked": "변경 사항을 확인할 수 없습니다",
       "ignoredNamesMore": "{{names}} 외",
       "ignoredNamesCount": "{{names}} 외 {{value0}}개",
       "ignoredUnchecked": "무시된 파일을 모두 확인하지 못했습니다",
@@ -3339,7 +3338,6 @@
       "removeFolderMessage": "Orca에서 \"{{name}}\"을(를) 제거하시겠습니까? 디스크의 폴더는 그대로 유지됩니다."
     },
     "hostScreenOverlays": {
-      "deleteConfirmMessage": "\"{{name}}\" ({{branch}})을(를) 삭제하시겠습니까?",
       "deleteDestroysEnvironment": "Orca가 이 워크스페이스용으로 만든 환경 \"{{environment}}\"도 함께 삭제되며, 그 안의 커밋되지 않은 작업과 실행 중인 터미널도 모두 사라집니다.",
       "deleteKeepsEnvironment": "Orca가 이 워크스페이스용으로 만든 환경 \"{{environment}}\"은(는) 계속 실행됩니다. 레시피에 삭제 단계가 없습니다.",
       "pin": "고정",

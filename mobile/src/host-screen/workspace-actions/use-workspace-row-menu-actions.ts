@@ -26,6 +26,8 @@ import { folderIdOfSelector } from '../../../../src/shared/workspace/identity/wo
 import { getWorkspaceStatus } from '../../../../src/shared/workspace/status/workspace-statuses'
 import { translateWorkspaceStatusLabel } from '../../worktree/workspace-list/workspace-status-label'
 import type { HostScreenController } from '../use-host-screen-controller'
+import { hostRemovesProjects } from './project-removal'
+import { workspaceEndingActions } from './workspace-ending-actions'
 import { useWorkspaceNotificationMutes } from './use-workspace-notification-mutes'
 
 // worktree.set resolves git worktrees only, so these refuse a folder workspace's id.
@@ -53,6 +55,9 @@ export function useWorkspaceRowMenuActions(args: {
     connState,
     menuOpen: row !== null
   })
+  const removesProjects = hostRemovesProjects(
+    server.server?.gates.hostCapabilities ?? hostCapabilities
+  )
   const ownPairingRequest = useServerOwnPairingRequest(row?.worktreeId ?? null)
   const copyPath = useCopyPathAction()
   if (!row) {
@@ -216,21 +221,7 @@ export function useWorkspaceRowMenuActions(args: {
             }
           }
         ]),
-    // Git can't remove a primary checkout; older hosts omit the flag.
-    ...(row.isMainWorktree === true
-      ? []
-      : [
-          {
-            id: 'delete',
-            group: 'end',
-            // Desktop's folder rows say Remove workspace: the folder stays on disk.
-            label: isFolder
-              ? t('hostScreen.deleteConfirm.removeTitle', 'Remove workspace')
-              : t('common.delete', 'Delete'),
-            destructive: true,
-            onPress: () => state.setConfirmDelete(row)
-          }
-        ])
+    ...workspaceEndingActions({ row, isFolder, removesProjects, state, t })
   ]
   return isFolder ? menu.filter((action) => !GIT_WORKTREE_ONLY_ACTIONS.has(action.id ?? '')) : menu
 }

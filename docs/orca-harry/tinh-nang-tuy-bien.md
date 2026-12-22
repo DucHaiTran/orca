@@ -55,6 +55,11 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
   - Chấm xanh khi session đang chạy, chấm xám khi không. Chấm nhỏ bằng chấm của nhánh; nhánh chỉ xanh khi có thứ đang chạy thật.
   - Tự cập nhật, kèm nút refresh.
 - Hiệu ứng khi chạm và nhấn giữ rõ hơn.
+- **Bỏ dự án và xóa workspace** (cần host có khả năng `mobile.project-removal.v1`; host cũ thì các mục mới không hiện):
+  - **Remove project** có trong menu ⋮ của nhóm dự án và menu của thư mục chính. Chỉ bỏ khỏi Orca, file vẫn còn trên máy. Hộp xác nhận ghi đường dẫn, số workspace và số terminal sẽ đóng; có agent đang chạy hoặc đang chờ thì cảnh báo và hỏi thêm một lần. Bảng Recent không có mục này vì một nhóm ở đó có thể gồm nhiều computer.
+  - **Delete** chỉ dành cho worktree phụ còn trên ổ đĩa: ghi rõ sẽ xóa thư mục thật, hiện đường dẫn, báo số thay đổi chưa commit hoặc báo không kiểm tra được. Thư mục chính không có Delete.
+  - **Remove from list** thay Delete khi thư mục hoặc repo gốc không còn. Lệnh riêng `worktree.forget` chỉ xóa bản ghi, không đụng ổ đĩa. Không dùng cờ của `worktree.rm` vì host cũ sẽ bỏ qua cờ và xóa thật.
+  - Dòng mất thư mục hiện tên thư mục cuối của đường dẫn, kèm nhãn "Folder not found", "Project folder not found" hoặc "Folder can't be reached now". Trường hợp cuối là ổ chưa gắn hoặc không đọc được (`folder-presence.ts`), khi đó không có mục xóa nào.
 - Khi computer offline, giờ mất kết nối và nút Reconnect nằm ở một dòng riêng dưới thanh trên cùng, không đè lên nút Recent.
 - Từ 1.4.318, màn hình computer **giữ dòng của mình** (`WorktreeListRow`, `HostSectionHeader`), không dùng dòng "Simple" của Orca gốc. Có thêm phần của Orca gốc: gom workspace không đụng tới trong 48 giờ vào dòng "N more", và tự bỏ dấu chưa đọc khi mở workspace.
 - Mục **This phone** (gộp nhánh theo repo) trong bảng Workspace options chỉ hiện ở màn hình computer, nơi nó có tác dụng.

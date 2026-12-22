@@ -154,6 +154,8 @@ export type RuntimeWorktreePsSummary = {
   removing?: true
   /** The owning host committed removal intent before publishing this row. */
   removalRecorded?: true
+  /** See `GitWorktreeInfo.missingFolder`; older hosts omit it. */
+  missingFolder?: Worktree['missingFolder']
   /** See `GitWorktreeInfo.removalError`. */
   removalError?: string
   /** Host-derived workspace kinds. Missing defaultBranch retains reader guesses; other missing flags show the row.

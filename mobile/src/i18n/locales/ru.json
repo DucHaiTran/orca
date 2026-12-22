@@ -3483,7 +3483,6 @@
       "mcpServers": "Серверы MCP"
     },
     "hostScreenOverlays": {
-      "deleteConfirmMessage": "Удалить «{{name}}» ({{branch}})?",
       "deleteDestroysEnvironment": "Также будет уничтожено окружение «{{environment}}», созданное для него Orca, вместе с незакоммиченными изменениями и запущенными терминалами.",
       "deleteKeepsEnvironment": "Окружение «{{environment}}», созданное для него Orca, продолжит работать: в его рецепте нет шага уничтожения.",
       "pin": "Закрепить",
@@ -3599,7 +3598,6 @@
       "lost": "{{what}} будет потеряно",
       "ignoredLost": "Игнорируемые файлы будут потеряны",
       "checking": "Проверка изменений…",
-      "unchecked": "Не удалось проверить изменения",
       "ignoredNamesMore": "{{names}} и другие",
       "ignoredNamesCount": "{{names}} +{{value0}}",
       "ignoredUnchecked": "Не удалось полностью проверить игнорируемые файлы",

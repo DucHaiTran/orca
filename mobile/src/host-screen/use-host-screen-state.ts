@@ -12,6 +12,7 @@ import {
 
 import type { ServedProjectSections } from '../../../src/shared/sidebar-list/catalog/project-section-catalog-schema'
 import type { SectionRepo, Worktree } from '../worktree/workspace-list/workspace-list-types'
+import type { ProjectRemovalTarget } from './workspace-actions/project-removal'
 import {
   NO_SERVER_WORKSPACES,
   type ServerWorkspaces
@@ -69,6 +70,9 @@ export function useHostScreenState(
   const [showWorkspaceOptions, setShowWorkspaceOptions] = useState(false)
   const [actionTarget, setActionTarget] = useState<Worktree | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<Worktree | null>(null)
+  const [confirmRemoveProject, setConfirmRemoveProject] = useState<ProjectRemovalTarget | null>(
+    null
+  )
   const [confirmRemoveHost, setConfirmRemoveHost] = useState(false)
   const [showNewWorktree, setShowNewWorktree] = useState(false)
   const setNewWorktreeVisible = useCallback((visible: boolean) => setShowNewWorktree(visible), [])
@@ -82,6 +86,7 @@ export function useHostScreenState(
     catalogError,
     clientRef,
     confirmDelete,
+    confirmRemoveProject,
     confirmRemoveHost,
     hostProjectGroups,
     actionError,
@@ -103,6 +108,7 @@ export function useHostScreenState(
     setActionTarget,
     setCatalogError,
     setConfirmDelete,
+    setConfirmRemoveProject,
     setConfirmRemoveHost,
     setHostProjectGroups,
     setActionError,

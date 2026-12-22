@@ -43,9 +43,12 @@ export const hostScreenSecondaryStylesSheet = themedStyleSheet((colors) => ({
     marginTop: spacing.xs,
     lineHeight: 20
   },
-  // Desktop's amber loss line, as plain text: what deleting throws away.
-  confirmLoss: {
-    color: colors.statusAmber
+  confirmPath: {
+    fontFamily: typography.monoFamily,
+    fontSize: typography.metaSize,
+    lineHeight: 18,
+    color: colors.textPrimary,
+    marginTop: spacing.xs
   },
   confirmDetail: {
     fontSize: typography.metaSize,

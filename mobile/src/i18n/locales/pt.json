@@ -3410,7 +3410,6 @@
       "lost": "O seguinte será perdido: {{what}}",
       "ignoredLost": "Os arquivos ignorados serão perdidos",
       "checking": "Verificando alterações…",
-      "unchecked": "Não foi possível verificar as alterações",
       "ignoredNamesMore": "{{names}} e outros",
       "ignoredNamesCount": "{{names}} +{{value0}}",
       "ignoredUnchecked": "Não foi possível verificar completamente os arquivos ignorados",
@@ -3418,7 +3417,6 @@
       "removeFolderMessage": "Remover \"{{name}}\" do Orca? A pasta no disco será mantida."
     },
     "hostScreenOverlays": {
-      "deleteConfirmMessage": "Excluir \"{{name}}\" ({{branch}})?",
       "deleteDestroysEnvironment": "Isto também destrói o ambiente \"{{environment}}\" que o Orca criou para ele, com as alterações não confirmadas e os terminais em execução nele.",
       "deleteKeepsEnvironment": "O ambiente \"{{environment}}\" que o Orca criou para ele continua em execução: a receita não tem um passo de destruição.",
       "pin": "Fixar",

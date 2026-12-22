@@ -3323,7 +3323,6 @@
       "mcpServers": "MCP sunucuları"
     },
     "hostScreenOverlays": {
-      "deleteConfirmMessage": "“{{name}}” ({{branch}}) silinsin mi?",
       "deleteDestroysEnvironment": "Orca'nın bunun için oluşturduğu \"{{environment}}\" ortamı da, içindeki commit edilmemiş değişiklikler ve çalışan terminallerle birlikte yok edilir.",
       "deleteKeepsEnvironment": "Orca'nın bunun için oluşturduğu \"{{environment}}\" ortamı çalışmaya devam eder: tarifinde yok etme adımı yok.",
       "pin": "Sabitle",
@@ -3437,7 +3436,6 @@
       "lost": "{{what}} kaybolacak",
       "ignoredLost": "Yok sayılan dosyalar kaybolacak",
       "checking": "Değişiklikler kontrol ediliyor…",
-      "unchecked": "Değişiklikler kontrol edilemedi",
       "ignoredNamesMore": "{{names}} ve diğerleri",
       "ignoredNamesCount": "{{names}} +{{value0}}",
       "ignoredUnchecked": "Yok sayılan dosyalar tam olarak kontrol edilemedi",

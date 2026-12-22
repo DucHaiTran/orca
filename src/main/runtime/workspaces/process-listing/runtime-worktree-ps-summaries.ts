@@ -134,6 +134,7 @@ export function buildRuntimeWorktreePsSummaries(args: {
       ...(worktree.botOwner ? { botOwner: worktree.botOwner } : {}),
       ...(worktree.removalError ? { removalError: worktree.removalError } : {}),
       ...(worktree.removing ? { removing: true } : {}),
+      ...(worktree.missingFolder ? { missingFolder: worktree.missingFolder } : {}),
       ...(worktree.removalRecorded ? { removalRecorded: true } : {}),
       ...(worktree.instanceId !== undefined ? { worktreeInstanceId: worktree.instanceId } : {}),
       ...(lineage?.worktreeInstanceId !== undefined

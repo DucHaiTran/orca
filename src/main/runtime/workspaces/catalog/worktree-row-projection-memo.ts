@@ -32,6 +32,7 @@ function sameGit(a: GitWorktreeInfo, b: GitWorktreeInfo): boolean {
     a.prunable === b.prunable &&
     a.prunableReason === b.prunableReason &&
     a.isMainWorktree === b.isMainWorktree &&
+    a.missingFolder === b.missingFolder &&
     a.removalError === b.removalError &&
     a.removing === b.removing &&
     a.removalRecorded === b.removalRecorded

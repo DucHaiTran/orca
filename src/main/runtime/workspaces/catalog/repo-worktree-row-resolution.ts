@@ -32,6 +32,7 @@ import {
 } from '../../../workspaces/removal/worktree-removal-listing'
 import { pendingWorktreeRemovals } from '../../../workspaces/removal/worktree-removal-table'
 import { withoutInFlightWorktreeCreates } from '../../../workspaces/creation/worktree-create-in-flight'
+import { withMissingFolders } from './rows-with-missing-folders'
 import type { WorktreeRowProjectionMemo } from './worktree-row-projection-memo'
 
 type RepoWorktreeRowStore = Pick<
@@ -161,10 +162,9 @@ export async function scanRepoWorktreeRows(
               ? rawScan.worktrees
               : listStoredWorktreeRowsForRepo(store, repo, repoOwnerCount))
         }
-  const gitWorktrees = await preserveFolderUpgradeWorktreePathAsync(
-    repo,
-    scan.ok ? scan.worktrees : withoutLocalInFlightCreates(repo, scan.worktrees)
-  )
+  const listed = scan.ok ? scan.worktrees : withoutLocalInFlightCreates(repo, scan.worktrees)
+  const checkouts = await preserveFolderUpgradeWorktreePathAsync(repo, listed)
+  const gitWorktrees = await withMissingFolders(repo, checkouts, projectRuntimeByRepoId, scan.ok)
   // Cached reads must not re-prune against a generation captured after their rows were observed.
   const lineage =
     scan.ok && (deps.claimLineagePrune ? deps.claimLineagePrune(scan) : { scanGeneration })

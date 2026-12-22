@@ -28,7 +28,8 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
   path?: string
   /** The repo's root checkout, for the menu's Git Graph and Agent history. */
   rootId?: string
-  onOpenMenu?: (title: string, path: string, rootId?: string) => void
+  repoId?: string
+  onOpenMenu?: (title: string, path: string, rootId?: string, repoId?: string) => void
 }) {
   const colors = useMobileColors()
   const pendingCreations = props.pendingCreations?.map((creation) => (
@@ -64,7 +65,9 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
             ) : props.path && props.onOpenMenu ? (
               <SessionMoreButton
                 title={props.title}
-                onPress={() => props.onOpenMenu?.(props.title, props.path!, props.rootId)}
+                onPress={() =>
+                  props.onOpenMenu?.(props.title, props.path!, props.rootId, props.repoId)
+                }
               />
             ) : undefined
           }
@@ -72,7 +75,7 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
           onToggle={() => props.onToggle(props.collapseKey)}
           onLongPress={
             props.path && props.onOpenMenu
-              ? () => props.onOpenMenu?.(props.title, props.path!, props.rootId)
+              ? () => props.onOpenMenu?.(props.title, props.path!, props.rootId, props.repoId)
               : undefined
           }
         />

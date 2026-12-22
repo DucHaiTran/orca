@@ -183,7 +183,8 @@ export function HostWorkspaceList({
   const projectMenu = useProjectMenu({
     rows: displayWorktrees,
     quickScreensOf,
-    openScreen: openWorktreeScreen
+    openScreen: openWorktreeScreen,
+    controller
   })
   const { openProjectMenu } = projectMenu
 
@@ -207,6 +208,7 @@ export function HostWorkspaceList({
             onToggle={isSearching ? ignoreSearchToggle : toggleCollapsed}
             path={section.repo?.path}
             rootId={sectionRootId(section)}
+            repoId={section.repo?.id}
             onOpenMenu={openProjectMenu}
           />
         )

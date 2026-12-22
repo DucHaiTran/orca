@@ -42,6 +42,7 @@ import {
   removeAnsweringCallerFirst,
   type BeforeCallerStop
 } from '../../../workspaces/removal/reply-before-caller-stop'
+import { WORKTREE_FORGET_METHOD } from './worktree-forget-method'
 import { WORKTREE_SLEEP_METHOD } from './worktree-sleep-method'
 import { WORKTREE_SHOW_METHOD } from './worktree-show-method'
 import { WORKTREE_SET_METHOD } from './worktree-set-method'
@@ -94,6 +95,7 @@ export const WORKTREE_METHODS = [
       )
   }),
   WORKTREE_SHOW_METHOD,
+  WORKTREE_FORGET_METHOD,
   WORKTREE_SLEEP_METHOD,
   defineMethod({
     name: 'worktree.activate',

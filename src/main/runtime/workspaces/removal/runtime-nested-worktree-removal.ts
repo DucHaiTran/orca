@@ -27,6 +27,9 @@ import {
   captureCheckoutGuardForRemovalTarget,
   worktreeRemovalTargetFromKnownCheckout
 } from './runtime-worktree-removal-target'
+import { invalidateAuthorizedRootsCache } from '../../../ipc/worktrees/removal/registered-worktree-roots-cache'
+import { worktreeHostIdentity } from '../../../persistence/worktree-meta-host-identity'
+import { forgetMissingWorktree } from './forget-missing-worktree'
 import { OrcaRuntimeWithRemoveManagedWorktree } from './workspace-removal'
 
 async function listRuntimeRemovalWorktrees(
@@ -203,6 +206,35 @@ export abstract class RuntimeNestedWorktreeRemoval extends OrcaRuntimeWithRemove
       skipCheckoutGuard: true
     })
     return previewRuntimeNestedWorktreeRemoval(this.requireStore(), target, cleanupHostId)
+  }
+
+  /** Drops the record of a workspace whose folder is gone; see `forgetMissingWorktree`. */
+  async forgetMissingManagedWorktree(target: RuntimeWorktreeRemovalTarget): Promise<void> {
+    const store = this.requireStore()
+    await forgetMissingWorktree({
+      store,
+      target,
+      assertNoLiveChildWorker: (id, hostId) => this.assertNoLiveChildWorker(id, hostId),
+      unregister: (id, options) => this.removeManagedWorktree(`id:${id}`, options),
+      stopTerminals: (id) =>
+        this.stopPtysForDestructiveWorktreeRemoval(id, { allowUnverifiedStop: true }),
+      purgeRecord: async ({ id, repoId }, hostId) => {
+        const removed = {
+          kind: 'removed' as const,
+          worktreeId: id,
+          path: target.path,
+          ...worktreeHostIdentity(store, id, hostId)
+        }
+        this.clearOptimisticReconcileToken(id)
+        await this.removeWorktreeMetadataAndHistory(store, id, hostId)
+        this.preservedBranchCleanup.delete(id, hostId)
+        this.invalidateResolvedWorktreeCache()
+        this.invalidateWorktreeScanCacheForRepo(repoId)
+        invalidateAuthorizedRootsCache()
+        this.emitWorktreeLifecycle(removed)
+        this.notifyWorktreesChanged(repoId)
+      }
+    })
   }
 
   async removeManagedWorktreeWithNested(

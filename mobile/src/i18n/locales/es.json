@@ -3410,7 +3410,6 @@
       "lost": "Se perderá lo siguiente: {{what}}",
       "ignoredLost": "Se perderán los archivos ignorados",
       "checking": "Comprobando si hay cambios…",
-      "unchecked": "No se pudieron comprobar los cambios",
       "ignoredNamesMore": "{{names}} y más",
       "ignoredNamesCount": "{{names}} +{{value0}}",
       "ignoredUnchecked": "No se pudieron comprobar todos los archivos ignorados",
@@ -3418,7 +3417,6 @@
       "removeFolderMessage": "¿Quitar \"{{name}}\" de Orca? La carpeta se conserva en el disco."
     },
     "hostScreenOverlays": {
-      "deleteConfirmMessage": "¿Eliminar \"{{name}}\" ({{branch}})?",
       "deleteDestroysEnvironment": "También se destruye el entorno «{{environment}}» que Orca creó para él, con los cambios sin confirmar y los terminales en ejecución que haya en él.",
       "deleteKeepsEnvironment": "El entorno «{{environment}}» que Orca creó para él sigue en ejecución: su receta no tiene un paso de destrucción.",
       "pin": "Fijar",
