@@ -128,6 +128,10 @@ export function NavBar({
   const showsRecent = recent && !onSheet
   // Recent is second from the right, or last on a bar with nothing there; any other button moves beside Back.
   const buttons = showsRecent ? slotButtons(trailing) : []
+  // Both sides keep room for the fuller one, so a long title is cut short before it reaches a button.
+  const onLeft = slotButtons(leading).length + Math.max(0, buttons.length - 1)
+  const onRight = showsRecent ? Math.min(buttons.length, 1) + 1 : slotButtons(trailing).length
+  const sideRoom = { minWidth: sideWidth(Math.max(2, onLeft, onRight)) }
   return (
     <NavBarButtonOnSheetContext value={grouped || onSheet}>
       <View
@@ -139,7 +143,7 @@ export function NavBar({
         ]}
       >
         <View style={styles.bar}>
-          <View style={[styles.side, styles.leading]}>
+          <View style={[styles.side, sideRoom, styles.leading]}>
             {leading}
             {buttons.slice(0, -1)}
           </View>
@@ -176,7 +180,7 @@ export function NavBar({
               </>
             )}
           </View>
-          <View style={[styles.side, styles.trailing]}>
+          <View style={[styles.side, sideRoom, styles.trailing]}>
             {showsRecent ? (
               <>
                 {chatBar && shellDrawsRecent ? (
@@ -204,6 +208,10 @@ export function NavBar({
       </View>
     </NavBarButtonOnSheetContext>
   )
+}
+
+function sideWidth(buttons: number): number {
+  return NAV_BAR_BUTTON_SIZE * buttons + spacing.sm * (buttons - 1)
 }
 
 // Sits on its parent's bottom edge so the title, subtitle and accessory never move.
@@ -351,12 +359,10 @@ const stylesSheet = themedStyleSheet((colors) => ({
     width: '100%',
     opacity: 0.45
   },
-  // Equal sides keep the title centred whatever the buttons on either side; the floor fits two
-  // buttons, so a long title truncates instead of covering them.
+  // Equal sides keep the title centred whatever the buttons on either side.
   side: {
     flex: 1,
     flexBasis: 0,
-    minWidth: NAV_BAR_BUTTON_SIZE * 2 + spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm

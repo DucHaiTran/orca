@@ -1,6 +1,6 @@
 # Orca Harry và Orca Dev: các tính năng đã tùy biến
 
-Cập nhật: 22/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+1** (versionCode 53, gói `com.stably.orca.mobile.four`).
+Cập nhật: 22/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+2** (versionCode 54, gói `com.stably.orca.mobile.four`).
 
 Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết mình đã sửa gì, nằm ở đâu, chỗ nào dễ xung đột.
 
@@ -25,7 +25,9 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - **Đổi tên remote** (`git remote rename`), ngoài việc sửa URL như trước.
 
 ### Nút Recent và bảng Recent
-- Nút Recent luôn nằm **thứ 2 từ phải** trên mọi thanh trên cùng; màn hình không có nút nào bên phải thì Recent ở góc phải. Nút này do shell chèn nên có cả trên Orca gốc.
+- Nút Recent luôn nằm **thứ 2 từ phải** trên mọi thanh trên cùng; màn hình không có nút nào bên phải thì Recent ở góc phải.
+  - Trên trang của bản mình, trang tự vẽ nút này. Trên trang của Orca gốc hoặc bản mình cũ, shell trong APK vẽ đè lên thanh.
+  - Shell chỉ hiện nút khi vị trí đã đứng yên (`MobileWebShellBarRoom.kt`, `ShellRecentButton.tsx`), nên nút không còn nhảy lúc màn hình đang mở.
 - Nút mờ đi cùng thanh trên khi workspace đang tải.
 - Nút ẩn khi xem ảnh toàn màn hình.
 - Ba tab:
@@ -55,6 +57,12 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Danh sách Sessions và Workspaces dùng dòng "Simple" của Orca gốc.
 - Dòng Sessions có thêm biểu tượng code mode, chấm và tên computer theo màu riêng.
 - Dòng Workspaces có biểu tượng code mode (`SimpleWorkspaceRow.tsx`, `SimpleWorkspaceAgentFaces.tsx`).
+
+### Thanh trên cùng của session và chat bot
+- Bấm vào tiêu đề (`MobileSessionTitleBlock.tsx`) để mở menu. Khi có tab đang mở, thanh không còn nút ⋯ hay nút hai gạch.
+- Ở chat bot, dòng đầu của menu là **Items**, kèm số mục cần trả lời. Chấm cam sau tiêu đề báo có mục đang chờ.
+- Khi chưa mở tab nào, nút Items hoặc ⋯ vẫn còn, vì lúc đó tiêu đề không bấm được.
+- Hai bên thanh luôn chừa đủ chỗ cho số nút (`NavBar.tsx`), nên tiêu đề dài tự cắt bằng dấu "…" và không đè lên nút.
 
 ### Menu session (ở Recent, màn hình computer và danh sách session)
 - Mở Git Graph ở nhánh của session.
@@ -111,7 +119,7 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Workspace mới đặt ở `/media/EXT4_SSD/orca-workspaces`.
 
 ## Commit chính (theo thứ tự)
-`e09a1535cac`, `b174766d3ca`, `406d3f5f098`, `7d2db686b90`, `9d81808af14` (vòng Recent, Git Graph, code mode đầu tiên) · `55e749d4cbe` (thông tin session, Your prompts) · `2b26310bc34`, `a184f00f4c9` (hàng phím 2 tầng) · `6a13f7adeca` (code mode) · `6c0cf5ee425` (gộp repo, huy hiệu bot trên desktop) · `d9a5bf325b7` (NUM), `aa4c2a361a5` (nút trong Recent) · `4008da88189` (sửa Back, bản +8) · vòng +9 tới `89d9cf79b29` · `4064ae10311` (xem ảnh, bản +10) · `7e2eb900093` (gộp Orca 1.4.318 vào `harry/stable`), `41e7f55ab82` (đưa vào nhánh dev) · `4bd803c8306` (code mode ở Home Workspaces, mục This phone) · `aa2f40a72a0` (số bản 0.0.81+1).
+`e09a1535cac`, `b174766d3ca`, `406d3f5f098`, `7d2db686b90`, `9d81808af14` (vòng Recent, Git Graph, code mode đầu tiên) · `55e749d4cbe` (thông tin session, Your prompts) · `2b26310bc34`, `a184f00f4c9` (hàng phím 2 tầng) · `6a13f7adeca` (code mode) · `6c0cf5ee425` (gộp repo, huy hiệu bot trên desktop) · `d9a5bf325b7` (NUM), `aa4c2a361a5` (nút trong Recent) · `4008da88189` (sửa Back, bản +8) · vòng +9 tới `89d9cf79b29` · `4064ae10311` (xem ảnh, bản +10) · `7e2eb900093` (gộp Orca 1.4.318 vào `harry/stable`), `41e7f55ab82` (đưa vào nhánh dev) · `4bd803c8306` (code mode ở Home Workspaces, mục This phone) · `aa2f40a72a0` (số bản 0.0.81+1) · `99f9ac64643` (menu ở tiêu đề, Recent không nhảy, bản +2).
 
 ## Đã nối lại khi gộp 1.4.318
 - **Menu chuột phải của terminal:** Orca gốc nhập `TerminalContextMenuItems` vào `TerminalContextMenu.tsx`. Git Graph và Session details nằm trong file này.
