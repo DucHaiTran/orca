@@ -4460,6 +4460,7 @@
       "copyFailed": "Copy failed",
       "clipboardRejected": "The clipboard rejected the text.",
       "selectText": "Select text",
+      "selectRawText": "Select raw text",
       "rewind": "Rewind to here",
       "copyAndStartNewChat": "Copy & start new chat"
     },

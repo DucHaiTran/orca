@@ -1,6 +1,10 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { AgentSessionRewindSurface } from '../../../../../../src/shared/agent-session/lifecycle/rewind/agent-session-rewind-request'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
+import {
+  pressIsInSelectingText,
+  rememberPressedText
+} from '../../../../platform/text-selection/pressed-text-selection'
 import { triggerMediumImpact } from '../../../../platform/haptics/haptics'
 import { MobileImageViewer } from '../../../../files/media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../visual/MobileImageViewerActions'
@@ -94,8 +98,12 @@ export function MobileNativeChatRowOverlaysHost({
         options?: MobileNativeChatRowActionsOptions
       ) => {
         if (via === 'longPress') {
+          if (pressIsInSelectingText()) {
+            return
+          }
           triggerMediumImpact()
         }
+        rememberPressedText()
         setShown({ actionsFor: { message, ...(options?.rewindable ? { rewindable: true } : {}) } })
       },
       openRewind,

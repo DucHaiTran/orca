@@ -152,6 +152,12 @@ internal class MobileWebShellDocument(private val context: Context) {
         setOf(origin),
         attachmentsListener
       )
+      WebViewCompat.addWebMessageListener(
+        view,
+        MOBILE_WEB_SHELL_TEXT_HOLD_OBJECT,
+        setOf(origin),
+        textHoldListener
+      )
       bridgeInstalled = true
     }.isSuccess
   }
@@ -163,6 +169,7 @@ internal class MobileWebShellDocument(private val context: Context) {
       WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_BRIDGE_OBJECT)
       WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_BAR_OBJECT)
       WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_ATTACHMENTS_OBJECT)
+      WebViewCompat.removeWebMessageListener(view, MOBILE_WEB_SHELL_TEXT_HOLD_OBJECT)
     }
     bridgeInstalled = false
     replyProxy = null
@@ -195,6 +202,15 @@ internal class MobileWebShellDocument(private val context: Context) {
     val shown =
       if (message.type == WebMessageCompat.TYPE_STRING) mobileWebShellAttachmentShown(message.data) else null
     if (isMainFrame && shown != null) sink?.documentAttachmentShown(shown)
+  }
+
+  private val textHoldListener = WebViewCompat.WebMessageListener { view, message, _, isMainFrame, _ ->
+    val touch =
+      if (message.type == WebMessageCompat.TYPE_STRING) mobileWebShellTextTouch(message.data) else null
+    if (isMainFrame && touch != null && view is MobileWebShellSelectionView) {
+      val density = view.resources.displayMetrics.density
+      view.touchAt(touch.x * density, touch.y * density, touch.tap)
+    }
   }
 
   /** Throw so a host chunking bug rejects rather than leaving its request unsettled. */

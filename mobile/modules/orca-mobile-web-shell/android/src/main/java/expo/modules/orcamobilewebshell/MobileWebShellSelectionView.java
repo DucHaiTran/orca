@@ -2,11 +2,15 @@ package expo.modules.orcamobilewebshell;
 
 import android.content.Context;
 import android.graphics.Rect;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.view.ActionMode;
+import android.view.InputDevice;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.webkit.WebView;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -16,6 +20,8 @@ final class MobileWebShellSelectionView extends WebView {
   private int previousLayerType;
   private boolean editing;
   private boolean protectedLayer;
+  private MotionEvent held;
+  private final Runnable liftHold = () -> endHold(MotionEvent.ACTION_UP);
 
   MobileWebShellSelectionView(Context context) {
     super(context);
@@ -36,6 +42,43 @@ final class MobileWebShellSelectionView extends WebView {
       editing = false;
       updateLayer();
     }
+  }
+
+  /** One long press or tap at a point of this view, for the page to select its own text there. */
+  void touchAt(float x, float y, boolean tap) {
+    if (x >= getWidth() || y >= getHeight()) return;
+    endHold(MotionEvent.ACTION_CANCEL);
+    long now = SystemClock.uptimeMillis();
+    held = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+    held.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+    super.dispatchTouchEvent(held);
+    postDelayed(liftHold, tap ? 40L : ViewConfiguration.getLongPressTimeout() + 150L);
+  }
+
+  private void endHold(int action) {
+    removeCallbacks(liftHold);
+    if (held == null) return;
+    MotionEvent last = held;
+    held = null;
+    MotionEvent end = MotionEvent.obtain(
+        last.getDownTime(), SystemClock.uptimeMillis(), action, last.getX(), last.getY(), 0);
+    end.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+    super.dispatchTouchEvent(end);
+    end.recycle();
+    last.recycle();
+  }
+
+  @Override
+  public boolean dispatchTouchEvent(MotionEvent event) {
+    // A real finger takes over; two streams would read as one broken gesture.
+    if (held != null) endHold(MotionEvent.ACTION_CANCEL);
+    return super.dispatchTouchEvent(event);
+  }
+
+  @Override
+  protected void onDetachedFromWindow() {
+    endHold(MotionEvent.ACTION_CANCEL);
+    super.onDetachedFromWindow();
   }
 
   private void updateLayer() {

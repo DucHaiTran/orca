@@ -1,6 +1,6 @@
 # Orca Harry và Orca Dev: các tính năng đã tùy biến
 
-Cập nhật: 23/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+4** (versionCode 56, gói `com.stably.orca.mobile.four`).
+Cập nhật: 24/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+5** (versionCode 57, gói `com.stably.orca.mobile.four`).
 
 Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết mình đã sửa gì, nằm ở đâu, chỗ nào dễ xung đột.
 
@@ -84,6 +84,7 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 ### Thanh trên cùng của session và chat bot
 - Bấm vào tiêu đề (`MobileSessionTitleBlock.tsx`) để mở menu. Khi có tab đang mở, thanh không còn nút ⋯ hay nút hai gạch.
 - Ở chat bot, dòng đầu của menu là **Items**, kèm số mục cần trả lời. Chấm cam sau tiêu đề báo có mục đang chờ.
+- Nhấn giữ tin nhắn trong chat: **Select text** chọn ngay trên tin đang hiện, kéo được hai đầu, có Copy; **Select raw text** mở màn hình chữ thô như trước. Cần trang của host mới; tay kéo cần thêm app 0.0.81+5 trở lên.
 - Khi chưa mở tab nào, nút Items hoặc ⋯ vẫn còn, vì lúc đó tiêu đề không bấm được.
 - Hai bên thanh luôn chừa đủ chỗ cho số nút (`NavBar.tsx`), nên tiêu đề dài tự cắt bằng dấu "…" và không đè lên nút.
 
