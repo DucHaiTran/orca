@@ -54,7 +54,8 @@ export function MobileNativeChatTurnStatus({
   onToggleExpanded,
   trailing,
   live = false,
-  summary
+  summary,
+  model
 }: {
   pendingLabel?: string
   startedAt: number | null
@@ -69,6 +70,8 @@ export function MobileNativeChatTurnStatus({
   live?: boolean
   /** What the turn did: a settled turn that succeeded says this, with its time at the row's end. */
   summary?: MobileNativeChatTurnSummary
+  /** "Opus 5.6 · medium". A turn that went through says only this, its time being on its last line. */
+  model?: string
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
@@ -91,7 +94,13 @@ export function MobileNativeChatTurnStatus({
     pendingLabel ??
     (inline ? null : said?.words) ??
     formatMobileNativeChatTurnStatusLabel({ workedSeconds, elapsedSeconds, verdict }, t)
-  const words = label
+  const finished = workedSeconds != null && !UNFINISHED.has(verdict ?? '')
+  const words =
+    model === undefined || (model === '' && (!finished || onToggleExpanded))
+      ? label
+      : finished
+        ? model
+        : `${label} · ${model}`
   const durationWords =
     !inline && said && workedSeconds != null ? formatNativeChatDuration(workedSeconds, t) : null
   const duration = durationWords ? (

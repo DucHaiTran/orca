@@ -1,3 +1,4 @@
+import type { MobileNativeChatTurnRow } from '../projection/use-mobile-native-chat-row-props'
 import { useMemo } from 'react'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { nativeChatAutomationTurnKeys } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-automation-turns'
@@ -52,4 +53,15 @@ export function useMobileNativeChatQuietAnswers({
     () => ({ automationTurns, actingTurns, undrawnRows }),
     [actingTurns, automationTurns, undrawnRows]
   )
+}
+
+/** What kind of turn a row's answer sits in. */
+export function answerMarks(
+  answers: ReturnType<typeof useMobileNativeChatQuietAnswers>,
+  turnKey: string | undefined
+): Pick<MobileNativeChatTurnRow, 'inAutomationTurn' | 'inActingTurn'> {
+  return {
+    ...(turnKey && answers.automationTurns.has(turnKey) ? { inAutomationTurn: true } : {}),
+    ...(turnKey && answers.actingTurns.has(turnKey) ? { inActingTurn: true } : {})
+  }
 }

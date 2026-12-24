@@ -18,6 +18,8 @@ export type MobileNativeChatMessageProps = {
   previousUpdatePlan?: Chat.NativeChatToolCallBlock
   fontScale?: number
   turnStatus?: NativeChatTurnStatus | null
+  /** The model and effort the turn's line names; empty while they are read. */
+  turnModel?: string
   turnStatusAbove?: boolean
   /** The live turn's line stands in for a bare "Working…" or "Waiting for <agent>…" live line under it, which is not drawn. */
   turnStatusLive?: boolean

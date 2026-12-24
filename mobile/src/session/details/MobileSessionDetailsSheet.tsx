@@ -11,6 +11,7 @@ import { sessionLineSize } from '../../worktree/session-lines/session-line-meta'
 import { useMobileMessageTime } from '../native-chat/transcript/messages/use-mobile-message-time'
 import type { MobileSessionController } from '../use-mobile-session-controller'
 import { sessionDetailsRead } from './mobile-session-sheet-reads'
+import { SessionTokenGroups } from './SessionTokenGroups'
 import { useSheetRead } from './use-sheet-read'
 
 /** One session's id, size and last prompt, from the computer that keeps its transcript. */
@@ -88,6 +89,7 @@ export function MobileSessionDetailsSheet({ controller }: { controller: MobileSe
           />
         ) : null}
       </ListGroup>
+      <SessionTokenGroups client={client} request={request ?? shown} />
     </BottomDrawer>
   )
 }

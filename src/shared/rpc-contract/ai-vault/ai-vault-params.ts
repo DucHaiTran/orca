@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { parseExecutionHostId } from '../../execution-host/execution-host'
 import { AI_VAULT_AGENTS, boundedAiVaultScopeArgs } from '../../ai-vault/contracts/ai-vault-types'
+import { AI_VAULT_TURN_TOKENS_MAX_TURNS } from '../../ai-vault/contracts/ai-vault-turn-tokens'
 import { OptionalBoolean } from '../rpc-param-primitives'
 import { sliceAtCodeUnitLimit } from '../../text/surrogate-safe-text-slice'
 import {
@@ -109,19 +110,28 @@ export const AiVaultSessionTitlesParams = lazyZodSchema(() =>
 )
 
 // A chat is named by Orca's id, whose record holds the agent's; a terminal agent by the agent's own.
+const chatSessionRef = () => z.object({ chatSessionId: z.string().min(1).max(512) }).strict()
+const transcriptSessionRef = () =>
+  z
+    .object({
+      agent: z.enum(AI_VAULT_AGENTS),
+      sessionId: z.string().min(1).max(512),
+      cwd: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH).optional(),
+      transcriptPath: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH).optional()
+    })
+    .strict()
+
 export const AiVaultSessionDetailsParams = lazyZodSchema(() =>
-  z.union([
-    z.object({ chatSessionId: z.string().min(1).max(512) }).strict(),
-    z
-      .object({
-        agent: z.enum(AI_VAULT_AGENTS),
-        sessionId: z.string().min(1).max(512),
-        cwd: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH).optional(),
-        transcriptPath: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH).optional()
-      })
-      .strict()
-  ])
+  z.union([chatSessionRef(), transcriptSessionRef()])
 )
+
+export const AiVaultTurnTokensParams = lazyZodSchema(() => {
+  const turns = z
+    .array(z.object({ id: z.string().min(1).max(4096), startedAt: z.number().nonnegative() }))
+    .max(AI_VAULT_TURN_TOKENS_MAX_TURNS)
+    .optional()
+  return z.union([chatSessionRef().extend({ turns }), transcriptSessionRef().extend({ turns })])
+})
 
 // The host revalidates the path against its own roots; no host id travels because the host deletes only its own files.
 export const AiVaultDeleteSessionParams = lazyZodSchema(() =>

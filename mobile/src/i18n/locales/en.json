@@ -260,6 +260,10 @@
       "title": "Shared links",
       "bots": "Bots",
       "description": "Links you’ve published."
+    },
+    "nativeChatTokens": {
+      "heading": "Model and tokens",
+      "footer": "On each reply: its model, effort and tokens. On your messages: an estimate, marked ~."
     }
   },
   "common": {
@@ -4214,6 +4218,15 @@
       "transcripts": "{{size}} of transcripts",
       "copyId": "Copy full ID",
       "idCopied": "Full ID copied"
+    },
+    "tokens": {
+      "title": "Tokens",
+      "used": "Used so far",
+      "notReported": "Not reported",
+      "main": "Tokens, whole session",
+      "compactions": "Context compactions",
+      "unlisted": "Compaction and small side calls",
+      "unlistedNote": "Estimated from the agent’s running total; not in the figures above."
     }
   },
   "chat": {
@@ -5545,6 +5558,38 @@
       "waitingOnCommands_other": "Waiting on {{count}} commands",
       "waitingOnTasks_one": "Waiting on {{count}} background task",
       "waitingOnTasks_other": "Waiting on {{count}} background tasks"
+    },
+    "tokens": {
+      "subagents": "Subagents: {{count}}, counted apart",
+      "setting": "Setting",
+      "questionAtLeast": "over ~{{tokens}} tokens",
+      "question": "~{{tokens}} tokens",
+      "imageNotCounted": "1 image, not counted",
+      "imagesNotCounted": "{{images}} images, not counted",
+      "compactedAuto": "Automatic",
+      "subagentsNew": "subagents {{new}} new",
+      "compacted": "compacted",
+      "openDetails": "Opens token details",
+      "contextLong": "context {{tokens}}",
+      "turnTitle": "Tokens of this turn",
+      "thisAgent": "This agent",
+      "compaction": "Context compaction",
+      "context": "Context length",
+      "compactionEstimated": "Estimated from the agent’s running total; not in the figures above.",
+      "compactionUnknown": "The agent did not report what the compaction itself spent.",
+      "input": "New",
+      "cacheWrite": "New, saved to cache",
+      "cacheRead": "Read again from cache",
+      "output": "Out",
+      "model": "Model",
+      "calls": "Calls to the model",
+      "longContext": "Long: every call reads it all again. Compact it or start a new session.",
+      "show": "Show model and tokens in chat",
+      "newAndOut": "{{new}} new · {{out}} out",
+      "wokenByAgent": "Not from you: agent message",
+      "wokenByAutomation": "Not from you: scheduled run",
+      "wokenByBackground": "Not from you: background task",
+      "wokenByOrca": "Not from you: Orca"
     }
   },
   "sourceControl": {

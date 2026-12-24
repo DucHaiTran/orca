@@ -3,12 +3,9 @@ import type {
   AiVaultSessionDetails,
   AiVaultSessionDetailsArgs
 } from '../../../shared/ai-vault/contracts/ai-vault-session-details'
-import { agentSessionProviderHandleChainHead } from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import { resolveSessionFilePath } from '../../native-chat/session-file-resolver'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
-import { structuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
-import { agentSessionPinnedLaunchDirectory } from '../../runtime/agent-session/records/agent-session-record-launch-directory'
-import { isAiVaultAgent } from '../listing/session-list-result-validation'
+import { chatTranscriptRefs } from './chat-transcript-refs'
 import { readClaudeTranscriptHandleCodeMode } from './claude-transcript-code-mode'
 import { readTranscriptLastPromptAt } from './transcript-last-prompt'
 
@@ -21,32 +18,13 @@ const NO_DETAILS: AiVaultSessionDetails = {
   codeMode: null
 }
 
-type TranscriptRef = Extract<AiVaultSessionDetailsArgs, { agent: unknown }>
-
-async function chatTranscriptRef(
-  chatSessionId: string,
-  host: StructuredAgentSessionHost | null
-): Promise<TranscriptRef | null> {
-  const record = host?.deps.store.getRecord(chatSessionId)
-  const head = record && agentSessionProviderHandleChainHead(record.providerHandleChain)
-  if (!record || !head || !isAiVaultAgent(record.provider)) {
-    return null
-  }
-  const sessionId = structuredAgentRuntimeMetadata(record.provider)?.sessionHistory.rowSessionId(
-    head
-  )
-  const cwd =
-    agentSessionPinnedLaunchDirectory(record) ??
-    (await host?.deps.resolveWorkspacePath?.(record.location.workspaceId).catch(() => null))
-  return sessionId ? { agent: record.provider, sessionId, ...(cwd ? { cwd } : {}) } : null
-}
-
 /** Reads one session's size, last prompt and mode without parsing its whole transcript. */
 export async function readAiVaultSessionDetails(
   args: AiVaultSessionDetailsArgs,
   host: StructuredAgentSessionHost | null
 ): Promise<AiVaultSessionDetails> {
-  const ref = 'chatSessionId' in args ? await chatTranscriptRef(args.chatSessionId, host) : args
+  const ref =
+    'chatSessionId' in args ? (await chatTranscriptRefs(args.chatSessionId, host)).at(-1) : args
   if (!ref) {
     return NO_DETAILS
   }

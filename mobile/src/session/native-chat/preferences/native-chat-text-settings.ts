@@ -22,6 +22,8 @@ export type NativeChatTextSettings = {
   size: number
   font: NativeChatFont
   lineSpacing: NativeChatLineSpacing
+  /** Model, effort and tokens on every turn. Kept beside the text settings, which every app build mirrors. */
+  showTokens: boolean
 }
 
 export const NATIVE_CHAT_TEXT_SIZE_MIN = 11
@@ -43,7 +45,8 @@ export function defaultNativeChatTextSettings(): NativeChatTextSettings {
   return {
     size: tablet ? TABLET_TEXT_SIZE : BASE_TEXT_SIZE,
     font: DEFAULT_FONT,
-    lineSpacing: 'default'
+    lineSpacing: 'default',
+    showTokens: true
   }
 }
 
@@ -53,7 +56,12 @@ export function clampNativeChatTextSize(size: number): number {
     : defaultNativeChatTextSettings().size
 }
 
-type StoredSettings = { settings: NativeChatTextSettings; font: NativeChatFont | null }
+type StoredSettings = {
+  settings: NativeChatTextSettings
+  font: NativeChatFont | null
+  /** False when only `showTokens` was saved, so text still follows the defaults. */
+  text: boolean
+}
 
 function isNativeChatFont(font: unknown): font is NativeChatFont {
   return font === 'system' || font === 'serif' || font === 'mono'
@@ -84,9 +92,11 @@ function parseSettings(raw: string | null): StoredSettings | null {
       lineSpacing:
         lineSpacing === 'compact' || lineSpacing === 'default' || lineSpacing === 'relaxed'
           ? lineSpacing
-          : fallback.lineSpacing
+          : fallback.lineSpacing,
+      showTokens: !('showTokens' in parsed && parsed.showTokens === false)
     },
-    font
+    font,
+    text: size !== undefined || lineSpacing !== undefined || font !== null
   }
 }
 
@@ -94,7 +104,12 @@ type Snapshot = { settings: NativeChatTextSettings; stored: boolean }
 
 // The phone default until the first storage read, which measures the screen; importing never does.
 let snapshot: Snapshot = {
-  settings: { size: BASE_TEXT_SIZE, font: DEFAULT_FONT, lineSpacing: 'default' },
+  settings: {
+    size: BASE_TEXT_SIZE,
+    font: DEFAULT_FONT,
+    lineSpacing: 'default',
+    showTokens: true
+  },
   stored: false
 }
 // A change made while a read is in flight wins over that older read.
@@ -103,15 +118,18 @@ let writes: Promise<void> = Promise.resolve()
 let watchingScreen = false
 const listeners = new Set<() => void>()
 
-function adopt(settings: NativeChatTextSettings | null): void {
-  const next = settings ?? defaultNativeChatTextSettings()
-  const stored = settings !== null
+/** Unstored text follows the screen's defaults, whatever `settings` holds for it. */
+function adopt(settings: NativeChatTextSettings, stored: boolean): void {
+  const next = stored
+    ? settings
+    : { ...defaultNativeChatTextSettings(), showTokens: settings.showTokens }
   const held = snapshot.settings
   if (
     snapshot.stored === stored &&
     held.size === next.size &&
     held.font === next.font &&
-    held.lineSpacing === next.lineSpacing
+    held.lineSpacing === next.lineSpacing &&
+    held.showTokens === next.showTokens
   ) {
     return
   }
@@ -129,7 +147,7 @@ function watchScreen(): void {
   watchingScreen = true
   Dimensions.addEventListener('change', () => {
     if (!snapshot.stored) {
-      adopt(null)
+      adopt(snapshot.settings, false)
     }
   })
 }
@@ -160,7 +178,7 @@ subscribeMirroredKey(NATIVE_CHAT_TEXT_KEY, (raw, source) => {
 function adoptStored(raw: string | null): void {
   const stored = parseSettings(raw)
   pickedFont = stored?.font ?? null
-  adopt(stored?.settings ?? null)
+  adopt(stored?.settings ?? defaultNativeChatTextSettings(), stored?.text === true)
 }
 // Read on load: a page's chat chunk loads after its storage arrives, so the first frame has the saved size.
 // An edit waits for this read, so it never merges into the defaults and overwrites what was saved.
@@ -169,26 +187,33 @@ const hydration = reloadNativeChatTextSettings().then(() => {
   hydrated = true
 })
 
-function serialize(settings: NativeChatTextSettings, font: NativeChatFont | null): string {
-  const { size, lineSpacing } = settings
-  return JSON.stringify(
-    font === null
-      ? { size, lineSpacing, v: SETTINGS_VERSION }
-      : { size, font, lineSpacing, v: SETTINGS_VERSION }
-  )
+function serialize(
+  { size, lineSpacing, showTokens }: NativeChatTextSettings,
+  font: NativeChatFont | null,
+  text: boolean
+): string | null {
+  if (!text && showTokens) {
+    return null
+  }
+  return JSON.stringify({
+    ...(text ? { size, ...(font === null ? {} : { font }), lineSpacing } : {}),
+    ...(showTokens ? {} : { showTokens }),
+    v: SETTINGS_VERSION
+  })
 }
 
 function persist(
-  settings: NativeChatTextSettings | null,
-  font: NativeChatFont | null
+  settings: NativeChatTextSettings,
+  font: NativeChatFont | null,
+  text: boolean
 ): Promise<void> {
   changeCount += 1
   const change = changeCount
   pickedFont = font
-  adopt(settings)
+  adopt(settings, text)
   // Queue writes so a slower earlier save cannot land after a newer one.
   const write = writes.then(() =>
-    persistMirrored(NATIVE_CHAT_TEXT_KEY, settings === null ? null : serialize(settings, font))
+    persistMirrored(NATIVE_CHAT_TEXT_KEY, serialize(settings, font, text))
   )
   // A failed save shows what storage still holds, unless a newer change is on its way.
   writes = write.catch(() => {
@@ -200,14 +225,21 @@ function persist(
 }
 
 export function updateNativeChatTextSettings(
-  change: Partial<NativeChatTextSettings>
+  change: Partial<Omit<NativeChatTextSettings, 'showTokens'>>
 ): Promise<void> {
-  const save = () => persist({ ...snapshot.settings, ...change }, change.font ?? pickedFont)
+  const save = () => persist({ ...snapshot.settings, ...change }, change.font ?? pickedFont, true)
   return hydrated ? save() : hydration.then(save)
 }
 
+export function setNativeChatShowTokens(showTokens: boolean): Promise<void> {
+  const save = () => persist({ ...snapshot.settings, showTokens }, pickedFont, snapshot.stored)
+  return hydrated ? save() : hydration.then(save)
+}
+
+/** Text back to the defaults; `showTokens` is not text and stays. */
 export function resetNativeChatTextSettings(): Promise<void> {
-  return persist(null, null)
+  const save = () => persist(snapshot.settings, null, false)
+  return hydrated ? save() : hydration.then(save)
 }
 
 function subscribe(listener: () => void): () => void {

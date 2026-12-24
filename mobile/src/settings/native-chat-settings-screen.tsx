@@ -20,6 +20,7 @@ import {
   StackedRow
 } from './native-chat-text-controls'
 import { SettingsScreen, SettingsSection, settingsScreenStylesSheet } from './settings-screen-frame'
+import { ShowTokensRow } from '../session/native-chat/tokens/TokenUseGroups'
 import { useThemedStyles } from '../theme/themed-styles'
 
 const IOS = Platform.OS === 'ios'
@@ -112,6 +113,16 @@ export default function NativeChatSettingsScreen({ onBack }: { onBack?: () => vo
               testIDPrefix="chat-text-spacing-"
             />
           </StackedRow>
+        </SettingsSection>
+
+        <SettingsSection
+          title={t('settings.nativeChatTokens.heading', 'Model and tokens')}
+          footer={t(
+            'settings.nativeChatTokens.footer',
+            'On each reply: its model, effort and tokens. On your messages: an estimate, marked ~.'
+          )}
+        >
+          <ShowTokensRow key="tokens" />
         </SettingsSection>
 
         {stored ? (

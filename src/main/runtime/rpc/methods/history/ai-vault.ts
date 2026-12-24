@@ -13,6 +13,7 @@ import {
   sessionSearchServiceStatus
 } from '../../../../ai-vault-search/session-search-service-registry'
 import { readAiVaultSessionDetails } from '../../../../ai-vault/session-details/session-details'
+import { readAiVaultTurnTokens } from '../../../../ai-vault/turn-tokens/read-turn-tokens'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { defineMethod } from '../../core'
 import { AI_VAULT_CHAT_ROWS_CLIENT_CAPABILITY } from '../../../../../shared/ai-vault/contracts/ai-vault-runtime-capabilities'
@@ -49,7 +50,8 @@ import {
   AiVaultPrepareSessionHandoffPromptParams,
   AiVaultPrepareSessionResumeParams,
   AiVaultSessionDetailsParams,
-  AiVaultSessionTitlesParams
+  AiVaultSessionTitlesParams,
+  AiVaultTurnTokensParams
 } from '../../../../../shared/rpc-contract/ai-vault/ai-vault-params'
 
 export const AI_VAULT_METHODS = [
@@ -127,6 +129,20 @@ export const AI_VAULT_METHODS = [
         )
       }
       return readAiVaultSessionDetails(params, getStructuredAgentSessionHost())
+    }
+  }),
+  defineMethod({
+    name: 'aiVault.turnTokens',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AiVaultTurnTokensParams,
+    handler: async (params, { runtime }) => {
+      if ('chatSessionId' in params) {
+        await ensurePersistedStructuredAgentSessionHostUnlessRefused(() =>
+          runtime.ensureStructuredAgentSessionHost()
+        )
+      }
+      return readAiVaultTurnTokens(params, getStructuredAgentSessionHost())
     }
   }),
   defineMethod({

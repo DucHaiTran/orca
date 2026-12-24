@@ -117,6 +117,8 @@ export type MobileNativeChatRowShape = {
   hidden: boolean
   bar: 'above' | 'below' | undefined
   diff: boolean
+  /** The turn's last line, under everything else the row draws. */
+  foot?: boolean
   receipt: boolean
   workRun: readonly Chat.NativeChatMessage[] | undefined
   /** The reply draws its copy and ⋯. */
@@ -126,7 +128,7 @@ export type MobileNativeChatRowShape = {
 
 /** What the row's own content draws first and last, without its turn bar or diff; null: nothing. */
 export function mobileNativeChatContentEdges(
-  row: Omit<MobileNativeChatRowShape, 'hidden' | 'bar' | 'diff'>
+  row: Omit<MobileNativeChatRowShape, 'hidden' | 'bar' | 'diff' | 'foot'>
 ): MobileNativeChatEdges | null {
   const { message } = row
   if (row.receipt) {
@@ -168,7 +170,19 @@ export function mobileNativeChatContentEdges(
   return edges && message.orcaNotice === 'took-over' ? { ...edges, top: 'line' } : edges
 }
 
-/** The row's edges with its turn bar and diff; null when it draws nothing. */
+/** Whether the row draws anything besides its turn's own lines. */
+export function mobileNativeChatRowDrawsContent(
+  row: Omit<MobileNativeChatRowShape, 'bar' | 'foot'>
+): boolean {
+  return (
+    row.diff ||
+    (!row.hidden &&
+      (row.receipt || !rowDrawsNothing(row.message)) &&
+      mobileNativeChatContentEdges(row) !== null)
+  )
+}
+
+/** The row's edges with its turn bar and diff, above any foot; null when it draws nothing. */
 export function mobileNativeChatRowEdges(
   row: MobileNativeChatRowShape
 ): MobileNativeChatEdges | null {
@@ -188,6 +202,8 @@ export type MobileNativeChatRowGaps = {
   above: ReadonlyMap<number, number>
   /** The gap between a row's turn line and the rest of the row, by row index. */
   turnLine: ReadonlyMap<number, number>
+  /** The gap above a turn's last line, from what its row draws over it, by row index. */
+  foot: ReadonlyMap<number, number>
   /** What each drawn row draws last, by row index. */
   bottoms: ReadonlyMap<number, MobileNativeChatEdge>
 }
@@ -199,18 +215,25 @@ export function mobileNativeChatRowGaps(
 ): MobileNativeChatRowGaps {
   const above = new Map<number, number>()
   const turnLine = new Map<number, number>()
+  const foot = new Map<number, number>()
   const bottoms = new Map<number, MobileNativeChatEdge>()
   let last: MobileNativeChatEdge | null = null
   for (let index = 0; index < count; index++) {
     const shape = shapeAt(index)
-    const edges =
+    const body =
       shape.hidden && !shape.bar && !shape.diff
         ? null
         : rowDrawsNothing(shape.message) && !shape.bar && !shape.diff && !shape.receipt
           ? null
           : mobileNativeChatRowEdges(shape)
+    const edges: MobileNativeChatEdges | null = shape.foot
+      ? { top: body?.top ?? 'line', bottom: 'line' }
+      : body
     if (!edges) {
       continue
+    }
+    if (shape.foot) {
+      foot.set(index, mobileNativeChatGap(body?.bottom ?? null, 'line'))
     }
     const content = shape.bar && !shape.hidden ? mobileNativeChatContentEdges(shape) : null
     if (content) {
@@ -228,7 +251,7 @@ export function mobileNativeChatRowGaps(
     bottoms.set(index, edges.bottom)
     last = edges.bottom
   }
-  return { above, turnLine, bottoms }
+  return { above, turnLine, foot, bottoms }
 }
 
 /** The gap above the live line or an unshown ask: under the last row the list draws. */

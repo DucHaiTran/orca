@@ -1144,6 +1144,8 @@
     "bulkTabClose": {
       "confirm_one": "Close {{count}} tab",
       "confirm_other": "Close {{count}} tabs",
+      "stops_one": "{{count}} session is still working or waiting for you. Closing stops it.",
+      "stops_other": "{{count}} sessions are still working or waiting for you. Closing stops them.",
       "titleOthers_one": "Close {{count}} other tab?",
       "titleOthers_other": "Close {{count}} other tabs?"
     },

@@ -48,6 +48,7 @@ import { useMobileNativeChatFullMessage } from '../message-content/MobileNativeC
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MobileNativeChatAnswerProse } from '../message-content/MobileNativeChatAnswerProse'
 import { Prose, userProseText } from '../message-content/MobileNativeChatProse'
+import { MobileNativeChatQuestionTokens } from '../../tokens/MobileNativeChatQuestionTokens'
 import * as Marks from './MobileNativeChatUserMessageMarks'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 
@@ -62,6 +63,7 @@ function MobileNativeChatMessageImpl({
   previousUpdatePlan,
   fontScale = 1,
   turnStatus,
+  turnModel,
   turnStatusAbove = false,
   turnStatusLive = false,
   turnStatusGap = 0,
@@ -171,6 +173,7 @@ function MobileNativeChatMessageImpl({
         onToggleExpanded={turnKey && onToggleTurn ? () => onToggleTurn(turnKey) : undefined}
         live={turnStatusLive}
         summary={turnSummary}
+        model={turnModel}
       />
     </View>
   ) : null
@@ -384,6 +387,7 @@ function MobileNativeChatMessageImpl({
             </View>
           ) : null}
         </Content>
+        {isUser ? <MobileNativeChatQuestionTokens message={message} fontScale={fontScale} /> : null}
         {isUser ? <Marks.MobileNativeChatUserMessageNotes message={message} /> : null}
         {unsentNotice ? <Text style={styles.unsentNotice}>{unsentNotice}</Text> : null}
         {unsentNotice && unsentHostUpdate ? <MobileNativeChatUnsentNoticeUpdate /> : null}

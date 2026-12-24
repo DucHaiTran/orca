@@ -738,6 +738,7 @@
     "aiVault.searchStatus",
     "aiVault.sessionDetails",
     "aiVault.setSearchEnabled",
+    "aiVault.turnTokens",
     "artifacts.delete",
     "artifacts.getPublishedLink",
     "artifacts.list",

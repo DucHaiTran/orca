@@ -263,3 +263,18 @@ function holdNextWrite(storage: { setItem: (key: string, value: string) => Promi
   })
   return { release: () => release() }
 }
+
+describe('showing tokens', () => {
+  it('survives a text change and a reset, and never turns the default text size into a choice', async () => {
+    const chat = await open()
+    await chat.settings.setNativeChatShowTokens(false)
+    expect(await chat.stored()).toEqual({ showTokens: false, v: 2 })
+    await chat.settings.updateNativeChatTextSettings({ size: 20 })
+    expect(await chat.stored()).toMatchObject({ size: 20, showTokens: false })
+    await chat.settings.resetNativeChatTextSettings()
+    expect(await chat.stored()).toEqual({ showTokens: false, v: 2 })
+    expect(chat.shown()).toMatchObject({ size: 14, showTokens: false })
+    await chat.settings.setNativeChatShowTokens(true)
+    expect(await chat.stored()).toBeNull()
+  })
+})

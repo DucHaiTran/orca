@@ -4,6 +4,7 @@ import type {
   NativeChatMessage
 } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { sameMobileNativeChatTurnSummary } from '../turn-state/mobile-native-chat-turn-summary'
+import { sameTurnFoot } from '../../tokens/turn-foot-facts'
 import type { MobileNativeChatRowContentProps } from './MobileNativeChatRowItemSource'
 
 type Fields = Readonly<Record<string, unknown>>
@@ -62,6 +63,9 @@ export function equalMobileNativeChatRowContent(
     }
     if (key === 'turnStatus') {
       return !!a.turnStatus && !!b.turnStatus && sameFields(a.turnStatus, b.turnStatus)
+    }
+    if (key === 'turnFoot') {
+      return sameTurnFoot(a.turnFoot, b.turnFoot)
     }
     if (key === 'turnSummary') {
       return sameMobileNativeChatTurnSummary(a.turnSummary, b.turnSummary)

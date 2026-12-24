@@ -20,6 +20,7 @@ vi.mock('react-native', () => ({ View: 'View', StyleSheet: { create: (x: unknown
 vi.mock('../tool-results/MobileNativeChatTurnDiffRollup', () => ({
   MobileNativeChatTurnDiffRollup: () => null
 }))
+vi.mock('../../tokens/MobileNativeChatTurnFoot', () => ({ MobileNativeChatTurnFoot: () => null }))
 vi.mock('../messages/MobileNativeChatWorkerApprovalReceipts', () => ({
   MobileNativeChatWorkerApprovalReceipts: () => null
 }))

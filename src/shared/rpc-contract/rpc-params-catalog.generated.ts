@@ -159,7 +159,8 @@ import {
   AiVaultPrepareSessionHandoffPromptParams,
   AiVaultPrepareSessionResumeParams,
   AiVaultSessionDetailsParams,
-  AiVaultSessionTitlesParams
+  AiVaultSessionTitlesParams,
+  AiVaultTurnTokensParams
 } from './ai-vault/ai-vault-params'
 import {
   ArtifactsDeleteParams,
@@ -1470,6 +1471,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
   'aiVault.sessionDetails': AiVaultSessionDetailsParams,
   'aiVault.setSearchEnabled': AiVaultSetSearchEnabledParamsSchema,
+  'aiVault.turnTokens': AiVaultTurnTokensParams,
   'artifacts.delete': ArtifactsDeleteParams,
   'artifacts.getPublishedLink': SourceRequest,
   'artifacts.list': ListOptions,

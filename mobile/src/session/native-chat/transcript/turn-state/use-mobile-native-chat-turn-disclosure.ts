@@ -23,10 +23,14 @@ import {
 } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-grouping'
 import { useMobileNativeChatTurnStatus } from './use-mobile-native-chat-turn-status'
 import { useMobileNativeChatQuietTurns } from './mobile-native-chat-quiet-turns'
-import { useMobileNativeChatQuietAnswers } from './use-mobile-native-chat-quiet-answers'
+import {
+  answerMarks,
+  useMobileNativeChatQuietAnswers
+} from './use-mobile-native-chat-quiet-answers'
 import { mobileNativeChatLiveLinePlacement } from './mobile-native-chat-live-line-placement'
 import { mobileNativeChatSettledReplyActions } from './mobile-native-chat-reply-actions'
 import { structuredAgentTurnOpeningSendPending } from '../../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
+import { useTurnTokenLines } from '../../tokens/turn-token-lines'
 import type {
   MobileNativeChatLiveLine,
   MobileNativeChatTurnDisclosureInput,
@@ -51,7 +55,8 @@ export function useMobileNativeChatTurnDisclosure({
   lineYields = false,
   receipts,
   scopeKey,
-  showsTurnDiffs = true
+  showsTurnDiffs = true,
+  tokens = null
 }: MobileNativeChatTurnDisclosureInput): MobileNativeChatTurnDisclosureResult {
   const {
     rows: sourceRows,
@@ -157,6 +162,7 @@ export function useMobileNativeChatTurnDisclosure({
     () => mobileNativeChatSettledReplyActions(rows, turnKeys, inLiveWorkingTurn, isWorking),
     [isWorking, rows, turnKeys, inLiveWorkingTurn]
   )
+  const spending = useTurnTokenLines({ tokens, rows, turnKeys, completedByTurn, turnJournal })
   const { fold, trailingRunIndex, workRuns, rowGaps, turnLines, turnSummaries } =
     useMobileNativeChatTranscriptRows({
       enabled,
@@ -169,7 +175,8 @@ export function useMobileNativeChatTurnDisclosure({
       liveReasoningId,
       turnDiffs: summaries,
       turnBars: { bars, quiet, active, activeTurnKey },
-      replyActionIndices
+      replyActionIndices,
+      tokenLines: spending.lines
     })
   const linePlacement = mobileNativeChatLiveLinePlacement(line, {
     active,
@@ -199,10 +206,7 @@ export function useMobileNativeChatTurnDisclosure({
     () => ({ rows, workRuns, turnKeys, receipts }),
     [rows, workRuns, turnKeys, receipts]
   )
-  const latestAssistantId = useMemo(
-    () => waiting.listMessages.findLast((row) => row.role === 'assistant')?.id ?? null,
-    [waiting.listMessages]
-  )
+  const latestAssistantId = waiting.listMessages.findLast((row) => row.role === 'assistant')?.id
   const resolveRow = useCallback(
     (listIndex: number, message: NativeChatMessage): MobileNativeChatTurnRow => {
       const index = waiting.indexById?.get(message.id) ?? listIndex
@@ -217,6 +221,7 @@ export function useMobileNativeChatTurnDisclosure({
         turnStatus?.workedSeconds != null && turnKey ? turnSummaries.get(turnKey) : undefined
       return {
         turnDiff: summaries.get(message.id),
+        ...spending.rowProps(turnKey, turnStatus !== null, rowGaps.foot.get(index)),
         turnStatus,
         ...(turnSummary ? { turnSummary } : {}),
         ...(turnLines.get(index) === 'above' ? { turnStatusAbove: true } : {}),
@@ -227,12 +232,7 @@ export function useMobileNativeChatTurnDisclosure({
         // Pass row keys to one stable handler; per-row closures defeat memoization and render-time ref caches can leak discarded state.
         turnKey: turnKey && fold.foldableTurnKeys.has(turnKey) ? turnKey : undefined,
         ...(turnKey === message.id ? { opensTurn: true as const } : {}),
-        ...(turnKey !== undefined && answers.automationTurns.has(turnKey)
-          ? { inAutomationTurn: true as const }
-          : {}),
-        ...(turnKey !== undefined && answers.actingTurns.has(turnKey)
-          ? { inActingTurn: true as const }
-          : {}),
+        ...answerMarks(answers, turnKey),
         // A bot's answer that drew only its marker keeps just its turn's bar, as a folded row does.
         ...(fold.foldedRows.has(index) || answers.undrawnRows.has(index)
           ? { foldedAway: true }
@@ -279,6 +279,7 @@ export function useMobileNativeChatTurnDisclosure({
       workRuns,
       rowGaps,
       turnLines,
+      spending,
       turnSummaries,
       fold,
       receipts,

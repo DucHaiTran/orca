@@ -22,6 +22,8 @@ import {
   type MobileNativeChatRowLookups
 } from './use-mobile-native-chat-row-props'
 import { equalMobileNativeChatRowContent } from './mobile-native-chat-row-projection'
+import { MobileNativeChatTurnFoot } from '../../tokens/MobileNativeChatTurnFoot'
+import type { MobileNativeChatTurnFootFacts } from '../../tokens/turn-foot-facts'
 import { mobileNativeChatRowId } from '../viewport/mobile-native-chat-reading-place'
 import type { MobileNativeChatVisualSource } from '../../visual/mobile-native-chat-visual-read'
 import type { MobileNativeChatMessageDetail } from './use-mobile-native-chat-message-detail'
@@ -38,6 +40,7 @@ type Recovery = MobileNativeChatVisualSource & {
 export type MobileNativeChatRowContentProps = ComponentProps<typeof MobileNativeChatMessage> & {
   scope: string
   turnDiff?: NativeChatTurnDiff
+  turnFoot?: MobileNativeChatTurnFootFacts
   /** The list's gap above the row. */
   rowGap?: number
   inAutomationTurn?: true
@@ -65,6 +68,7 @@ export const MobileNativeChatRowContent = memo(function MobileNativeChatRowConte
   source,
   scope: _scope,
   turnDiff,
+  turnFoot,
   rowGap,
   inAutomationTurn,
   inActingTurn,
@@ -149,6 +153,16 @@ export const MobileNativeChatRowContent = memo(function MobileNativeChatRowConte
           }}
         >
           <TurnDiffOutcome diff={turnDiff} fontScale={props.fontScale ?? 1} />
+        </View>
+      ) : null}
+      {turnFoot ? (
+        <View style={{ paddingTop: turnFoot.gap }}>
+          <MobileNativeChatTurnFoot
+            status={turnFoot.status}
+            tokens={turnFoot.tokens}
+            wokenBy={turnFoot.wokenBy}
+            fontScale={props.fontScale ?? 1}
+          />
         </View>
       ) : null}
     </MobileNativeChatItemSourceContext.Provider>
