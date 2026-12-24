@@ -2,11 +2,13 @@ import { extractString } from '../../../shared/text/trimmed-string'
 import { asRecord } from '../parsing/session-record-fields'
 import { addTokenCall, tokenCount, type TokenLedger } from './token-ledger'
 
+const MAY_COUNT = /"usage"|"thinking_level_change"|"role":\s?"user"/
+
 /** Reads one OMP session file, whose assistant rows bill themselves and whose effort changes are rows. */
 export function ompTokenLineReader(): (ledger: TokenLedger, line: string) => void {
   let effort: string | null = null
   return (ledger, line) => {
-    if (!line.includes('"usage"') && !line.includes('"thinking_level_change"')) {
+    if (!MAY_COUNT.test(line)) {
       return
     }
     let record: Record<string, unknown> | null
@@ -22,6 +24,10 @@ export function ompTokenLineReader(): (ledger: TokenLedger, line: string) => voi
     const message = asRecord(record?.message)
     const usage = asRecord(message?.usage)
     const at = Date.parse(extractString(record?.timestamp) ?? '')
+    if (message?.role === 'user' && Number.isFinite(at)) {
+      ledger.prompts.push(at)
+      return
+    }
     if (message?.role !== 'assistant' || !usage || !Number.isFinite(at)) {
       return
     }

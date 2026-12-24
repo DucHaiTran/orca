@@ -105,6 +105,37 @@ describe('readAiVaultTurnTokens', () => {
     ])
   })
 
+  it('gives a quick reply to its own turn though the host saw that turn start a moment later', async () => {
+    const prompt = (second: number) => ({
+      type: 'user',
+      timestamp: at(second),
+      message: { role: 'user', content: 'hi' }
+    })
+    await writeFile(
+      transcript,
+      lines([
+        prompt(10),
+        call(11, 'a', [1, 0, 0, 1]),
+        call(15, 'b', [2, 0, 0, 1]),
+        prompt(20),
+        call(29.9, 'c', [4, 0, 0, 1]),
+        call(35, 'd', [8, 0, 0, 1]),
+        // The agent woke on its own: nothing in the transcript opens this turn.
+        call(41, 'e', [16, 0, 0, 1])
+      ])
+    )
+    const { turns } = await read([
+      { id: '1', startedAt: 11_100 },
+      { id: '2', startedAt: 30_000 },
+      { id: '3', startedAt: 40_000 }
+    ])
+    expect(turns.map(({ id, main }) => [id, main.tokens.input])).toEqual([
+      ['1', 3],
+      ['2', 12],
+      ['3', 16]
+    ])
+  })
+
   it('keeps subagents apart, on the turn that gave them the work', async () => {
     await writeFile(
       transcript,

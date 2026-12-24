@@ -12,11 +12,11 @@ import {
   type TokenCall,
   type TokenLedger
 } from './token-ledger'
+import { turnsFromTheirPrompts, type AskedTurn } from './turn-starts'
 
 /** One conversation file with the files of the subagents it started. */
 export type ConversationLedgers = { main: TokenLedger; subagents: readonly TokenLedger[] }
 
-type Turn = { id: string; startedAt: number }
 type Tally = { use: AiVaultTokenUse; seen: Set<string> }
 
 const FIELDS = ['input', 'cacheWrite', 'cacheRead', 'output'] as const
@@ -48,7 +48,7 @@ function count({ use, seen }: Tally, call: TokenCall): void {
 }
 
 /** The newest turn that had begun by then; null before the first. */
-function turnIndexAt(turns: readonly Turn[], at: number): number | null {
+function turnIndexAt(turns: readonly AskedTurn[], at: number): number | null {
   let low = 0
   let high = turns.length
   while (low < high) {
@@ -68,9 +68,12 @@ const contextOf = (call: TokenCall): number => call.input + call.cacheWrite + ca
  *  subagent's to the turn running when it was handed that work, however long it goes on after. */
 export function assignTurnTokens(
   conversations: readonly ConversationLedgers[],
-  askedTurns: readonly Turn[]
+  askedTurns: readonly AskedTurn[]
 ): AiVaultTurnTokensResult {
-  const turns = askedTurns.toSorted((a, b) => a.startedAt - b.startedAt)
+  const turns = turnsFromTheirPrompts(
+    askedTurns,
+    conversations.map(({ main }) => main)
+  )
   const perTurn = turns.map(() => ({
     main: newTally(),
     subagents: newTally(),
