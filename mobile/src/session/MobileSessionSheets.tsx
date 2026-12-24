@@ -65,6 +65,7 @@ export const MobileSessionSheets = memo(function MobileSessionSheets({
     handleCreateMarkdownNote,
     handleCreateBrowser,
     bulkCloseConfirm,
+    tabStopConfirm,
     createTabAgentStatusRow,
     createTabAgentOptions,
     createTabAgentSurfaceChoice,
@@ -194,6 +195,7 @@ export const MobileSessionSheets = memo(function MobileSessionSheets({
         onCancel={() => setDiscardMarkdownTarget(null)}
       />
       <ConfirmModal {...bulkCloseConfirm} />
+      {tabStopConfirm}
       <MobileSessionTabRenameModal controller={controller} />
       <CustomKeyModal
         visible={showCustomKeyModal}

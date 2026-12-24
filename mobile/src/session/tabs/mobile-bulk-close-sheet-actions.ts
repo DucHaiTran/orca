@@ -14,7 +14,8 @@ type BulkCloseSheetDeps = {
   activeSessionTabIdRef: { readonly current: string | null }
   switchSessionTab: (tab: MobileSessionTab) => void
   closeSessionTab: (tab: MobileSessionTab) => Promise<unknown>
-  confirmBulkClose: (count: number) => Promise<boolean>
+  /** `closing` is every tab going, for what closing them stops. */
+  confirmBulkClose: (count: number, closing: readonly MobileSessionTab[]) => Promise<boolean>
 }
 
 // Pass tab ids so long-press sheets share bulk-close orchestration without retaining full tabs.
@@ -68,10 +69,13 @@ export function createBulkCloseSheetActions(deps: BulkCloseSheetDeps) {
           void closeTabsAfterConfirmation(
             () => selectClosable(anchor.id).map((candidate) => candidate.id),
             // A split counts once, as the bar and the sheet count it.
-            () =>
-              deps.confirmBulkClose(
-                countMobileSessionDesktopTabs(selectClosable(anchor.id).map((tab) => ({ tab })))
-              ),
+            () => {
+              const closing = selectClosable(anchor.id)
+              return deps.confirmBulkClose(
+                countMobileSessionDesktopTabs(closing.map((tab) => ({ tab }))),
+                closing
+              )
+            },
             (tabIds) => void bulkClose(anchor, tabIds)
           )
         }
@@ -81,17 +85,20 @@ export function createBulkCloseSheetActions(deps: BulkCloseSheetDeps) {
 }
 
 export function createCloseWithBulkActions(
-  closeSessionTab: (tab: MobileSessionTab) => Promise<unknown>,
-  bulkActions: ReturnType<typeof createBulkCloseSheetActions>
+  /** Closes the tab, or asks first where that stops an agent at work. */
+  requestClose: (tab: MobileSessionTab) => void,
+  bulkActions: ReturnType<typeof createBulkCloseSheetActions>,
+  labelOf: (tab: MobileSessionTab) => string
 ) {
   return (target: MobileSessionTab): ActionSheetAction[] => [
     {
       id: 'close',
-      label: translate('session.tabMenu.closeTab', 'Close tab'),
+      label: labelOf(target),
       icon: X,
       destructive: true,
-      closeBeforePress: target.type === 'markdown',
-      onPress: () => void closeSessionTab(target)
+      // Closing may ask, in a sheet of its own.
+      closeBeforePress: true,
+      onPress: () => requestClose(target)
     },
     ...bulkActions(target.id)
   ]

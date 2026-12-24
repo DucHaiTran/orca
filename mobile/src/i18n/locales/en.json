@@ -3339,7 +3339,9 @@
       "titleOthers_one": "Close {{count}} other tab?",
       "titleOthers_other": "Close {{count}} other tabs?",
       "confirm_one": "Close {{count}} tab",
-      "confirm_other": "Close {{count}} tabs"
+      "confirm_other": "Close {{count}} tabs",
+      "stops_one": "{{count}} session is still working or waiting for you. Closing stops it.",
+      "stops_other": "{{count}} sessions are still working or waiting for you. Closing stops them."
     },
     "diffReviewLoaders": {
       "committedChangesUnavailable": "Committed changes unavailable",
@@ -3963,15 +3965,14 @@
       "closeTab": "Close {{title}}",
       "panes_one": "{{count}} pane",
       "panes_other": "{{count}} panes",
-      "stopTitle": "Stop and close?",
-      "stopWaiting": "{{title}} is waiting for you. Closing the tab stops it.",
-      "stopWorking": "{{title}} is still working. Closing the tab stops it.",
-      "stopConfirm": "Stop and close",
+      "stopWaiting": "{{title}} is waiting for you. Closing stops it.",
+      "stopWorking": "{{title}} is still working. Closing stops it.",
       "olderCount": "{{count}} older",
       "closeFinished_one": "Close {{count}} finished tab",
       "closeFinished_other": "Close {{count}} finished tabs",
       "closeFinishedTitle_one": "Close {{count}} finished tab?",
-      "closeFinishedTitle_other": "Close {{count}} finished tabs?"
+      "closeFinishedTitle_other": "Close {{count}} finished tabs?",
+      "stopWorker": "Another agent handed it this work, which ends here."
     },
     "tabMenu": {
       "closeTab": "Close tab"
@@ -4162,7 +4163,14 @@
     "menu": {
       "botFallbackName": "a bot",
       "botOwnsWarning": "{{bot}} owns this session and may still be using it.",
-      "closeTitle": "Close {{title}}?",
+      "closeSessionTitle": "Close session “{{title}}”?",
+      "closeTerminalTitle": "Close terminal “{{title}}”?",
+      "closeTabTitle": "Close tab “{{title}}”?",
+      "closeTerminal": "Close terminal",
+      "closeTerminalMessage": "The terminal stops on its computer.",
+      "closeTerminalLoss": "You lose: anything running in it right now, plus its output.",
+      "closedTerminal": "Terminal closed",
+      "closedTab": "Tab closed",
       "closeMessage": "The session stops on its computer. Its history stays, so it can be resumed later.",
       "continue": "Continue",
       "closeSureTitle": "Really close it?",
@@ -4187,7 +4195,8 @@
       "copyResume": "Copy resume command",
       "botOwned": "Owned by {{bot}}: closing or deleting it can break the bot’s work.",
       "deleteTranscriptLoss": "The agent’s transcript file for this session is deleted from its computer (a desktop moves it to the Trash). Every message is lost, and the session can no longer be resumed, not from Orca and not from the agent’s own command line.",
-      "deleteTranscriptSureTitle": "Delete the transcript of {{title}} for good?"
+      "deleteTranscriptSureTitle": "Delete the transcript of {{title}} for good?",
+      "closeHidesOnly": "Only its tab closes. The session is a bot’s chat and keeps running."
     }
   },
   "chat": {

@@ -22,6 +22,8 @@ export type SessionMenuTarget = {
   botOwnerId?: string
   /** Still open on its computer, so it can be closed. */
   open: boolean
+  /** A chat in a bot's home: the bot keeps running it when its tab closes. */
+  botChat?: boolean
 }
 
 type PaneTab = {

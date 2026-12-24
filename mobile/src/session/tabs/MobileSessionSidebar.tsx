@@ -84,7 +84,8 @@ export function MobileSessionSidebar({
   const stopConfirm = useMobileSessionTabStopConfirm(
     handleCloseSessionTab,
     tabs,
-    activeSessionTabId
+    activeSessionTabId,
+    { client, hostId, worktreeId }
   )
   const pick = (tab: MobileSessionTabSummary['tab']) => {
     if (tab.id !== activeSessionTabId) {

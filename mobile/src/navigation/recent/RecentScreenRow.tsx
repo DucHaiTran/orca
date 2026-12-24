@@ -25,6 +25,7 @@ import { formatCommitTime } from '../../source-control/history/mobile-commit-tim
 import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { closeActionLabel, closingKindOfLine } from '../../session/menu/close-words'
 import { showToast } from '../../ui/components/Toast'
 import type { RecentRowStatus } from './recent-relayed-status'
 import type { RecentLiveSession } from './recent-live-sessions'
@@ -204,7 +205,12 @@ export function RecentScreenRow({
   const closeAction: SwipeRowAction | undefined = onSwipeClose
     ? {
         label: t('common.close', 'Close'),
-        accessibilityLabel: t('session.menu.closeAction', 'Close session'),
+        accessibilityLabel: closeActionLabel(
+          sessionTarget
+            ? closingKindOfLine(sessionTarget, sessionTarget.botChat === true)
+            : 'session',
+          t
+        ),
         icon: X,
         background: colors.statusRed,
         foreground: colors.onStatusRed,

@@ -126,19 +126,21 @@ describe('mobile close-confirm for bot vs non-bot agent chats', () => {
     const keepsRunning = hook.read()
     expect(
       mobileSessionTabStopPrompt(
-        [{ tab: botChatTab, title: botChatTab.title, dotState: 'working' }],
+        [{ tab: botChatTab, title: botChatTab.title, agentId: null, dotState: 'working' }],
         keepsRunning
       )
     ).toBeNull()
 
     expect(
       mobileSessionTabStopPrompt(
-        [{ tab: normalChatTab, title: normalChatTab.title, dotState: 'working' }],
+        [{ tab: normalChatTab, title: normalChatTab.title, agentId: null, dotState: 'working' }],
         keepsRunning
       )
     ).toEqual({
       tabs: [normalChatTab],
       title: 'Feature work',
+      running: normalChatTab,
+      closes: 'session',
       kind: 'working'
     })
 
@@ -146,14 +148,16 @@ describe('mobile close-confirm for bot vs non-bot agent chats', () => {
     expect(
       mobileSessionTabStopPrompt(
         [
-          { tab: botChatTab, title: botChatTab.title, dotState: 'working' },
-          { tab: terminalTab, title: terminalTab.title, dotState: 'waiting' }
+          { tab: botChatTab, title: botChatTab.title, agentId: null, dotState: 'working' },
+          { tab: terminalTab, title: terminalTab.title, agentId: null, dotState: 'waiting' }
         ],
         keepsRunning
       )
     ).toEqual({
       tabs: [botChatTab, terminalTab],
       title: 'Shell',
+      running: terminalTab,
+      closes: 'tab',
       kind: 'waiting'
     })
   })

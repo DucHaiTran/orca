@@ -81,7 +81,7 @@ export function setMobileWorkerKeptOpen(
 }
 
 // An older host lacks the methods, so it is never asked.
-function useHostKeepsWorkersOpen(): boolean {
+export function useHostKeepsWorkersOpen(): boolean {
   return (
     useOptionalHostProtocolGates()?.hostCapabilities.includes(
       ORCHESTRATION_WORKER_KEEP_OPEN_RUNTIME_CAPABILITY

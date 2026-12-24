@@ -27,6 +27,7 @@ import {
   finishedMobileSessionTabs,
   placeMobileSessionTabEntries
 } from './mobile-session-tabs-sheet-sections'
+import { closeActionLabel, closingKindOfTab, closingKindOfTabs } from '../menu/close-words'
 import { MobileSessionTabMark } from './MobileSessionTabMark'
 import {
   mobileSessionTabStopPrompt,
@@ -160,8 +161,13 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
     }
     return [<Fragment key={key}>{row}</Fragment>]
   }
-  const closeLabel = (title: string) =>
-    t('session.tabsSheet.closeTab', 'Close {{title}}', { title })
+  const closeLabel = (title: string, closing: readonly MobileSessionTabRow[]) =>
+    `${closeActionLabel(
+      closingKindOfTabs(
+        closing.map((row) => closingKindOfTab(row, keepsRunningOnClose?.(row.tab) === true))
+      ),
+      t
+    )}: ${title}`
 
   const renderTab = (row: MobileSessionTabRow) =>
     present(
@@ -177,7 +183,7 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
           .filter(Boolean)
           .join(', ')}
         current={row.tab.id === activeSessionTabId}
-        closeLabel={row.botAvatar ? undefined : closeLabel(row.title)}
+        closeLabel={row.botAvatar ? undefined : closeLabel(row.title, [row])}
         onPress={() => onPick(row.tab)}
         onClose={row.botAvatar ? undefined : () => closeRows(row.tab.id, [row])}
         onCurrentLayout={onCurrentLayout}
@@ -220,7 +226,7 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
           ]
             .filter(Boolean)
             .join(', ')}
-          closeLabel={closeLabel(splitTitle)}
+          closeLabel={closeLabel(splitTitle, panes)}
           onPress={() => onPick(target.tab)}
           onClose={() => closeRows(splitKey, panes)}
         >

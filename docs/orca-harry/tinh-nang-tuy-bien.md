@@ -94,7 +94,9 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Ở chat bot, dòng đầu của menu là **Items**, kèm số mục cần trả lời. Chấm cam sau tiêu đề báo có mục đang chờ.
 - Trang một việc của bot, cài đặt bot và các trang con, trang quyền truy cập và Accounts tự vẽ nút Recent (`SheetHeaderPageContext`), nên app không còn vẽ bù màu vàng khi host mới.
 - Recent, tab By computer: chỉ nhấn vào tên computer mới mở computer đó, nhấn chỗ khác trên dòng thì thu gọn hoặc mở lại. App nhớ trạng thái này (chung khóa `orca:recentScreensView`). Khi thu gọn, dòng hiện số mục và dấu trạng thái nếu có phiên đang chạy hoặc đang chờ.
-- Recent, mọi tab: vuốt một dòng phiên từ phải sang trái để đóng phiên, có một popup xác nhận. Dòng không đóng được thì không vuốt được. Chiều trái sang phải còn để trống.
+- Recent, mọi tab: vuốt một dòng phiên từ phải sang trái để đóng phiên, có một popup xác nhận. Dòng không đóng được thì không vuốt được.
+- Đóng phiên trên điện thoại dùng một cách gọi: **Close session** (chat agent, terminal có agent), **Close terminal** (terminal thường), **Close tab** (file, trang web, chat trong nhà của bot vì nó vẫn chạy tiếp). Popup dùng đúng chữ của nút (`close-words.ts`).
+- Nút đóng ở menu tiêu đề hỏi trước khi phiên đang chạy hoặc đang chờ; phiên nghỉ đóng luôn. **Close other tabs** nói bao nhiêu phiên sẽ dừng. Phiên của bot, hoặc phiên được agent khác giao việc, thì popup nói rõ. Menu dòng phiên và vuốt ở Recent luôn hỏi.
 - Nhấn giữ tin nhắn trong chat: **Select text** chọn ngay trên tin đang hiện, kéo được hai đầu, có Copy; **Select raw text** mở màn hình chữ thô như trước. Cần trang của host mới; tay kéo cần thêm app 0.0.81+5 trở lên.
 - Khi chưa mở tab nào, nút Items hoặc ⋯ vẫn còn, vì lúc đó tiêu đề không bấm được.
 - Hai bên thanh luôn chừa đủ chỗ cho số nút (`NavBar.tsx`), nên tiêu đề dài tự cắt bằng dấu "…" và không đè lên nút.

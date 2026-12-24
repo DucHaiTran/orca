@@ -50,7 +50,7 @@ afterEach(() => act(() => renderer?.unmount()))
 
 it('asks a swipe once, naming what stops, and closes only on its one confirm', async () => {
   act(() => actions.askClose(target, { computer: 'Studio', state: 'working' }))
-  expect(actions.confirm?.title).toBe('Close Fix login?')
+  expect(actions.confirm?.title).toBe('Close session “Fix login”?')
   expect(actions.confirm?.message).toContain('On Studio. It is running right now. Ada owns this')
   expect(actions.confirm?.message).toContain('You lose:')
   act(() => actions.confirm!.onCancel())
@@ -71,4 +71,25 @@ it('keeps the menu’s Close at two questions', async () => {
   expect(close).not.toHaveBeenCalled()
   await act(async () => actions.confirm!.onConfirm())
   expect(close).toHaveBeenCalledTimes(1)
+})
+
+it('names a bot’s chat a tab that closes without stopping, and a shell a terminal', () => {
+  const chat = { ...target, botChat: true }
+  const item = actions.itemsFor(chat, null).find(({ id }) => id === 'close')
+  expect(item?.label).toBe('Close tab')
+  act(() => item!.onPress())
+  expect(actions.confirm).toMatchObject({
+    title: 'Close tab “Fix login”?',
+    message: 'Only its tab closes. The session is a bot’s chat and keeps running.',
+    confirmLabel: 'Close tab'
+  })
+  act(() => actions.confirm!.onCancel())
+
+  const shell = { ...target, kind: 'terminal' as const, botOwnerId: undefined }
+  act(() => actions.askClose(shell, { computer: 'Studio' }))
+  expect(actions.confirm).toMatchObject({
+    title: 'Close terminal “Fix login”?',
+    message: 'On Studio.\n\nYou lose: anything running in it right now, plus its output.',
+    confirmLabel: 'Close terminal'
+  })
 })

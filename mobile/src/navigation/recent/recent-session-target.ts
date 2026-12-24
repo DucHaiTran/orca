@@ -1,6 +1,7 @@
+import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import type { SessionMenuTarget } from '../../session/menu/use-session-menu-actions'
 import { knowsRecentLiveSessions } from './recent-live-sessions'
-import { recentBotOwnerOf } from './recent-repos'
+import { recentBotHomeName, recentBotOwnerOf } from './recent-repos'
 import type { RecentItem } from './RecentScreenRow'
 
 /** A session line's menu target: agents and terminals with a pane, open or not. */
@@ -20,7 +21,10 @@ export function sessionTargetOf(item: RecentItem): SessionMenuTarget | undefined
     agentType: live?.agent?.agentType ?? entry.agentType ?? null,
     ...(botOwnerId ? { botOwnerId } : {}),
     // A row this phone opened may have closed since; Close then says so.
-    open: true
+    open: true,
+    botChat:
+      recentBotHomeName(entry.hostId, entry.targetId) !== undefined &&
+      chatPaneKeySessionId(entry.paneKey) !== null
   }
 }
 

@@ -1,3 +1,4 @@
+import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { HostCaption } from '../../host-descriptors/HostVersionText'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Copy, ExternalLink, LayoutList } from 'lucide-react-native'
@@ -38,7 +39,8 @@ function menuTargetOf(hostId: string, { item, session }: Target): SessionMenuTar
     kind: session.kind,
     agentType: session.agentType ?? null,
     ...(owner ? { botOwnerId: owner } : {}),
-    open: true
+    open: true,
+    botChat: item.botHome === true && chatPaneKeySessionId(session.paneKey) !== null
   }
 }
 

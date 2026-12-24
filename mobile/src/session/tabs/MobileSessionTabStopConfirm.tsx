@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { closeActionLabel, closeQuestion } from '../menu/close-words'
 import type { MobileSessionTab } from './mobile-session-tabs'
 import type { MobileSessionTabSummary } from './mobile-session-tab-rows'
 import { finishedMobileSessionTabs } from './mobile-session-tabs-sheet-sections'
 import type { MobileSessionTabStop } from './mobile-session-tab-stop'
+import { useTabStopOwnerNote, type TabStopPlace } from './use-tab-stop-owner-note'
 
 export {
   mobileSessionTabStopKind,
@@ -17,7 +19,8 @@ export {
 export function useMobileSessionTabStopConfirm(
   closeTab: (tab: MobileSessionTab, closingTogether: readonly string[]) => Promise<unknown>,
   rows: readonly MobileSessionTabSummary[],
-  activeTabId: string | null
+  activeTabId: string | null,
+  place: TabStopPlace
 ) {
   const t = useMobileTranslation()
   // The confirm answers after the sheet has gone; a named tab may have started working, or closed, since.
@@ -36,6 +39,10 @@ export function useMobileSessionTabStopConfirm(
     setStop(next)
     setOpen(true)
   }
+  const note = useTabStopOwnerNote(
+    place,
+    stop && stop.kind !== 'finished' ? (stop.running ?? null) : null
+  )
   const title = stop?.title ?? ''
   const count = stop?.tabs.length ?? 0
   const copy =
@@ -56,26 +63,26 @@ export function useMobileSessionTabStopConfirm(
               : t('session.bulkTabClose.confirm_other', 'Close {{count}} tabs', { count })
         }
       : {
-          title: t('session.tabsSheet.stopTitle', 'Stop and close?'),
+          title: closeQuestion(stop?.closes ?? 'tab', title, t),
           message:
             stop?.kind === 'waiting'
               ? t(
                   'session.tabsSheet.stopWaiting',
-                  '{{title}} is waiting for you. Closing the tab stops it.',
+                  '{{title}} is waiting for you. Closing stops it.',
                   { title }
                 )
               : t(
                   'session.tabsSheet.stopWorking',
-                  '{{title}} is still working. Closing the tab stops it.',
+                  '{{title}} is still working. Closing stops it.',
                   { title }
                 ),
-          confirm: t('session.tabsSheet.stopConfirm', 'Stop and close')
+          confirm: closeActionLabel(stop?.closes ?? 'tab', t)
         }
   const confirm = (
     <ConfirmModal
       visible={open}
       title={copy.title}
-      message={copy.message}
+      message={[copy.message, note].filter(Boolean).join(' ') || undefined}
       confirmLabel={copy.confirm}
       destructive
       onConfirm={() => {
