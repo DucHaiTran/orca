@@ -111,6 +111,17 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Không biết thì để trống, không ghi 0 MB. Không có dung lượng: terminal thường, file, phòng nhóm, phiên trên server mà computer nối tới, và thư mục workspace (tính được thì phải quét cả ổ đĩa).
 - Code dùng chung cho màn hình mới: `useSizeText` cho dòng, `SizeCaption` cho đầu menu.
 
+### Model, mức suy luận và số token của mỗi lượt
+- **Đầu câu trả lời**: model và mức suy luận, ví dụ "Opus 5.6 · medium". **Cuối câu trả lời**, lượt nào cũng có: "Worked for 17s · Opus 5.6 · medium · 3.2k new · 2.4k out", thêm "subagents … new" nếu có agent phụ và "context …" khi ngữ cảnh từ 200k trở lên. Chạm để xem token mới, ghi vào cache, đọc lại từ cache, trả ra, số lượt gọi, agent phụ.
+- **Dưới câu hỏi**: "~99 tokens". Đây luôn là ước tính theo số chữ, vì nhà cung cấp không báo riêng. Ảnh và file chỉ đếm số lượng.
+- **Lượt không do Harry hỏi** (agent khác, lịch, việc nền, Orca) ghi rõ ở dòng cuối.
+- **Session details**: tổng cả phiên, agent phụ tính riêng, nén ngữ cảnh và lượt gọi phụ (ước tính, có dấu "~"), độ dài ngữ cảnh hiện tại.
+- **Công tắc** "Show model and tokens in chat": trong Settings > Chat, trong bảng chi tiết của lượt và trong Session details. Mặc định bật (khóa `orca:nativeChatText`).
+- **Nguồn số liệu**: host đọc transcript qua lệnh `aiVault.turnTokens` (`src/main/ai-vault/turn-tokens/`). Nhiều dòng cùng `message.id` là một lượt gọi. Lượt gọi thuộc về lượt chat bắt đầu gần nhất trước nó, nên app luôn gửi một dãy lượt liền nhau tới lượt mới nhất. Host đọc tiếp phần mới của file, không đọc lại từ đầu.
+- **Lịch sử có trước khi mở bằng Orca** không có giờ chạy, nên dòng cuối không có "Worked for"; mốc của lượt là giờ của câu hỏi (`turn-token-keys.ts`).
+- Để trống khi không biết: host cũ, Pi, agent ACP, terminal. Desktop chưa có.
+- Code điện thoại: `mobile/src/session/native-chat/tokens/`, `mobile/src/session/details/SessionTokenGroups.tsx`.
+
 ### Menu session (ở Recent, màn hình computer và danh sách session)
 - Mở Git Graph ở nhánh của session.
 - **Copy session ID** (ID của agent, giống dòng ở đầu menu; chưa đọc được thì là ID của Orca).
