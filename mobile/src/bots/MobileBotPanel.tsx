@@ -32,6 +32,7 @@ import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { MobileBotChatsTab, homeChatAction } from './MobileBotChatsTab'
 import { MobileBotSettingsTab } from './MobileBotSettingsTab'
 import { useNavBarScrollDivider } from '../components/nav-bar/NavBar'
+import { SheetHeaderPageContext } from '../components/nav-bar/sheet-header-page'
 import { SheetPageScroll } from '../components/nav-bar/sheet-page-scroll'
 import { MobileBotUpNext } from './MobileBotUpNext'
 import { botAgentLabel } from './mobile-bot-sheet-copy'
@@ -397,7 +398,10 @@ export function MobileBotPanel(props: {
           { paddingTop: props.docked ? 0 : insets.top, paddingBottom: insets.bottom + keyboardLift }
         ]}
       >
-        {direct ? detail : <OptionPager pager={pager} main={main} page={detail} fill />}
+        {/* Docked, the session's bar above the column has Recent. */}
+        <SheetHeaderPageContext value={!props.docked}>
+          {direct ? detail : <OptionPager pager={pager} main={main} page={detail} fill />}
+        </SheetHeaderPageContext>
         <TransientToast message={message} action={action} bottomInset={shownItem ? boxHeight : 0} />
       </View>
       <BottomDrawerModalHost>

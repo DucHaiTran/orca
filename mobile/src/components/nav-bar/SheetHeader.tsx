@@ -1,11 +1,14 @@
-import { Fragment, isValidElement, type ReactNode } from 'react'
+import { Fragment, isValidElement, useContext, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { ChevronLeft, X } from 'lucide-react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
+import { feedback, layout, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { BAR_INSET, NavBarRecent } from './NavBar'
+import { slotButtons } from './nav-bar-slot-buttons'
 import { NAV_BAR_BUTTON_SIZE, NavBarButton, NavBarButtonOnSheetContext } from './NavBarButton'
+import { SheetHeaderPageContext } from './sheet-header-page'
 import { useSheetPageTop } from './sheet-page-scroll'
 
 type SheetTextAction = { label: string; onPress: () => void; disabled?: boolean; busy?: boolean }
@@ -44,7 +47,8 @@ function oneButton(node: ReactNode): boolean {
   return isValidElement(node) && node.type !== Fragment
 }
 
-// The one sheet header: a centred title, with a text action or a round button on either side.
+// The one sheet header: a centred title, with a text action or a round button on either side. As a full page's
+// bar it has Recent too, where NavBar has it: last, or before the last button, with any other beside Back.
 export function SheetHeader({
   title,
   titleLeading,
@@ -64,12 +68,25 @@ export function SheetHeader({
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   useSheetPageTop(typeof title === 'string' ? title : (titleAccessibilityLabel ?? ''))
+  const showsRecent = useContext(SheetHeaderPageContext)
   const hasTextAction = Boolean(leading || trailing)
+  const buttons = slotButtons(
+    trailingButtons ||
+      (onClose ? (
+        <NavBarButton
+          icon={X}
+          accessibilityLabel={t('components.sheetHeader.close', 'Close')}
+          onPress={onClose}
+        />
+      ) : null)
+  )
+  const besideBack = showsRecent && !trailing ? buttons.slice(0, -1) : []
   // Sides as narrow as one round button when that's all either holds, so the title gets the room.
   const narrow =
     !hasTextAction &&
     (leadingButton === undefined || oneButton(leadingButton)) &&
-    (trailingButtons === undefined || oneButton(trailingButtons))
+    (trailingButtons === undefined || oneButton(trailingButtons)) &&
+    !(showsRecent && buttons.length > 0)
   const side = [styles.side, narrow && styles.sideNarrow, hasTextAction && styles.textSide]
   const center = [styles.center, !hasTextAction && styles.centerFill]
   return (
@@ -111,6 +128,7 @@ export function SheetHeader({
             ) : (
               (leadingButton ?? null)
             )}
+            {besideBack}
           </View>
           {!titleAboveActions ? (
             // Without onTitlePress it is disabled and takes no touches, as a View. With it, screen readers hear
@@ -160,15 +178,15 @@ export function SheetHeader({
           ) : (
             <View style={center} />
           )}
-          <View style={[...side, styles.trailing]}>
-            {trailing ? <TextAction action={trailing} emphasis /> : (trailingButtons ?? null)}
-            {onClose && !trailing && !trailingButtons ? (
-              <NavBarButton
-                icon={X}
-                accessibilityLabel={t('components.sheetHeader.close', 'Close')}
-                onPress={onClose}
-              />
-            ) : null}
+          <View style={[...side, styles.trailing, showsRecent && styles.trailingOnPage]}>
+            {showsRecent ? <NavBarRecent chatBar /> : null}
+            {trailing ? (
+              <TextAction action={trailing} emphasis />
+            ) : showsRecent ? (
+              buttons.at(-1)
+            ) : (
+              buttons
+            )}
           </View>
         </View>
       </View>
@@ -225,6 +243,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   trailing: {
     justifyContent: 'flex-end'
   },
+  // Puts the last button where NavBar's is; the page's inset is wider than the bar's.
+  trailingOnPage: { left: layout.groupInset - BAR_INSET },
   centerFill: { flex: 1 },
   center: {
     flexShrink: 1,

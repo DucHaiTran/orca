@@ -124,7 +124,6 @@ export function NavBar({
 }: NavBarProps) {
   const styles = useThemedStyles(stylesSheet)
   const onSheet = useContext(NavBarButtonOnSheetContext)
-  const shellDrawsRecent = useShellDrawsRecent()
   const showsRecent = recent && !onSheet
   // Recent is second from the right, or last on a bar with nothing there; any other button moves beside Back.
   const buttons = showsRecent ? slotButtons(trailing) : []
@@ -183,11 +182,7 @@ export function NavBar({
           <View style={[styles.side, sideRoom, styles.trailing]}>
             {showsRecent ? (
               <>
-                {chatBar && shellDrawsRecent ? (
-                  <View style={styles.place} />
-                ) : (
-                  <RecentScreensButton />
-                )}
+                <NavBarRecent chatBar={chatBar} />
                 {buttons.at(-1)}
               </>
             ) : (
@@ -208,6 +203,13 @@ export function NavBar({
       </View>
     </NavBarButtonOnSheetContext>
   )
+}
+
+/** The bar's Recent, or the empty place the iOS shell draws its own over. */
+export function NavBarRecent({ chatBar }: { chatBar: boolean }) {
+  const styles = useThemedStyles(stylesSheet)
+  const shellDrawsRecent = useShellDrawsRecent()
+  return chatBar && shellDrawsRecent ? <View style={styles.place} /> : <RecentScreensButton />
 }
 
 function sideWidth(buttons: number): number {

@@ -39,7 +39,7 @@ import { useCodexResetCreditAction } from './usage/use-codex-reset-credit-action
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { TransientToast, useTransientToast } from '../components/feedback/TransientToast'
 import { NavBar } from '../components/nav-bar/NavBar'
-import { NavBarButton, NavBarButtonOnSheetContext } from '../components/nav-bar/NavBarButton'
+import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { ListGroup, SectionHeader, ListRow } from '../components/list/ListGroup'
 import { useRouteHandoff } from '../navigation/route-handoff'
 import { useMobileAccountsSnapshot } from './use-mobile-accounts-snapshot'
@@ -313,30 +313,28 @@ export function MobileAccountsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* The bar takes the grouped page's grey, so its buttons need the fill that reads on it. */}
-      <NavBarButtonOnSheetContext.Provider value>
-        <NavBar
-          style={styles.bar}
-          leading={
-            <NavBarButton
-              icon={ChevronLeft}
-              onPress={() => router.back()}
-              accessibilityLabel={t('common.back', 'Back')}
-            />
-          }
-          title={t('accounts.screen.title', 'Accounts')}
-          subtitle={hostName || undefined}
-          refreshing={showRefreshLine}
-          trailing={
-            <NavBarButton
-              icon={refreshing ? RefreshingIcon : RefreshCw}
-              onPress={() => void refresh()}
-              disabled={!client || refreshing || connState !== 'connected'}
-              accessibilityLabel={t('accounts.screen.refreshAccounts', 'Refresh accounts')}
-            />
-          }
-        />
-      </NavBarButtonOnSheetContext.Provider>
+      <NavBar
+        grouped
+        style={styles.bar}
+        leading={
+          <NavBarButton
+            icon={ChevronLeft}
+            onPress={() => router.back()}
+            accessibilityLabel={t('common.back', 'Back')}
+          />
+        }
+        title={t('accounts.screen.title', 'Accounts')}
+        subtitle={hostName || undefined}
+        refreshing={showRefreshLine}
+        trailing={
+          <NavBarButton
+            icon={refreshing ? RefreshingIcon : RefreshCw}
+            onPress={() => void refresh()}
+            disabled={!client || refreshing || connState !== 'connected'}
+            accessibilityLabel={t('accounts.screen.refreshAccounts', 'Refresh accounts')}
+          />
+        }
+      />
 
       <ScrollView
         contentContainerStyle={[

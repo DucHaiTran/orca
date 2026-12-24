@@ -15,6 +15,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing } from '../../theme/mobile-theme'
 import { resolveBottomDrawerFillHeight } from './bottom-drawer-fill-height'
 import { resolveBottomDrawerKeyboardInset } from './bottom-drawer-keyboard-inset'
+import { SheetHeaderPageContext } from '../nav-bar/sheet-header-page'
 import { AutoHeight } from '../motion/AutoHeight'
 import {
   bottomDrawerOffset,
@@ -359,7 +360,7 @@ export function MountedBottomDrawer({
               sheetHeight.value = event.nativeEvent.layout.height
             }}
           >
-            {body}
+            <SheetHeaderPageContext value={false}>{body}</SheetHeaderPageContext>
             <View style={styles.bottomExtension} />
           </Animated.View>
         </View>
