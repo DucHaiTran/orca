@@ -13,6 +13,8 @@ import type { PresentAutomationSheet } from '../automations/AutomationSheets'
 import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { callAgentSession } from '../session/native-chat/agent-session/mobile-structured-agent-session-rpc'
+import { SizeCaption } from '../session-sizes/SizeCaption'
+import type { SizeTarget } from '../session-sizes/session-size-store'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 
@@ -75,11 +77,13 @@ export function useMobileBotChatDelete(
 /** A chat row with the desktop's row menu on long-press, where the chat can be deleted. */
 export function MobileBotChatMenu({
   chat,
+  sized,
   onOpen,
   onDelete,
   children
 }: {
   chat: BotChatTreeChat
+  sized: SizeTarget | null
   onOpen: () => void
   onDelete: ((chat: BotChatTreeChat) => void) | undefined
   children: (onLongPress: (() => void) | undefined) => ReactNode
@@ -97,6 +101,7 @@ export function MobileBotChatMenu({
       <PullDownMenu
         visible={open}
         anchorRef={anchor}
+        header={<SizeCaption target={sized} />}
         groups={[
           [
             {

@@ -128,7 +128,8 @@ function ChatGroup({
       ? t('bots.chats.home', 'Home Chat')
       : chat.title || t('bots.chats.untitled', 'New chat')
   const label = useMobileBotChatLabel(chat, title)
-  const size = useSizeText(botChatSizeTarget(hostKey, chat.chatId), chat.lastActiveAt)
+  const sized = botChatSizeTarget(hostKey, chat.chatId)
+  const size = useSizeText(sized, chat.lastActiveAt)
   // A terminal run with no workspace has nothing the phone can open.
   const unopenable = chat.run !== undefined && !chat.run.worktreeId
   const chatLine = useChatLine(bot, chat, hasWorkers && !open)
@@ -157,7 +158,7 @@ function ChatGroup({
   const openRow = () => openChat(chat, actions)
   return (
     <>
-      <MobileBotChatMenu chat={chat} onOpen={openRow} onDelete={actions.deleteChat}>
+      <MobileBotChatMenu chat={chat} sized={sized} onOpen={openRow} onDelete={actions.deleteChat}>
         {(onLongPress) => (
           <ListRow
             title={title}
