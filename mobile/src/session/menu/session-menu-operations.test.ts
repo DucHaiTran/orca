@@ -8,13 +8,16 @@ import {
 
 const LEAF = '7f0c3b8e-2d4a-4c1b-9e5f-0a1b2c3d4e5f'
 const PANE = `tab-1:${LEAF}`
+const TAKES_DELETE = { capabilities: ['aiVault.delete-session.phone.v1'] }
 
 function fakeHost(
   closeRefused: boolean,
-  deleted: unknown = { outcome: 'deleted', agent: 'claude' }
+  deleted: unknown = { outcome: 'deleted', agent: 'claude' },
+  status: unknown = TAKES_DELETE
 ) {
   const calls: string[] = []
   const results: Record<string, unknown> = {
+    'status.get': status,
     'session.tabs.listAll': {
       snapshots: [
         {
@@ -74,6 +77,15 @@ describe('deleteListedSessionHistory', () => {
     expect(calls).not.toContain('aiVault.deleteSession')
   })
 
+  it('closes nothing on a computer that refuses deletes from a phone', async () => {
+    const { client, calls } = fakeHost(false, undefined, {
+      capabilities: ['aiVault.delete-session.v1']
+    })
+    expect(await deleteListedSessionHistory(client, target)).toBe('host-update-required')
+    expect(calls).not.toContain('session.tabs.close')
+    expect(calls).not.toContain('aiVault.deleteSession')
+  })
+
   it('says the session closed when only its transcript could not be deleted', async () => {
     const { client } = fakeHost(false, { outcome: 'failed', agent: 'claude', error: 'busy' })
     expect(await deleteListedSessionHistory(client, target)).toBe('closed-not-deleted')
@@ -107,17 +119,21 @@ describe('deleteAgentTranscript', () => {
     const client = {
       sendRequest: async (method: string, params: unknown) => {
         sent.push([method, params])
-        return { id: '1', ok: true, result: { outcome: 'deleted' }, _meta: { runtimeId: 'r' } }
+        const result = method === 'status.get' ? TAKES_DELETE : { outcome: 'deleted' }
+        return { id: '1', ok: true, result, _meta: { runtimeId: 'r' } }
       }
     } as unknown as RpcClient
     expect(await deleteAgentTranscript(client, transcript)).toBe('deleted')
-    expect(sent).toEqual([['aiVault.deleteSession', transcript]])
+    expect(sent.slice(1)).toEqual([['aiVault.deleteSession', transcript]])
   })
 
   it('tells an older host apart from a refused delete', async () => {
     const reply = (error: { code: string; message: string }) =>
       ({
-        sendRequest: async () => ({ id: '1', ok: false, error, _meta: { runtimeId: 'r' } })
+        sendRequest: async (method: string) =>
+          method === 'status.get'
+            ? { id: '1', ok: true, result: TAKES_DELETE, _meta: { runtimeId: 'r' } }
+            : { id: '1', ok: false, error, _meta: { runtimeId: 'r' } }
       }) as unknown as RpcClient
     const old = reply({
       code: 'method_not_found',

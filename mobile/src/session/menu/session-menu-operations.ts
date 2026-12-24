@@ -10,7 +10,11 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { MobileSessionTab } from '../tabs/mobile-session-tabs'
 import { sessionTabClose } from '../tabs/mobile-session-tab-write-operations'
 import { sessionDetailsRead } from '../details/mobile-session-sheet-reads'
-import { deleteAgentTranscript, type DeleteHistoryOutcome } from './agent-transcript-delete'
+import {
+  deleteAgentTranscript,
+  hostDeletesTranscripts,
+  type DeleteHistoryOutcome
+} from './agent-transcript-delete'
 
 export { deleteAgentTranscript, type DeleteHistoryOutcome } from './agent-transcript-delete'
 
@@ -204,6 +208,10 @@ export async function deleteListedSessionHistory(
   if (!transcript.filePath) {
     // An older host sizes a transcript without saying where it is; no size means there is none.
     return transcript.sizeBytes ? 'host-update-required' : 'not-found'
+  }
+  // Asked before the close, so an older computer loses nothing.
+  if (!(await hostDeletesTranscripts(client))) {
+    return 'host-update-required'
   }
   // A running agent would write its transcript again.
   const closed = closeShown

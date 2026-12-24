@@ -115,7 +115,7 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Mở Git Graph ở nhánh của session.
 - **Copy session ID** (ID của agent, giống dòng ở đầu menu; chưa đọc được thì là ID của Orca).
 - **Copy lệnh resume**, ví dụ `claude --resume <id>`.
-- **Xóa lịch sử**: xóa file transcript thật của agent (ví dụ file `.jsonl` của Claude) qua lệnh `aiVault.deleteSession` của host. Phải xác nhận 2 lần. Có cả ở màn hình Agent history (nhấn giữ). Host desktop chuyển file vào Thùng rác thay vì xóa hẳn.
+- **Xóa lịch sử**: xóa file transcript thật của agent (ví dụ file `.jsonl` của Claude) qua lệnh `aiVault.deleteSession` của host. Phải xác nhận 2 lần. Có cả ở màn hình Agent history (nhấn giữ). Host desktop chuyển file vào Thùng rác thay vì xóa hẳn. Host phải có khả năng `aiVault.delete-session.phone.v1`; host cũ hơn từ chối mọi lệnh xóa từ điện thoại, nên app báo cần cập nhật Orca trước khi đóng gì.
 - **Đóng session**: phải xác nhận 2 lần.
 - Session do bot tạo có huy hiệu, tên bot và cảnh báo riêng trước khi xóa hoặc đóng.
 

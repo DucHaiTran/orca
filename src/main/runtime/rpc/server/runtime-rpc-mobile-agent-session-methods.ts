@@ -39,6 +39,8 @@ export const MOBILE_AGENT_SESSION_RPC_METHODS = [
   'agentSession.accountUsage',
   'agentSession.history',
   'aiVault.sessionDetails',
+  // Delete history, asked twice on the phone; gated on aiVault.delete-session.phone.v1.
+  'aiVault.deleteSession',
   'agentSession.currentRequests',
   'agentSession.subscribe',
   'agentSession.unsubscribe',
