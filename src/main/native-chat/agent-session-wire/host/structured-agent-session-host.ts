@@ -1,3 +1,4 @@
+import type { AgentSessionConversationOutlineOptions } from '../../../../shared/agent-session/view/messages/agent-session-conversation-outline'
 import * as usageLimit from '../recovery/structured-agent-session-host-background'
 import { createStructuredAgentSessionConversationReads } from './structured-agent-session-conversation-reads'
 import { createStructuredAgentSessionHostContexts } from './structured-agent-session-host-contexts'
@@ -301,7 +302,8 @@ export class StructuredAgentSessionHost {
   /** A conversation's bounded journal reads, opened at rest. */
   journalReads = async (id: string) => (await this.conversation(id)).journal.reads
   historyItem = (id: string, itemId: string) => this.background.historyItem(id, itemId)
-  conversationOutline = (sessionId: string) => this.background.conversationOutline(sessionId)
+  conversationOutline = (sessionId: string, options?: AgentSessionConversationOutlineOptions) =>
+    this.background.conversationOutline(sessionId, options)
   namingPrompt = this.reads.namingPrompt
   approvalPrompt = this.reads.approvalPrompt
   automationRun = this.reads.automationRun

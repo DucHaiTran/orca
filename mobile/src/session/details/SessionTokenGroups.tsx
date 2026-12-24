@@ -54,7 +54,11 @@ export function SessionTokenGroups({
           />
         ) : null}
         {session.contextTokens ? (
-          <ContextLengthRow key="context" tokens={session.contextTokens} />
+          <ContextLengthRow
+            key="context"
+            tokens={session.contextTokens}
+            windowTokens={session.contextWindowTokens}
+          />
         ) : null}
       </TokenUseGroup>
       {session.subagents ? (

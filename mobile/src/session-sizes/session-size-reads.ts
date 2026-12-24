@@ -1,4 +1,6 @@
+import * as z from 'zod'
 import { chatPaneKeySessionId } from '../../../src/shared/agent-session/view/chat-pane-address'
+import type { BotStorage } from '../../../src/shared/bots/bot-storage'
 import { isAiVaultAgent } from '../../../src/shared/ai-vault/contracts/ai-vault-types'
 import { sessionDetailsRead } from '../session/details/mobile-session-sheet-reads'
 import { paneProviderSession, readPaneProviderSessions } from './pane-provider-sessions'
@@ -29,7 +31,7 @@ const tabReads = new WeakMap<RpcClient, { at: number; read: Promise<void> }>()
 
 export const isReadingSize = (key: string): boolean => reading.has(key)
 
-type Read = Pick<StoredSize, 'sizeBytes' | 'sessionId'>
+type Read = Pick<StoredSize, 'sizeBytes' | 'sessionId' | 'bot'>
 
 function readTabs(client: RpcClient): Promise<void> {
   const known = tabReads.get(client)
@@ -68,8 +70,24 @@ async function readSession(client: RpcClient, paneKey: string): Promise<Read | n
   }
 }
 
-/** A bot's size: every transcript Agent history finds in its home. Its other files are not counted. */
-async function readBot(client: RpcClient, path: string): Promise<Read | null> {
+const countedSchema = z.object({ count: z.number(), bytes: z.number() })
+const botStorageSchema = z.object({
+  chats: countedSchema.nullable(),
+  workers: countedSchema.extend({ unsized: z.number() }).nullable(),
+  files: countedSchema.nullable()
+}) satisfies z.ZodType<BotStorage>
+
+/** A bot's size is its chats'; an older computer can only add up every transcript in its home. */
+async function readBot(
+  client: RpcClient,
+  homeWorkspaceId: string,
+  path: string
+): Promise<Read | null> {
+  const stored = await client.sendRequest('bots.storage', { homeWorkspaceId })
+  const bot = stored.ok ? botStorageSchema.safeParse(stored.result).data : undefined
+  if (bot) {
+    return { bot, ...(bot.chats?.bytes ? { sizeBytes: bot.chats.bytes } : {}) }
+  }
   const response = await client.sendRequest('aiVault.listSessions', {
     scopePaths: [path],
     scopeOnly: true,
@@ -128,7 +146,9 @@ export async function readSize(
   notifySizes()
   enqueue(client, async () => {
     const read = await (
-      target.kind === 'bot' ? readBot(client, path!) : readSession(client, target.paneKey)
+      target.kind === 'bot'
+        ? readBot(client, target.homeWorktreeId, path!)
+        : readSession(client, target.paneKey)
     ).catch(() => null)
     reading.delete(key)
     if (read) {

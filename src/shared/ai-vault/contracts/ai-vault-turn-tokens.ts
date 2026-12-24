@@ -46,6 +46,8 @@ export type AiVaultSessionTokens = {
   /** The agent's running total less every call its transcripts bill: compaction and side calls. */
   unlisted?: AiVaultTokenCounts
   contextTokens?: number
+  /** The window the agent last reported for this chat, given when no turns are asked for; absent where it never did. */
+  contextWindowTokens?: number
 }
 
 export type AiVaultTurnTokensArgs = AiVaultSessionDetailsArgs & {

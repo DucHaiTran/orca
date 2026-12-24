@@ -24,14 +24,17 @@ import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { projectStructuredItemToNativeChat } from '../../../../src/shared/agent-session/view/structured-agent-session-projection'
+import { agentMessageBody } from '../../../../src/shared/agent-session/view/messages/agent-message-display-text'
+import { selfNamedSenderName } from '../../../../src/shared/orchestration/mailbox/sender-address-name'
 import { nativeChatPromptText } from '../../../../src/shared/native-chat/transcript/messages/native-chat-prompt-text'
 import { readMobileNativeChatItem } from '../native-chat/transcript/projection/mobile-native-chat-item-read'
 import { useMobileMessageTime } from '../native-chat/transcript/messages/use-mobile-message-time'
 import type { MobileSessionController } from '../use-mobile-session-controller'
-import { sessionPromptsRead, type MobileSessionPrompt } from './mobile-session-sheet-reads'
+import { mobileAgentMessageReadableName } from '../native-chat/transcript/agent-messages/mobile-agent-message-readable-name'
+import { readSessionPrompts, type MobileSessionPrompt } from './mobile-session-sheet-reads'
 import { useSheetRead } from './use-sheet-read'
 
-/** Your prompts: every one you sent in this chat, oldest first; a tap scrolls the chat to it. */
+/** Your prompts: every one sent in this chat, by you or another agent, oldest first; a tap scrolls the chat to it. */
 export function MobileSessionPromptsSheet({ controller }: { controller: MobileSessionController }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -43,11 +46,7 @@ export function MobileSessionPromptsSheet({ controller }: { controller: MobileSe
     setShown(request)
   }
   const read = useSheetRead(request ?? shown, ({ chatSessionId }) =>
-    client
-      ? sessionPromptsRead
-          .request(client, { sessionId: chatSessionId })
-          .then(sessionPromptsRead.interpret)
-      : null
+    client ? readSessionPrompts(client, chatSessionId) : null
   )
   const time = useMobileMessageTime(request !== null)
   const scrollRef = useRef<ScrollViewInstance | null>(null)
@@ -65,7 +64,9 @@ export function MobileSessionPromptsSheet({ controller }: { controller: MobileSe
       prompt.itemId
     )
     const message = item ? projectStructuredItemToNativeChat(item) : null
-    return (message && nativeChatPromptText(message)) || prompt.preview
+    return (
+      (message && (agentMessageBody(message) ?? nativeChatPromptText(message))) || prompt.preview
+    )
   }
   const failed = () => showToast(t('session.prompts.readFailed', 'Couldn’t read this prompt'))
   return (
@@ -160,6 +161,30 @@ export function MobileSessionPromptsSheet({ controller }: { controller: MobileSe
   )
 }
 
+const SENDERS_SHOWN = 2
+
+/** Whose prompt it is when not yours; a sender Orca has no name for is only "Another agent". */
+function PromptSenders({ senders }: { senders: NonNullable<MobileSessionPrompt['senders']> }) {
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  const names = senders.map(
+    ({ name, party, agent }) =>
+      mobileAgentMessageReadableName(
+        name?.trim() || selfNamedSenderName(party.address),
+        agent,
+        t
+      ) ?? t('session.prompts.unnamedSender', 'Another agent')
+  )
+  const shown =
+    names.length > 0 ? [...new Set(names)] : [t('session.prompts.unnamedSender', 'Another agent')]
+  const more = shown.length - SENDERS_SHOWN
+  return (
+    <Text style={styles.sender} numberOfLines={1}>
+      {shown.slice(0, SENDERS_SHOWN).join(', ') + (more > 0 ? ` +${more}` : '')}
+    </Text>
+  )
+}
+
 function PromptRow({
   prompt,
   heading,
@@ -189,7 +214,10 @@ function PromptRow({
         accessibilityRole="button"
         onPress={onPick}
       >
-        <Text style={styles.heading}>{heading}</Text>
+        <View style={styles.head}>
+          <Text style={styles.heading}>{heading}</Text>
+          {prompt.senders ? <PromptSenders senders={prompt.senders} /> : null}
+        </View>
         <Text style={styles.prompt} {...(full === null ? { numberOfLines: 3 } : {})}>
           {full ??
             (prompt.preview ||
@@ -250,6 +278,17 @@ const stylesSheet = themedStyleSheet((colors) => ({
   text: { flex: 1, minWidth: 0, gap: 2, paddingVertical: spacing.md, paddingLeft: spacing.lg },
   pressed: { opacity: 0.6 },
   heading: { ...type.footnote, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  sender: {
+    ...type.footnote,
+    maxWidth: '100%',
+    paddingHorizontal: spacing.xs,
+    borderRadius: 6,
+    overflow: 'hidden',
+    fontWeight: '600',
+    color: colors.skillToken,
+    backgroundColor: colors.skillTokenSurface
+  },
   prompt: { ...type.body, color: colors.textPrimary },
   reply: { ...type.footnote, color: colors.textSecondary },
   button: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }

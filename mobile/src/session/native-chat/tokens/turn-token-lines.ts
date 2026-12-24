@@ -92,7 +92,11 @@ export function useTurnTokenLines(
   /** `gap`: the foot's, where the row draws it. */
   rowProps: (index: number, drawsHead: boolean, gap: number | undefined) => TurnTokenRowProps
 } {
-  const { timings, turnKeys, unopened } = useTurnTokenTurns(turnJournal, rows, chatTurnKeys)
+  const { timings, turnKeys, contextWindows, unopened } = useTurnTokenTurns(
+    turnJournal,
+    rows,
+    chatTurnKeys
+  )
   const tokens = useMobileTurnTokens({
     enabled: turnJournal !== null,
     timings,
@@ -152,6 +156,7 @@ export function useTurnTokenLines(
                 turnFoot: {
                   status: timedStatus(completedByTurn[turnKey] ?? lines.extra[turnKey]),
                   tokens: spent ?? undefined,
+                  contextWindow: contextWindows.get(turnKey),
                   wokenBy: wokenBy?.get(turnKey),
                   gap
                 }
@@ -160,6 +165,6 @@ export function useTurnTokenLines(
         }
       }
     }),
-    [completedByTurn, lines, tokens, turnKeys, wokenBy]
+    [completedByTurn, contextWindows, lines, tokens, turnKeys, wokenBy]
   )
 }

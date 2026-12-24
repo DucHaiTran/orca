@@ -1,3 +1,4 @@
+import type { BotStorage } from '../../../src/shared/bots/bot-storage'
 import { hostColorHash } from '../../../src/shared/host-colors/host-color-palette'
 import { PAGE_STORAGE_MAX_VALUE_CHARS } from '../mobile-web-shell/page-storage/page-storage-keys'
 import {
@@ -15,8 +16,10 @@ export type SizeTarget =
   | { kind: 'bot'; hostId: string; homeWorktreeId: string; path?: string }
 
 export type StoredSize = {
-  /** Absent where the computer has no transcript, or did not say. */
+  /** A bot's is its chats alone. Absent where the computer has no transcript, or did not say. */
   sizeBytes?: number
+  /** What a bot keeps, part by part; absent from an older computer. */
+  bot?: BotStorage
   /** The agent's own session id. */
   sessionId?: string
   /** When the turn it was read in began; 0 where the reader did not know. */
@@ -24,7 +27,37 @@ export type StoredSize = {
   readAt: number
 }
 
-type StoredRow = [key: string, size: number, sessionId: string, turn: number, readAt: number]
+type StoredRow = [
+  key: string,
+  size: number,
+  sessionId: string,
+  turn: number,
+  readAt: number,
+  bot?: (number | null)[]
+]
+
+/** Three pairs and the workers' unsized count, nulls for a part not read. */
+function packBot({ chats, workers, files }: BotStorage): (number | null)[] {
+  return [chats, workers, files]
+    .flatMap((part) => [part?.count ?? null, part?.bytes ?? null])
+    .concat(workers?.unsized ?? null)
+}
+
+function unpackBot(packed: unknown): BotStorage | undefined {
+  if (!Array.isArray(packed) || packed.length !== 7) {
+    return undefined
+  }
+  const [chats, workers, files] = [0, 2, 4].map((at) => {
+    const [count, bytes]: unknown[] = packed.slice(at, at + 2)
+    return typeof count === 'number' && typeof bytes === 'number' ? { count, bytes } : null
+  })
+  const unsized: unknown = packed[6]
+  return {
+    chats: chats ?? null,
+    workers: workers ? { ...workers, unsized: typeof unsized === 'number' ? unsized : 0 } : null,
+    files: files ?? null
+  }
+}
 
 const SAVE_AFTER_MS = 1000
 const sizes = new Map<string, StoredSize>()
@@ -67,11 +100,13 @@ function parse(raw: string | null): StoredRow[] {
 /** Takes in what the app or a page read, unless this side has read the same session since. */
 function adopt(raw: string | null): void {
   let changed = false
-  for (const [key, sizeBytes, sessionId, turn, readAt] of parse(raw)) {
+  for (const [key, sizeBytes, sessionId, turn, readAt, packed] of parse(raw)) {
     if ((sizes.get(key)?.readAt ?? 0) < readAt) {
+      const bot = unpackBot(packed)
       sizes.set(key, {
         ...(sizeBytes > 0 ? { sizeBytes } : {}),
         ...(sessionId ? { sessionId } : {}),
+        ...(bot ? { bot } : {}),
         turn,
         readAt
       })
@@ -91,15 +126,10 @@ export const adoptStoredSizes = (): Promise<void> => readStored().then(adopt, ()
 function storedValue(): string {
   const rows = [...sizes]
     .sort(([, a], [, b]) => b.readAt - a.readAt)
-    .map(([key, size]) =>
-      JSON.stringify([
-        key,
-        size.sizeBytes ?? 0,
-        size.sessionId ?? '',
-        size.turn,
-        size.readAt
-      ] satisfies StoredRow)
-    )
+    .map(([key, { sizeBytes = 0, sessionId = '', turn, readAt, bot }]) => {
+      const row: StoredRow = [key, sizeBytes, sessionId, turn, readAt]
+      return JSON.stringify(bot ? [...row, packBot(bot)] : row)
+    })
   const kept: string[] = []
   let length = 2
   for (const row of rows) {

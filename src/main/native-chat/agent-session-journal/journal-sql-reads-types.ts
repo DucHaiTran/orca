@@ -8,7 +8,10 @@ import type { JournalRequestFailureRead, JournalRequestMark } from './journal-re
 import type { JournalMailAttempt, JournalMailObservation } from './journal-mail-observation'
 import type { JournalRewindCut, JournalRewindSelection } from './journal-domain-rewind-cut'
 import type { JournalForkBoundary, JournalSavedContent } from './journal-domain-fork-reads'
-import type { AgentSessionConversationOutline } from '../../../shared/agent-session/view/messages/agent-session-conversation-outline'
+import type {
+  AgentSessionConversationOutline,
+  AgentSessionConversationOutlineOptions
+} from '../../../shared/agent-session/view/messages/agent-session-conversation-outline'
 import type { JournalStopSettleFact } from './journal-writer-host-facts'
 import type { JournalGenerationRead, JournalGenerationResult } from './journal-generation-read'
 import type { JournalRewindTarget } from './journal-domain-rewind-target'
@@ -46,7 +49,10 @@ export type JournalSqlReads = AgentSessionJournalReads & {
     compareSubmissions: boolean
   ): Promise<JournalForkBoundary>
   savedContent(): Promise<JournalSavedContent>
-  conversationOutline(budgetBytes: number): Promise<AgentSessionConversationOutline>
+  conversationOutline(
+    budgetBytes: number,
+    options?: AgentSessionConversationOutlineOptions
+  ): Promise<AgentSessionConversationOutline>
   requestFailure(kind: JournalRequestMark['kind'], id: string): Promise<AgentJournalSnapshot>
   runningRequest(
     stopSettle?: JournalStopSettleFact,

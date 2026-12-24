@@ -2,7 +2,7 @@
 
 import { defineMethod } from '../../../core'
 import { requireInstalledStructuredHost } from '../creation/structured-agent-session-gate'
-import { OptionsParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
+import { ConversationOutlineParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-params'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-continue-params'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-rename-params'
 import '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
@@ -12,10 +12,11 @@ export const STRUCTURED_AGENT_SESSION_CONVERSATION_OUTLINE_METHODS = [
     name: 'agentSession.conversationOutline',
     permission: 'workspace',
     share: 'not-shared',
-    params: OptionsParams,
+    params: ConversationOutlineParams,
     handler: async (params, ctx) =>
       (await requireInstalledStructuredHost(ctx, params.sessionId)).conversationOutline(
-        params.sessionId
+        params.sessionId,
+        params.agentMessages ? { agentMessages: true } : undefined
       )
   })
 ]

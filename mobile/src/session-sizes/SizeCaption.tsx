@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Pressable, Text } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useOfflineHosts } from '../navigation/recent/host-offline-status'
 import { useClipboardWriter } from '../platform/clipboard/clipboard'
@@ -13,14 +13,108 @@ import { useSizeReads, useStoredSize } from './use-session-size'
 
 const COPIED_MS = 1500
 
+const NOT_READ = '—'
+
+export type BotSizeRow = { key: string; label: string; value: string }
+
+/** What a bot keeps, a row each: the open chat where there is one, its chats, its workers, its files. */
+export function useBotSizeRows(target: SizeTarget | null, chat?: SizeTarget | null): BotSizeRow[] {
+  const t = useMobileTranslation()
+  const wanted = [target, chat ?? null].flatMap((each) => (each ? [{ target: each }] : []))
+  useSizeReads(wanted, MENU_SIZE_MS)
+  const { size, reading } = useStoredSize(target)
+  const open = useStoredSize(chat ?? null)
+  if (!target) {
+    return []
+  }
+  const shown = (bytes: number | undefined, isRead: boolean) =>
+    sessionLineSize(bytes) || (bytes === 0 ? '0 KB' : isRead ? '…' : NOT_READ)
+  const parts = size?.bot
+  const workers = parts?.workers
+  return [
+    ...(chat
+      ? [
+          {
+            key: 'chat',
+            label: t('session.size.thisChat', 'This chat'),
+            value: shown(open.size?.sizeBytes, open.reading)
+          }
+        ]
+      : []),
+    {
+      key: 'chats',
+      label: parts?.chats
+        ? t('session.size.allChatsCount', 'Bot’s chats ({{total}})', { total: parts.chats.count })
+        : t('session.size.allChats', 'Bot’s chats'),
+      value: shown(parts?.chats ? parts.chats.bytes : size?.sizeBytes, reading)
+    },
+    // An older computer tells only the chats' size.
+    ...(parts
+      ? [
+          {
+            key: 'workers',
+            label: !workers
+              ? t('session.size.workers', 'Workers')
+              : workers.unsized > 0
+                ? t('session.size.workersUnsized', 'Workers ({{total}}, {{unsized}} not sized)', {
+                    total: workers.count,
+                    unsized: workers.unsized
+                  })
+                : t('session.size.workersCount', 'Workers ({{total}})', { total: workers.count }),
+            value:
+              workers && workers.unsized > 0 && workers.unsized === workers.count
+                ? NOT_READ
+                : shown(workers?.bytes, reading)
+          },
+          {
+            key: 'files',
+            label: t('session.size.files', 'Memory and files'),
+            value: shown(parts.files?.bytes, reading)
+          }
+        ]
+      : [])
+  ]
+}
+
+/** A bot's id and what it keeps, in a menu's head. */
+export function BotSizeCaption({
+  target,
+  botId,
+  chat
+}: {
+  target: SizeTarget | null
+  botId: string | undefined
+  chat?: SizeTarget | null
+}) {
+  const t = useMobileTranslation()
+  const styles = useThemedStyles(stylesSheet)
+  const rows = useBotSizeRows(target, chat)
+  const offlineHosts = useOfflineHosts()
+  const offline = target !== null && target.hostId in offlineHosts
+  return (
+    <>
+      <SizeLine id={botId} label={t('session.size.bot', 'Bot')} size="" />
+      {rows.map(({ key, label, value }) => (
+        <View key={key} style={styles.row} accessible accessibilityLabel={`${label}, ${value}`}>
+          <Text style={[styles.text, styles.label, offline && styles.dimmed]} numberOfLines={2}>
+            {label}
+          </Text>
+          <Text style={[styles.text, offline && styles.dimmed]}>{value}</Text>
+        </View>
+      ))}
+    </>
+  )
+}
+
 /** The id and size line of a menu's head, under the computer's name. A tap copies the full id. */
 export function SizeCaption({
   target,
-  botId,
+  idOnly = false,
   center
 }: {
   target: SizeTarget | null
-  botId?: string
+  /** The size stands in a row of its own below. */
+  idOnly?: boolean
   center?: boolean
 }) {
   const t = useMobileTranslation()
@@ -28,18 +122,14 @@ export function SizeCaption({
   const { size, reading } = useStoredSize(target)
   const offlineHosts = useOfflineHosts()
   const offline = target !== null && target.hostId in offlineHosts
-  const id = botId ?? (target ? shownSessionId(target, size?.sessionId) : undefined)
+  const id = target ? shownSessionId(target, size?.sessionId) : undefined
   const known = sessionLineSize(size?.sizeBytes)
   const text = known || (reading ? '…' : '')
   return (
     <SizeLine
       id={id}
-      label={botId ? t('session.size.bot', 'Bot') : t('session.size.id', 'ID')}
-      size={
-        botId && text
-          ? t('session.size.transcripts', '{{size}} of transcripts', { size: text })
-          : text
-      }
+      label={t('session.size.id', 'ID')}
+      size={idOnly ? '' : text}
       dimmed={offline}
       center={center}
     />
@@ -106,6 +196,8 @@ export function SizeLine({
 
 const stylesSheet = themedStyleSheet((colors) => ({
   line: { paddingTop: spacing.xxs },
+  row: { flexDirection: 'row', gap: spacing.md, paddingTop: spacing.xxs },
+  label: { flex: 1, minWidth: 0 },
   text: { ...type.meta, color: colors.textMuted },
   center: { textAlign: 'center' },
   dimmed: { opacity: feedback.disabledOpacity }

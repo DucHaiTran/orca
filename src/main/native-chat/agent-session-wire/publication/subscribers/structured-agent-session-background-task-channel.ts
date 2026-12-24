@@ -1,3 +1,4 @@
+import type { AgentSessionConversationOutlineOptions } from '../../../../../shared/agent-session/view/messages/agent-session-conversation-outline'
 import { readForkMarker } from '../history/agent-session-fork-marker'
 import { structuredAgentSessionOwnerStatus } from '../../host/structured-agent-session-owner-status'
 import type { AgentSessionCurrentRequestsRead } from '../../../../../shared/agent-session/requests/agent-session-current-requests-wire'
@@ -99,9 +100,13 @@ export class StructuredAgentSessionBackgroundTaskChannel {
   historyItem = async (sessionId: string, itemId: string) =>
     (await this.conversation(sessionId)).journal.reads.itemDetail(itemId)
 
-  conversationOutline = async (sessionId: string) =>
+  conversationOutline = async (
+    sessionId: string,
+    options?: AgentSessionConversationOutlineOptions
+  ) =>
     (await this.conversation(sessionId)).journal.reads.conversationOutline(
-      HISTORY_PAGE_CONTENT_BUDGET_BYTES
+      HISTORY_PAGE_CONTENT_BUDGET_BYTES,
+      options
     )
 
   async history(

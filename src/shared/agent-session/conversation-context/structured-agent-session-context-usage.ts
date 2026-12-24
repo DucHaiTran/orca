@@ -27,6 +27,18 @@ export type StructuredAgentContextUsage = {
   categories: readonly AgentSessionContextUsageCategory[]
 }
 
+/** The window the agent reported with these facts. A report measures against its own; after an
+ *  unmeasured change (another model, a compaction) the window need not be the one that was in use. */
+export function agentReportedContextWindow(
+  facts: AgentSessionContextUsage | undefined
+): number | undefined {
+  if (facts?.used?.kind === 'unknown') {
+    return undefined
+  }
+  const tokens = facts?.used?.kind === 'report' ? facts.used.windowTokens : facts?.window?.tokens
+  return tokens && tokens > 0 ? tokens : undefined
+}
+
 type ContextFactSource = Pick<AgentJournalRenderItem, 'sequence' | 'body'>
 
 /** Resolve each newest fact independently in any iteration order; missing parts stay absent. */

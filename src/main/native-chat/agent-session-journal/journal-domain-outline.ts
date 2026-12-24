@@ -1,8 +1,11 @@
 import {
   projectAgentSessionConversationOutline,
-  type AgentSessionConversationOutline
+  type AgentSessionConversationOutline,
+  type AgentSessionConversationOutlineOptions
 } from '../../../shared/agent-session/view/messages/agent-session-conversation-outline'
 import type { AgentJournalSubmission } from '../../../shared/agent-session/journal/agent-session-journal-types'
+import { projectStructuredItemToNativeChat } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { readJournalDomainItemDetail } from './journal-domain-item-presentation'
 import type Database from '../../sqlite/sync-database'
 import { boundJournalConversationOutline } from './journal-outline-budget'
 import type { JournalOutlineSource } from './journal-domain-outline-source'
@@ -24,7 +27,11 @@ export type JournalOutlineCache = {
 }
 
 /** Cold reads reconstruct compact facts; ordinary writes never regroup the chat. */
-export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: number) {
+export function readJournalDomainOutline(
+  scope: JournalSqlScope,
+  budgetBytes: number,
+  options: AgentSessionConversationOutlineOptions = {}
+) {
   const { db, prefix } = scope
   const head = db
     .prepare(
@@ -33,10 +40,13 @@ export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: nu
     .get(...prefix)!
   const sequence = Number(head.last_sequence)
   const revision = Number(head.submissions_revision)
-  const stored = db
-    .prepare(`SELECT outline_json FROM journal_outline_cache
+  // The one cached outline is the default one, which every client draws beside the chat.
+  const stored =
+    !options.agentMessages &&
+    db
+      .prepare(`SELECT outline_json FROM journal_outline_cache
     WHERE session_id=? AND epoch=? AND source_sequence=? AND source_revision=? AND budget_bytes=?`)
-    .get(...prefix, sequence, revision, budgetBytes)
+      .get(...prefix, sequence, revision, budgetBytes)
   if (stored) {
     try {
       const { cacheVersion, ...outline } = scope.decode<
@@ -86,14 +96,22 @@ export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: nu
           const message = byId.get(item.itemId)?.message
           return message ? [message] : []
         }),
-      userPreview: (message) => byId.get(message.id)!.preview!
-    }
+      userPreview: (message) => byId.get(message.id)!.preview!,
+      wholeMessage: (message) => {
+        const item = readJournalDomainItemDetail(db, scope, message.id)
+        return (item && projectStructuredItemToNativeChat(item)) ?? message
+      }
+    },
+    options
   )
   const outline = boundJournalConversationOutline(
     { sessionId: scope.sessionId, cursor: journalDomainContextHead(db, scope) },
     entries,
     budgetBytes
   )
+  if (options.agentMessages) {
+    return { outline }
+  }
   return {
     outline,
     cache: {

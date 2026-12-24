@@ -1,4 +1,8 @@
 import { HostCaption } from '../host-descriptors/HostVersionText'
+import { botHomeSizeTarget } from '../bots/bot-size'
+import { botHomeWorktreeId, hostBotsKey } from '../bots/host-bots-read'
+import { readListedHostBots } from '../bots/host-bot-store'
+import { BotSizeCaption } from '../session-sizes/SizeCaption'
 import { useState } from 'react'
 import { openExternalLink } from '../platform/external-links/external-link'
 import { workspaceRouteHref } from '../navigation/workspace-execution-host'
@@ -120,6 +124,12 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
       }}
     />
   ) : null
+  const actionBotsKey = hostBotsKey(hostId ?? '', actionTarget?.hostId)
+  const actionBot = actionTarget
+    ? readListedHostBots(actionBotsKey).find(
+        (bot) => botHomeWorktreeId(bot) === actionTarget.worktreeId
+      )
+    : undefined
   const repoLook = actionTarget ? repoLookById.get(actionTarget.repoId) : undefined
 
   return (
@@ -194,7 +204,19 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
               actions={rowMenuActions}
               title={actionTarget ? actionTarget.displayName || actionTarget.repo : undefined}
               message={actionTarget ? workspaceSubjectLine(actionTarget) : undefined}
-              caption={hostId ? <HostCaption hostId={hostId} /> : null}
+              caption={
+                hostId ? (
+                  <>
+                    <HostCaption hostId={hostId} />
+                    {actionBot && actionTarget ? (
+                      <BotSizeCaption
+                        target={botHomeSizeTarget(actionBotsKey, actionBot, actionTarget.path)}
+                        botId={actionBot.id}
+                      />
+                    ) : null}
+                  </>
+                ) : null
+              }
               headerIcon={
                 actionTarget ? (
                   <MobileRepoIcon

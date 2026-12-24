@@ -4093,7 +4093,8 @@
       "lastPrompt": "Last prompt",
       "lastActivity": "Last activity",
       "mode": "Mode",
-      "codeMode": "Code mode"
+      "codeMode": "Code mode",
+      "botStorage": "Kept by {{name}}"
     },
     "prompts": {
       "readFailed": "Couldn’t read this prompt",
@@ -4109,7 +4110,8 @@
       "expand": "Show full prompt",
       "collapse": "Show less",
       "copy": "Copy prompt",
-      "resend": "Put in the composer to send again"
+      "resend": "Put in the composer to send again",
+      "unnamedSender": "Another agent"
     },
     "terminalKeyPad": {
       "groupActions": "Actions",
@@ -4215,9 +4217,16 @@
     "size": {
       "id": "ID",
       "bot": "Bot",
-      "transcripts": "{{size}} of transcripts",
       "copyId": "Copy full ID",
-      "idCopied": "Full ID copied"
+      "idCopied": "Full ID copied",
+      "thisChat": "This chat",
+      "allChatsCount": "Bot’s chats ({{total}})",
+      "allChats": "Bot’s chats",
+      "workers": "Workers",
+      "workersUnsized": "Workers ({{total}}, {{unsized}} not sized)",
+      "workersCount": "Workers ({{total}})",
+      "files": "Memory and files",
+      "botChats": "{{size}} chats"
     },
     "tokens": {
       "title": "Tokens",
@@ -5570,7 +5579,8 @@
       "subagentsNew": "subagents {{new}} new",
       "compacted": "compacted",
       "openDetails": "Opens token details",
-      "contextLong": "context {{tokens}}",
+      "contextUsed": "context {{tokens}}",
+      "nearlyFullContext": "Nearly full. Compact it or start a new session.",
       "turnTitle": "Tokens of this turn",
       "thisAgent": "This agent",
       "compaction": "Context compaction",
@@ -7213,7 +7223,8 @@
       "readFailed": "Couldn’t load",
       "usingChatDefault": "Using your chat default.",
       "tidyEveryDayLine": "Every day after {{time}}",
-      "tidyEveryWeekLine": "Every 7 days after {{time}}"
+      "tidyEveryWeekLine": "Every 7 days after {{time}}",
+      "storage": "Storage"
     },
     "saveFailed": "Couldn’t save",
     "sheet": {

@@ -19,6 +19,8 @@ import {
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { SettingsNote, SettingsSection as Section } from '../settings/settings-screen-frame'
+import type { SizeTarget } from '../session-sizes/session-size-store'
+import { useBotSizeRows } from '../session-sizes/SizeCaption'
 import type { SheetBot } from './bot-sheet-operations'
 import type { ConnectorPage } from './connectors/connector-pages'
 import type { MobileBotAvatarSource } from './host-bot-row-facts'
@@ -120,11 +122,14 @@ export function MobileBotSettingsRoot(props: {
   onDelete: () => void
   /** Above the list, under the page's header. */
   header: ReactNode
+  /** What it keeps on its computer is asked for by this; null on a server. */
+  sized: SizeTarget | null
   /** The features' rows, each in its group. */
   rows: SettingsSlotRow[]
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const sizes = useBotSizeRows(props.sized)
   const { bot } = props
   const agent = botAgentLabel(bot.agent)
   const state = bot.paused
@@ -240,6 +245,13 @@ export function MobileBotSettingsRoot(props: {
             t('bots.settings.couldNotFinishDetail', 'An automation run or worker fails.')
           )}
         </Section>
+        {sizes.length > 0 ? (
+          <Section title={t('bots.settings.storage', 'Storage')}>
+            {sizes.map(({ key, label, value }) => (
+              <ListRow key={key} title={label} value={value} />
+            ))}
+          </Section>
+        ) : null}
         <Section>
           <ListRow
             title={t('bots.settings.deleteBot', 'Delete bot…')}

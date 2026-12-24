@@ -22,7 +22,7 @@ import {
   TokenUseGroup
 } from './TokenUseGroups'
 import {
-  LONG_CONTEXT_TOKENS,
+  contextReadout,
   newTokens,
   tokenModelWords,
   tokenUseWords,
@@ -45,6 +45,7 @@ function compactionWords(compaction: AiVaultTokenCompaction, t: Translate): stri
 export function MobileNativeChatTurnFoot({
   status,
   tokens,
+  contextWindow,
   wokenBy,
   fontScale
 }: Omit<MobileNativeChatTurnFootFacts, 'gap'> & { fontScale: number }): React.JSX.Element {
@@ -53,7 +54,7 @@ export function MobileNativeChatTurnFoot({
   const [open, setOpen] = useState(false)
   const worked =
     status && formatMobileNativeChatTurnStatusLabel({ ...status, elapsedSeconds: 0 }, t)
-  const context = tokens?.contextTokens ?? 0
+  const context = tokens?.contextTokens ? contextReadout(tokens.contextTokens, contextWindow) : null
   const words = [
     worked,
     tokens && tokenModelWords(tokens.main.models),
@@ -77,12 +78,11 @@ export function MobileNativeChatTurnFoot({
         accessibilityHint={t('chat.tokens.openDetails', 'Opens token details')}
       >
         <Text style={[styles.words, chatMetaType(fontScale)]}>
-          {words.join(' · ') || ' '}
-          {context >= LONG_CONTEXT_TOKENS ? (
-            <Text style={styles.long}>
-              {` · ${t('chat.tokens.contextLong', 'context {{tokens}}', {
-                tokens: formatContextTokenCount(context)
-              })}`}
+          {words.join(' · ') || (context ? '' : ' ')}
+          {context && words.length > 0 ? ' · ' : null}
+          {context ? (
+            <Text style={context.warning && styles.warning}>
+              {t('chat.tokens.contextUsed', 'context\u00a0{{tokens}}', { tokens: context.words })}
             </Text>
           ) : null}
         </Text>
@@ -95,7 +95,7 @@ export function MobileNativeChatTurnFoot({
             onClose={() => setOpen(false)}
           />
           <ScrollView style={styles.sheet}>
-            <TurnTokenGroups tokens={tokens} />
+            <TurnTokenGroups tokens={tokens} contextWindow={contextWindow} />
             <View style={styles.sheetEnd} />
           </ScrollView>
         </BottomDrawer>
@@ -104,13 +104,23 @@ export function MobileNativeChatTurnFoot({
   )
 }
 
-function TurnTokenGroups({ tokens }: { tokens: AiVaultTurnTokens }): React.JSX.Element {
+function TurnTokenGroups({
+  tokens,
+  contextWindow
+}: {
+  tokens: AiVaultTurnTokens
+  contextWindow: number | undefined
+}): React.JSX.Element {
   const t = useMobileTranslation()
   return (
     <>
       <TokenUseGroup first title={t('chat.tokens.thisAgent', 'This agent')} use={tokens.main}>
         {tokens.contextTokens ? (
-          <ContextLengthRow key="context" tokens={tokens.contextTokens} />
+          <ContextLengthRow
+            key="context"
+            tokens={tokens.contextTokens}
+            windowTokens={contextWindow}
+          />
         ) : null}
       </TokenUseGroup>
       {tokens.subagents ? (
@@ -158,7 +168,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   line: { ...turnLineHit, justifyContent: 'center', paddingHorizontal: layout.screenInset },
   pressed: { opacity: feedback.pressedOpacity },
   words: { color: colors.textMuted, fontVariant: ['tabular-nums'] },
-  long: { color: colors.statusAmberText },
+  warning: { color: colors.statusAmberText },
   sheet: { maxHeight: 520 },
   sheetEnd: { height: spacing.lg }
 }))

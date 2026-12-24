@@ -7,7 +7,10 @@ import type { JournalBotAsk } from '../../../shared/bots/bot-ask-row'
 import type { JournalMailAttempt, JournalMailObservation } from './journal-mail-observation'
 import type { JournalRequestFailureRead } from './journal-request-failure'
 import type { JournalRewindCut, JournalRewindSelection } from './journal-domain-rewind-cut'
-import type { AgentSessionConversationOutline } from '../../../shared/agent-session/view/messages/agent-session-conversation-outline'
+import type {
+  AgentSessionConversationOutline,
+  AgentSessionConversationOutlineOptions
+} from '../../../shared/agent-session/view/messages/agent-session-conversation-outline'
 import type { JournalForkBoundary, JournalSavedContent } from './journal-domain-fork-reads'
 import type { JournalRequestFailureResult } from './journal-sql-request-failure-read'
 import type {
@@ -70,7 +73,11 @@ export type JournalSqlPointRead = {
         compareSubmissions: boolean
       }
     | { kind: 'saved-content' }
-    | { kind: 'conversation-outline'; budgetBytes: number }
+    | {
+        kind: 'conversation-outline'
+        budgetBytes: number
+        options?: AgentSessionConversationOutlineOptions
+      }
     | { kind: 'rewind-target'; itemId: string }
     | { kind: 'rewind-cut'; target: JournalRewindSelection }
     | { kind: 'history-source-items'; clientMessageIds: readonly string[] }

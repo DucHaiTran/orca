@@ -1,5 +1,6 @@
 import type { NativeChatMessage } from '../../../../../src/shared/native-chat/native-chat-types'
-import { turnTokenKeys } from './turn-token-keys'
+import type { AgentJournalRenderItem } from '../../../../../src/shared/agent-session/journal/agent-session-journal-types'
+import { turnContextWindows, turnTokenKeys } from './turn-token-keys'
 import { expect, it } from 'vitest'
 import type { AiVaultTurnTokens } from '../../../../../src/shared/ai-vault/contracts/ai-vault-turn-tokens'
 import { turnBoundaries, turnsToRead, withTurnTokens } from './mobile-turn-token-boundaries'
@@ -79,5 +80,29 @@ it('gives rows from before any record to the question above them', () => {
     'new',
     'new',
     undefined
+  ])
+})
+
+it('takes a turn’s context window from its own report, never from a model picked after it', () => {
+  const settled = (itemId: string, contextUsage?: object) =>
+    ({
+      itemId,
+      revision: 1,
+      sequence: 1,
+      observedAt: 1,
+      body: { kind: 'turn', turnId: itemId, state: 'completed', contextUsage }
+    }) as unknown as AgentJournalRenderItem
+  const report = { kind: 'report', usedTokens: 176_000, windowTokens: 400_000, categories: [] }
+  const window = { tokens: 1_000_000, capturedAt: 2 }
+  expect([
+    ...turnContextWindows([
+      settled('reported', { used: report, window }),
+      settled('switched', { used: { kind: 'unknown', capturedAt: 2 }, window }),
+      settled('stopped', { window }),
+      settled('silent')
+    ])
+  ]).toEqual([
+    ['reported', 400_000],
+    ['stopped', 1_000_000]
   ])
 })

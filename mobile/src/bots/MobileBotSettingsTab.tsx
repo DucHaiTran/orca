@@ -41,6 +41,7 @@ import { useBotSharedFromSettings } from './sharing/MobileBotSharedFrom'
 import { botSaveErrorMessage } from './mobile-bot-sheet-copy'
 import { useBotScheduleSettings } from './MobileBotScheduleSettings'
 import { whoCanAskLine } from './bot-settings-lines'
+import { botHomeSizeTarget } from './bot-size'
 import { DrillRow } from '../host-screen/workspace-options/workspace-option-rows'
 
 /** Pages that claim Back themselves, for the pages they open. */
@@ -336,6 +337,7 @@ export function MobileBotSettingsTab(props: {
           void save({ notifications: { ...bot.notifications, [key]: on } })
         }
         onDelete={() => setDeleting(true)}
+        sized={botHomeSizeTarget(props.routeBot.hostKey, bot, props.home.folderPath)}
         rows={features.flatMap((feature) => feature.rows)}
         header={
           <>

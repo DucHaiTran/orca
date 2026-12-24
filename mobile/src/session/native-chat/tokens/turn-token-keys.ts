@@ -5,9 +5,15 @@ import {
   selectStructuredAgentTurnTimings,
   type StructuredAgentTurnTiming
 } from '../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
+import { agentReportedContextWindow } from '../../../../../src/shared/agent-session/conversation-context/structured-agent-session-context-usage'
+import { readAgentJournalTurn } from '../../../../../src/shared/agent-session/lifecycle/records/agent-session-turn-record'
+import { structuredAgentTurnAnchors } from '../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
 import { rowsBesideStreamedText } from '../../../../../src/shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import type { AgentSessionLatestTurn } from '../../../../../src/shared/agent-session/agent-session-wire'
-import type { AgentJournalRenderItem } from '../../../../../src/shared/agent-session/journal/agent-session-journal-types'
+import type {
+  AgentJournalRenderItem,
+  AgentJournalSubmission
+} from '../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatMessage } from '../../../../../src/shared/native-chat/native-chat-types'
 import type { NativeChatTurnJournal } from '../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
 import type { NativeChatSettledTurn } from '../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
@@ -58,11 +64,31 @@ export function turnTokenKeys(
   })
 }
 
+/** The window the agent reported in each loaded turn, by the key its rows carry. */
+export function turnContextWindows(
+  items: readonly AgentJournalRenderItem[],
+  submissions?: readonly AgentJournalSubmission[]
+): ReadonlyMap<string, number> {
+  const anchors = structuredAgentTurnAnchors(items, submissions)
+  const windows = new Map<string, number>()
+  for (const item of items) {
+    const key = anchors.get(item.itemId)
+    const tokens =
+      key !== undefined && agentReportedContextWindow(readAgentJournalTurn(item.body)?.contextUsage)
+    if (key !== undefined && tokens) {
+      windows.set(key, tokens)
+    }
+  }
+  return windows
+}
+
 const NO_TIMINGS: TurnTimings = new Map()
+const NO_WINDOWS: ReadonlyMap<string, number> = new Map()
 
 export type TurnTokenTurns = {
   timings: TurnTimings
   turnKeys: TurnKeys
+  contextWindows: ReadonlyMap<string, number>
   /** The turn whose record is above the loaded rows, as its own bar would tell it. */
   unopened: { id: string; status: NativeChatSettledTurn | null } | null
 }
@@ -100,6 +126,7 @@ export function useTurnTokenTurns(
       id: seen.itemId,
       rowIds,
       timings: selectStructuredAgentTurnTimings([record]),
+      contextWindow: agentReportedContextWindow(seen.turn.contextUsage),
       status: selectStructuredAgentSettledTurns([record]).get(seen.itemId) ?? null
     }
   }, [items, seen])
@@ -110,12 +137,19 @@ export function useTurnTokenTurns(
     const loaded = selectStructuredAgentTurnTimings(items, submissions)
     return unopened ? new Map([...unopened.timings, ...loaded]) : loaded
   }, [items, submissions, unopened])
+  const contextWindows = useMemo(() => {
+    const loaded = items ? turnContextWindows(items, submissions) : NO_WINDOWS
+    return unopened?.contextWindow
+      ? new Map([[unopened.id, unopened.contextWindow], ...loaded])
+      : loaded
+  }, [items, submissions, unopened])
   return useMemo(
     () => ({
       timings,
+      contextWindows,
       turnKeys: items ? turnTokenKeys(rows, turnKeys, timings, unopened) : turnKeys,
       unopened
     }),
-    [items, rows, timings, turnKeys, unopened]
+    [contextWindows, items, rows, timings, turnKeys, unopened]
   )
 }

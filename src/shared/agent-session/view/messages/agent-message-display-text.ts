@@ -64,6 +64,22 @@ export function agentMessageDisplayText(
   return body
 }
 
+/** What the sender wrote, without what Orca put around it; undefined where the two can't be told apart. */
+export function agentMessageBody({
+  blocks,
+  from
+}: {
+  blocks: readonly NativeChatBlock[]
+  from?: AgentMessageSource
+}): string | undefined {
+  if (from) {
+    return agentMessageDisplayText(blocks, from)
+  }
+  const text = soleTextBlockText(blocks)
+  const offset = text === undefined ? undefined : orcaDispatchTaskBodyOffset(text)
+  return offset === undefined ? undefined : text?.slice(offset)
+}
+
 /** One card carrying several messages shows each as its own card would, oldest first; a shortened
  *  card ends at the first message it cut. */
 function foldedMailDisplayText(

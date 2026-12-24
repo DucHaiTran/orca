@@ -852,6 +852,7 @@
     "bots.skillProjects.scan",
     "bots.slack.forgetGrant",
     "bots.slack.saveGrant",
+    "bots.storage",
     "bots.suggest",
     "bots.suggestions.dismiss",
     "bots.suggestions.start",

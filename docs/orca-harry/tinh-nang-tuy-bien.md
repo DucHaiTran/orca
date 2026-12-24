@@ -1,6 +1,6 @@
 # Orca Harry và Orca Dev: các tính năng đã tùy biến
 
-Cập nhật: 24/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+6** (versionCode 58, gói `com.stably.orca.mobile.four`).
+Cập nhật: 24/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+8** (versionCode 60, gói `com.stably.orca.mobile.four`).
 
 Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết mình đã sửa gì, nằm ở đâu, chỗ nào dễ xung đột.
 
@@ -104,20 +104,23 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 
 ### ID và dung lượng ở mọi chỗ có dữ liệu lưu trên máy
 - **Quy tắc lâu dài của Harry: "tất cả những chỗ nào có dung lượng thì đều phải hiển thị".** Màn hình mới nào liệt kê phiên, bot hoặc transcript thì phải hiện dung lượng, và đầu menu của nó phải có dòng ID và dung lượng.
-- **Đầu menu**, dòng riêng dưới tên computer và phiên bản: "ID 9d50d42d · 119 MB" (`SizeCaption.tsx`). Chạm để sao chép ID đầy đủ. ID của phiên là ID của chính agent, dùng được với `claude --resume`. Bot có dòng "Bot b380814a · 1.9 MB of transcripts".
+- **Đầu menu**, dòng riêng dưới tên computer và phiên bản: "ID 9d50d42d · 119 MB" (`SizeCaption.tsx`). Chạm để sao chép ID đầy đủ. ID của phiên là ID của chính agent, dùng được với `claude --resume`. Bot có dòng "Bot b380814a", bên dưới là các dòng dung lượng.
 - **Trên dòng**, sau giờ: Recent, danh sách workspace, tab Agents và Feed, dòng bot ở Bots và ở màn hình computer, danh sách chat của bot, thanh bên các tab, Agent history. Dưới 0,1 MB thì ghi KB.
-- Dung lượng của bot là tổng transcript mà Agent history tìm thấy trong thư mục nhà của bot, không tính file khác. Lần chạy nền không có file transcript thì không được tính.
+- **Dung lượng của bot tách thành nhiều dòng**, ở menu tiêu đề của chat bot, menu dòng bot, cài đặt bot (Storage) và Session details: "This chat" (chỉ khi đang mở một chat), "Bot’s chats (số lượng)", "Workers (số lượng)", "Memory and files". Dòng gọn ở Feed và Bots chỉ ghi phần chat, ví dụ "1.9 MB chats".
+  - Host tính qua lệnh `bots.storage` (`src/main/bots/bot-storage.ts`), giữ kết quả 30 giây. Worker lấy từ sổ giao việc của Orca, không đoán theo thư mục. Worker chạy trong terminal, ở máy khác hoặc đã mất transcript thì ghi "not sized". Mỗi file chỉ tính một lần, là của worker hoặc của chat.
+  - Phần không đọc được ghi "—". Host cũ chỉ có dòng "Bot’s chats".
 - Mỗi phiên chỉ đọc lại khi agent bắt đầu hoặc xong một lượt, menu thì đọc lại nếu số cũ quá 1 phút. App giữ số đã đọc trong khóa `orca:sessionSizes`, gửi cả cho trang của host để hiện dung lượng của computer khác (`mobile/src/session-sizes/`). Computer mất kết nối thì hiện số cuối, mờ đi.
 - Không biết thì để trống, không ghi 0 MB. Không có dung lượng: terminal thường, file, phòng nhóm, phiên trên server mà computer nối tới, và thư mục workspace (tính được thì phải quét cả ổ đĩa).
 - Code dùng chung cho màn hình mới: `useSizeText` cho dòng, `SizeCaption` cho đầu menu.
 
 ### Model, mức suy luận và số token của mỗi lượt
-- **Đầu câu trả lời**: model và mức suy luận, ví dụ "Opus 5.6 · medium". **Cuối câu trả lời**, lượt nào cũng có: "Worked for 17s · Opus 5.6 · medium · 3.2k new · 2.4k out", thêm "subagents … new" nếu có agent phụ và "context …" khi ngữ cảnh từ 200k trở lên. Chạm để xem token mới, ghi vào cache, đọc lại từ cache, trả ra, số lượt gọi, agent phụ.
+- **Đầu câu trả lời**: model và mức suy luận, ví dụ "Opus 5.6 · medium". **Cuối câu trả lời**, lượt nào cũng có: "Worked for 17s · Opus 5.6 · medium · 3.2k new · 2.4k out", thêm "subagents … new" nếu có agent phụ, và luôn có "context 176k / 1M (18%)". Phần context màu vàng khi từ 200k, hoặc từ 80% cửa sổ. Chạm để xem token mới, ghi vào cache, đọc lại từ cache, trả ra, số lượt gọi, agent phụ.
 - **Dưới câu hỏi**: "~99 tokens". Đây luôn là ước tính theo số chữ, vì nhà cung cấp không báo riêng. Ảnh và file chỉ đếm số lượng.
 - **Lượt không do Harry hỏi** (agent khác, lịch, việc nền, Orca) ghi rõ ở dòng cuối.
-- **Session details**: tổng cả phiên, agent phụ tính riêng, nén ngữ cảnh và lượt gọi phụ (ước tính, có dấu "~"), độ dài ngữ cảnh hiện tại.
+- **Session details**: tổng cả phiên, agent phụ tính riêng, nén ngữ cảnh và lượt gọi phụ (ước tính, có dấu "~"), ngữ cảnh đã dùng trên cửa sổ hiện tại.
 - **Công tắc** "Show model and tokens in chat": trong Settings > Chat, trong bảng chi tiết của lượt và trong Session details. Mặc định bật (khóa `orca:nativeChatText`).
 - **Nguồn số liệu**: host đọc transcript qua lệnh `aiVault.turnTokens` (`src/main/ai-vault/turn-tokens/`). Nhiều dòng cùng `message.id` là một lượt gọi. Lượt gọi thuộc về lượt chat bắt đầu gần nhất trước nó, nên app luôn gửi một dãy lượt liền nhau tới lượt mới nhất. Host đọc tiếp phần mới của file, không đọc lại từ đầu.
+- **Kích thước cửa sổ** là số chính agent báo cho lượt đó, Orca lưu trong nhật ký chat (`contextUsage`); transcript không ghi số này. Không có báo cáo, hoặc vừa đổi model hay nén ngữ cảnh mà chưa đo lại, thì chỉ hiện phần đã dùng. Không đoán theo tên model.
 - **Lịch sử có trước khi mở bằng Orca** không có giờ chạy, nên dòng cuối không có "Worked for"; mốc của lượt là giờ của câu hỏi (`turn-token-keys.ts`).
 - Để trống khi không biết: host cũ, Pi, agent ACP, terminal. Desktop chưa có.
 - Code điện thoại: `mobile/src/session/native-chat/tokens/`, `mobile/src/session/details/SessionTokenGroups.tsx`.
@@ -133,6 +136,7 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 ### Thông tin session
 - Session ID xem và copy được, dung lượng MB, giờ của lần nhắn (prompt) cuối.
 - **Your prompts** (kiểu 9remote):
+  - Có cả tin của bot và agent khác (lời giao việc, tin gửi tiếp), kèm nhãn tên người gửi; phần khung Orca chèn được bỏ đi. Không có thông báo tự động của Orca. Tin của Harry không có nhãn. Host cũ chỉ liệt kê tin của Harry.
   - Nút danh sách ở đầu mọi màn hình chat, cả session lẫn bot.
   - Mỗi dòng có số thứ tự, giờ, prompt và dòng trả lời. Bấm để nhảy tới tin nhắn đó.
   - Có nút copy, và nút đưa prompt vào ô soạn để gửi lại (không tự gửi).

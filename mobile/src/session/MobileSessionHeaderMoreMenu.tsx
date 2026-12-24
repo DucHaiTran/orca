@@ -44,7 +44,7 @@ import { useRouteCapability } from '../worktree/execution-hosts/use-route-capabi
 import { useRouteHandoff } from '../navigation/route-handoff'
 import { useTitleMenuHistoryDelete } from './menu/use-title-menu-history-delete'
 import { agentPaneKeyOfTab } from './menu/session-menu-operations'
-import { SizeCaption } from '../session-sizes/SizeCaption'
+import { BotSizeCaption, SizeCaption } from '../session-sizes/SizeCaption'
 import { botSizeTarget, sessionSizeTarget } from '../session-sizes/size-targets'
 import { isOwnBotHome } from '../../../src/shared/bots/bot-home-of'
 
@@ -350,6 +350,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       ? controller.bulkCloseActions(tab.id)
       : controller.closeWithBulkActions(tab)
   const server = !workspaceOnPairedHost
+  const menuChatSize = sessionSizeTarget(hostId, agentPaneKeyOfTab(menuTab), server)
   return (
     <>
       <PullDownMenu
@@ -360,11 +361,12 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
           hostId ? (
             <>
               <HostCaption hostId={hostId} />
-              <SizeCaption target={sessionSizeTarget(hostId, agentPaneKeyOfTab(menuTab), server)} />
+              <SizeCaption target={menuChatSize} idOnly={Boolean(routeBot)} />
               {routeBot ? (
-                <SizeCaption
+                <BotSizeCaption
                   target={botSizeTarget(hostId, worktreeId, controller.worktreePath, server)}
                   botId={routeBot.bot.id}
+                  chat={menuChatSize}
                 />
               ) : null}
             </>

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   assistantReplyProse,
-  nativeChatTurnReplyPreviews
+  nativeChatTurnReplyPreviews,
+  projectAgentSessionConversationOutline
 } from './agent-session-conversation-outline'
+import type { AgentJournalRenderItem } from '../../journal/agent-session-journal-types'
 
 describe('assistantReplyProse', () => {
   it('leaves out code fenced with tildes, as with backticks', () => {
@@ -62,5 +64,56 @@ describe('nativeChatTurnReplyPreviews', () => {
     )
 
     expect(previews.get('turn-1')).toBe('P99 dropped by 40%.')
+  })
+})
+
+describe('projectAgentSessionConversationOutline', () => {
+  const said = (id: string, text: string, senders?: object[], orchestration?: object) =>
+    ({
+      itemId: id,
+      revision: 1,
+      sequence: Number(id),
+      observedAt: Number(id),
+      body: {
+        kind: 'message',
+        role: 'user',
+        blocks: [{ type: 'text', text }],
+        ...(senders
+          ? { from: { kind: 'agent', senders, orchestration: orchestration ?? null } }
+          : {})
+      }
+    }) as unknown as AgentJournalRenderItem
+  const by = (address: string, name: string | null) => ({
+    party: { address, terminalHandle: null, orcaSessionId: null },
+    name
+  })
+  const task =
+    'You are working inside Orca, a multi-agent IDE. You are a dispatched worker.\n\n=== TASK ===\nFix the header'
+  const items = [
+    said('1', task, [by('orca_session_id:bot', 'Orca Dev')], {
+      message: 'task',
+      runId: 'run_1',
+      taskId: 'task_1',
+      dispatchId: 'ctx_1'
+    }),
+    said('2', 'Typed by hand'),
+    said('3', 'Background task finished', [by('orca:background-task', null)]),
+    said('4', 'And the footer', [by('orca_session_id:bot', 'Orca Dev')])
+  ]
+  const listed = (options?: { agentMessages?: boolean }) =>
+    projectAgentSessionConversationOutline(items, [], undefined, undefined, options).map(
+      (entry) => [entry.itemId, entry.preview, entry.senders?.map(({ name }) => name)]
+    )
+
+  it('lists other agents’ messages in place, named and unframed, but never Orca’s own', () => {
+    expect(listed({ agentMessages: true })).toEqual([
+      ['1', 'Fix the header', ['Orca Dev']],
+      ['2', 'Typed by hand', undefined],
+      ['4', 'And the footer', ['Orca Dev']]
+    ])
+  })
+
+  it('lists only the person’s for a client that did not ask', () => {
+    expect(listed()).toEqual([['2', 'Typed by hand', undefined]])
   })
 })

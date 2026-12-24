@@ -14,6 +14,8 @@ import type { TurnWokenBy } from './turn-woken-by'
 
 /** From here every call re-reads so much that a fresh or compacted session is cheaper. */
 export const LONG_CONTEXT_TOKENS = 200_000
+/** Agents compact by themselves soon after this share of the window. */
+const NEARLY_FULL_PERCENT = 80
 
 const SNAPSHOT_DATE = /-20\d{6}$/
 
@@ -37,6 +39,31 @@ export function tokenUseWords({ tokens }: Pick<AiVaultTokenUse, 'tokens'>, t: Tr
     new: formatContextTokenCount(newTokens(tokens)),
     out: formatContextTokenCount(tokens.output)
   })
+}
+
+/** "176k / 1M (18%)", or "176k" where the agent never said how large its window is. */
+export function contextReadout(
+  tokens: number,
+  windowTokens?: number
+): { words: string; warning: 'long' | 'nearly-full' | null } {
+  const percent = windowTokens ? Math.round((tokens / windowTokens) * 100) : null
+  const used = formatContextTokenCount(tokens)
+  return {
+    // Unbroken, so a narrow screen moves it to the next line whole.
+    words:
+      windowTokens && percent !== null
+        ? `${used} / ${formatContextTokenCount(windowTokens)} (${percent}%)`.replaceAll(
+            ' ',
+            '\u00a0'
+          )
+        : used,
+    warning:
+      percent !== null && percent >= NEARLY_FULL_PERCENT
+        ? 'nearly-full'
+        : tokens >= LONG_CONTEXT_TOKENS
+          ? 'long'
+          : null
+  }
 }
 
 export function wokenByWords(by: TurnWokenBy, t: Translate): string {

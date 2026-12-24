@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { HostCaption } from '../../host-descriptors/HostVersionText'
 import type { SizeTarget } from '../../session-sizes/session-size-store'
-import { SizeCaption } from '../../session-sizes/SizeCaption'
+import { BotSizeCaption, SizeCaption } from '../../session-sizes/SizeCaption'
 import type { SessionMenuItem } from '../../session/menu/use-session-menu-actions'
 import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -41,7 +41,7 @@ export function RecentRowMenu({
     <View style={styles.menu}>
       <View style={styles.computer}>
         <HostCaption hostId={hostId} />
-        <SizeCaption target={sized} botId={botId} />
+        {botId ? <BotSizeCaption target={sized} botId={botId} /> : <SizeCaption target={sized} />}
       </View>
       {notes.map((note) => (
         <View key={note.id} style={styles.note}>

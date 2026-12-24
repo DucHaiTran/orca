@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Copy } from 'lucide-react-native'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
-import { ListGroup, ListRow } from '../../components/list/ListGroup'
+import { ListGroup, ListRow, SectionHeader } from '../../components/list/ListGroup'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useNow } from '../../hooks/use-now'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -10,6 +10,8 @@ import { formatTimeAgo } from '../../worktree/agent-lineage/agent-row-display'
 import { sessionLineSize } from '../../worktree/session-lines/session-line-meta'
 import { useMobileMessageTime } from '../native-chat/transcript/messages/use-mobile-message-time'
 import type { MobileSessionController } from '../use-mobile-session-controller'
+import { botHomeSizeTarget } from '../../bots/bot-size'
+import { useBotSizeRows } from '../../session-sizes/SizeCaption'
 import { sessionDetailsRead } from './mobile-session-sheet-reads'
 import { SessionTokenGroups } from './SessionTokenGroups'
 import { useSheetRead } from './use-sheet-read'
@@ -18,8 +20,13 @@ import { useSheetRead } from './use-sheet-read'
 export function MobileSessionDetailsSheet({ controller }: { controller: MobileSessionController }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
-  const { client, sessionSheet, setSessionSheet, copyMarkdownText } = controller
+  const { client, sessionSheet, setSessionSheet, copyMarkdownText, routeBot } = controller
   const request = sessionSheet?.kind === 'details' ? sessionSheet : null
+  const botSizes = useBotSizeRows(
+    request && routeBot
+      ? botHomeSizeTarget(routeBot.hostKey, routeBot.bot, controller.worktreePath)
+      : null
+  )
   // Kept through the close so the rows don't blank while the sheet slides away.
   const [shown, setShown] = useState(request)
   if (request && request !== shown) {
@@ -89,6 +96,18 @@ export function MobileSessionDetailsSheet({ controller }: { controller: MobileSe
           />
         ) : null}
       </ListGroup>
+      {routeBot && botSizes.length > 0 ? (
+        <>
+          <SectionHeader
+            title={t('session.details.botStorage', 'Kept by {{name}}', { name: routeBot.bot.name })}
+          />
+          <ListGroup>
+            {botSizes.map(({ key, label, value }) => (
+              <ListRow key={key} title={label} value={value} />
+            ))}
+          </ListGroup>
+        </>
+      ) : null}
       <SessionTokenGroups client={client} request={request ?? shown} />
     </BottomDrawer>
   )

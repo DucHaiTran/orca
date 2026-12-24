@@ -305,6 +305,7 @@ import {
   BotRoster,
   BotRunSendAgainParams,
   BotSessionStart,
+  BotStorageRead,
   BotTakeOverParams
 } from './bots-params'
 import {
@@ -1110,6 +1111,7 @@ import {
   BackgroundCommandParams,
   CommandsParams,
   ConversationCommandParams,
+  ConversationOutlineParams,
   FindParams,
   HandoffStatusParams,
   HistoryParams,
@@ -1395,7 +1397,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.continuationContext': ContinuationContextParams,
   'agentSession.continueInterrupted': ContinueInterruptedParams,
   'agentSession.conversationCommand': ConversationCommandParams,
-  'agentSession.conversationOutline': OptionsParams,
+  'agentSession.conversationOutline': ConversationOutlineParams,
   'agentSession.create': CreateParams,
   'agentSession.createSupport': CreateSupportParams,
   'agentSession.currentRequests': CurrentRequestsParams,
@@ -1644,6 +1646,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.slack.setUpApp': BotSlackSetUp,
   'bots.slack.setUpAppForAccount': BotSlackSetUpForAccount,
   'bots.slack.state': BotSlackBot,
+  'bots.storage': BotStorageRead,
   'bots.suggest': BotSuggest,
   'bots.suggestions.dismiss': BotSuggestionAct,
   'bots.suggestions.start': BotSuggestionAct,

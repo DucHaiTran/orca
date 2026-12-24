@@ -4,6 +4,7 @@ import type {
   AiVaultTurnTokensResult
 } from '../../../shared/ai-vault/contracts/ai-vault-turn-tokens'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
+import { agentReportedContextWindow } from '../../../shared/agent-session/conversation-context/structured-agent-session-context-usage'
 import { resolveSessionFilePath } from '../../native-chat/session-file-resolver'
 import { wslGatedReaddir } from '../../native-chat/transcript-filesystem/wsl-transcript-fs-access'
 import { resolveNativeChatTranscriptAgent } from '../../../shared/native-chat/native-chat-agent-support'
@@ -60,6 +61,20 @@ async function conversationLedgers(ref: TranscriptRef): Promise<ConversationLedg
   }
 }
 
+/** Only a chat's journal has it: transcripts never say how large the window is. */
+async function chatContextWindow(
+  chatSessionId: string,
+  host: StructuredAgentSessionHost | null
+): Promise<number | undefined> {
+  try {
+    const context = await (await host?.journalReads(chatSessionId))?.optionsContext(true)
+    return agentReportedContextWindow(context?.contextUsage)
+  } catch (error) {
+    console.warn('[ai-vault] could not read a chat context window:', error)
+    return undefined
+  }
+}
+
 /** What each turn of one session spent, from the transcripts its agent wrote. */
 export async function readAiVaultTurnTokens(
   args: AiVaultTurnTokensArgs,
@@ -77,5 +92,16 @@ export async function readAiVaultTurnTokens(
       console.warn('[ai-vault] could not read session tokens:', error)
     }
   }
-  return conversations.length > 0 ? assignTurnTokens(conversations, args.turns ?? []) : NOTHING
+  if (conversations.length === 0) {
+    return NOTHING
+  }
+  const result = assignTurnTokens(conversations, args.turns ?? [])
+  // A chat asking for its turns already holds their windows.
+  const contextWindowTokens =
+    'chatSessionId' in args && !args.turns?.length && result.session
+      ? await chatContextWindow(args.chatSessionId, host)
+      : undefined
+  return contextWindowTokens && result.session
+    ? { ...result, session: { ...result.session, contextWindowTokens } }
+    : result
 }

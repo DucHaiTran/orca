@@ -6,6 +6,7 @@ import {
   useOptionalRpcClientContext,
   type RpcClientContextValue
 } from '../transport/connection/rpc-client-context-contract'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { sessionLineSize } from '../worktree/session-lines/session-line-meta'
 import { reachesHost } from './reached-hosts'
 import { isReadingSize, readSize } from './session-size-reads'
@@ -119,8 +120,13 @@ export function useStoredSize(target: SizeTarget | null): {
   return { size, reading }
 }
 
-/** A list row's size, read as the row shows and again each turn; '' while unknown. */
+/** A list row's size, read as the row shows and again each turn; '' while unknown. A bot's says it
+ *  is its chats', since its menu lists more. */
 export function useSizeText(target: SizeTarget | null, turn?: number): string {
   useSizeReads(target ? [{ target, ...(turn ? { turn } : {}) }] : [])
-  return sessionLineSize(useStoredSize(target).size?.sizeBytes)
+  const t = useMobileTranslation()
+  const size = sessionLineSize(useStoredSize(target).size?.sizeBytes)
+  return size && target?.kind === 'bot'
+    ? t('session.size.botChats', '{{size}} chats', { size })
+    : size
 }

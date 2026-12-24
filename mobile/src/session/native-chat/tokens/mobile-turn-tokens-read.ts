@@ -37,7 +37,8 @@ const resultSchema: z.ZodType<AiVaultTurnTokensResult> = z.object({
       subagents: subagentsSchema,
       compactions: z.number(),
       unlisted: countsSchema.optional(),
-      contextTokens: z.number().optional()
+      contextTokens: z.number().optional(),
+      contextWindowTokens: z.number().optional()
     })
     .nullable()
 })

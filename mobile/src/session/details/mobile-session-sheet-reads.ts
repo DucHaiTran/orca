@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
 
@@ -31,7 +32,18 @@ const promptsSchema = z.object({
       preview: z.string(),
       imageCount: z.number(),
       at: z.number().optional(),
-      reply: z.string().optional()
+      reply: z.string().optional(),
+      /** Who sent it when that was not the person; empty where the computer does not know. */
+      senders: z
+        .array(
+          z.object({
+            name: z.string().nullable().catch(null),
+            party: z.object({ address: z.string() }),
+            agent: z.string().optional().catch(undefined)
+          })
+        )
+        .optional()
+        .catch([])
     })
   ),
   omittedEntries: z.number()
@@ -49,3 +61,13 @@ export const sessionPromptsRead = bindDeferredRpcOperation(
     read: rpcResultVariant('session-prompts', promptsSchema)
   })
 )
+
+/** Every prompt of a chat, other agents' too; an older computer refuses those and lists only the person's. */
+export async function readSessionPrompts(
+  client: RpcClient,
+  sessionId: string
+): Promise<MobileSessionPrompts> {
+  const read = (params: { sessionId: string; agentMessages?: boolean }) =>
+    sessionPromptsRead.request(client, params).then(sessionPromptsRead.interpret)
+  return read({ sessionId, agentMessages: true }).catch(() => read({ sessionId }))
+}

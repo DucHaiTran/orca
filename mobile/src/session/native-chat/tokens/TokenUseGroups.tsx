@@ -16,7 +16,7 @@ import {
   setNativeChatShowTokens,
   useNativeChatTextSettings
 } from '../preferences/native-chat-text-settings'
-import { LONG_CONTEXT_TOKENS, tokenModelWords } from './turn-token-words'
+import { contextReadout, tokenModelWords } from './turn-token-words'
 
 export function countRows(
   counts: AiVaultTokenCounts,
@@ -92,23 +92,31 @@ export function TokenUseGroup({
   )
 }
 
-export function ContextLengthRow({ tokens }: { tokens: number }): React.JSX.Element {
+export function ContextLengthRow({
+  tokens,
+  windowTokens
+}: {
+  tokens: number
+  windowTokens?: number
+}): React.JSX.Element {
   const t = useMobileTranslation()
   const colors = useMobileColors()
-  const long = tokens >= LONG_CONTEXT_TOKENS
+  const { words, warning } = contextReadout(tokens, windowTokens)
   return (
     <ListRow
       compactText
       title={t('chat.tokens.context', 'Context length')}
-      value={formatContextTokenCount(tokens)}
-      valueColor={long ? colors.statusAmberText : undefined}
+      value={words}
+      valueColor={warning ? colors.statusAmberText : undefined}
       subtitle={
-        long
-          ? t(
-              'chat.tokens.longContext',
-              'Long: every call reads it all again. Compact it or start a new session.'
-            )
-          : undefined
+        warning === 'nearly-full'
+          ? t('chat.tokens.nearlyFullContext', 'Nearly full. Compact it or start a new session.')
+          : warning
+            ? t(
+                'chat.tokens.longContext',
+                'Long: every call reads it all again. Compact it or start a new session.'
+              )
+            : undefined
       }
       subtitleLines={3}
     />

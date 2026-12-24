@@ -3,7 +3,23 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/exec
 import type { SizeTarget } from '../session-sizes/session-size-store'
 import { botSizeTarget, sessionSizeTarget } from '../session-sizes/size-targets'
 import { useSizeText } from '../session-sizes/use-session-size'
+import { botHomeWorktreeId, type HostBot } from './host-bots-read'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
+
+/** A bot's own size target from its `hostBotsKey`; null for a server's bot. */
+export function botHomeSizeTarget(
+  hostKey: string,
+  bot: Pick<HostBot, 'folderWorkspaceId'>,
+  path: string | null | undefined
+): SizeTarget | null {
+  const [hostId, executionHost = LOCAL_EXECUTION_HOST_ID] = hostKey.split('\n')
+  return botSizeTarget(
+    hostId,
+    botHomeWorktreeId(bot),
+    path,
+    executionHost !== LOCAL_EXECUTION_HOST_ID
+  )
+}
 
 /** A bot chat's size target from its `hostBotsKey`; null for a server's bot. */
 export function botChatSizeTarget(hostKey: string, chatId: string): SizeTarget | null {

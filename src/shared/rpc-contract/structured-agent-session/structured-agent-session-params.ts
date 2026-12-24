@@ -45,6 +45,10 @@ export const CommandsParams = lazyZodSchema(() =>
   OptionsParams.extend({ pickedAgent: PickedAgent.optional() }).strict()
 )
 
+export const ConversationOutlineParams = lazyZodSchema(() =>
+  OptionsParams.extend({ agentMessages: z.boolean().optional() }).strict()
+)
+
 export const RevealParams = lazyZodSchema(() =>
   OptionsParams.extend({
     botLinkTarget: BotLinkOpenTargetSchema.optional(),

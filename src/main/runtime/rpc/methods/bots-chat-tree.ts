@@ -5,7 +5,8 @@ import {
   BotChatAdoptContinuedHome,
   BotChatSearch,
   BotChatsOwn,
-  BotChatTreeRead
+  BotChatTreeRead,
+  BotStorageRead
 } from '../../../../shared/rpc-contract/bots-params'
 import {
   readSharedBotChatTreeParts,
@@ -15,6 +16,8 @@ import {
 import { readBotOwnWork } from '../../../bots/bot-own-chat-panes'
 import { runtimeBotChatSearchHost, searchBotChats } from '../../../bots/bot-chat-search-host'
 import { runtimeBotChats } from '../../../bots/bot-chat-session'
+import { readBotStorage } from '../../../bots/bot-storage'
+import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
 import { defineMethod, notShared } from '../core'
 import {
   botChatsOfPerson,
@@ -120,6 +123,19 @@ export const BOT_CHAT_TREE_METHODS = [
         withBotChatPeople(runtime, bot, view, viewer.person, hostWorkOf(parts)),
         context
       )
+    }
+  }),
+  defineMethod({
+    name: 'bots.storage',
+    ...notShared('workspace'),
+    params: BotStorageRead,
+    handler: async ({ homeWorkspaceId }, { runtime }) => {
+      runtime.bots.assertEnabled()
+      const bot = botOfHomeWorkspace(runtime.bots.list(), homeWorkspaceId)
+      if (!bot) {
+        throw new Error('bot_not_found')
+      }
+      return readBotStorage(runtime, bot)
     }
   }),
   // Each bot's own side chats, pane and title, so its row's line says what any of them is doing.

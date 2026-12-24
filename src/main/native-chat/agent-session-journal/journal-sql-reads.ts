@@ -60,8 +60,8 @@ export function journalSqlReads(
     forkBoundary: async (itemId, inheritedAnchor, compareSubmissions) =>
       (await read({ kind: 'fork-boundary', itemId, inheritedAnchor, compareSubmissions })).boundary,
     savedContent: async () => (await read({ kind: 'saved-content' })).content,
-    conversationOutline: async (budgetBytes) =>
-      (await read({ kind: 'conversation-outline', budgetBytes })).outline,
+    conversationOutline: async (budgetBytes, options) =>
+      (await read({ kind: 'conversation-outline', budgetBytes, options })).outline,
     requestFailure: async (requestKind, id) =>
       (await read({ kind: 'request-failure', requestKind, id })).snapshot,
     runningRequest: async (stopSettle, exit) =>

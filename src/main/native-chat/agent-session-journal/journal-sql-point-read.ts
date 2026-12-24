@@ -100,7 +100,7 @@ function read(
     case 'conversation-outline':
       return {
         kind: operation.kind,
-        ...readJournalDomainOutline(scope, operation.budgetBytes)
+        ...readJournalDomainOutline(scope, operation.budgetBytes, operation.options)
       }
     case 'request-failure':
     case 'running-request':

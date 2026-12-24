@@ -37,6 +37,11 @@ export const BotChatTreeRead = lazyZodSchema(() =>
 )
 export type BotChatTreeParams = z.infer<typeof BotChatTreeRead>
 
+/** What the bot whose home this is keeps on its host. */
+export const BotStorageRead = lazyZodSchema(() =>
+  z.object({ homeWorkspaceId: requiredString('Missing bot home') })
+)
+
 /** Every chat and worker of the bot matched on its host: names, last messages and, with the session
  *  index on, conversation text. */
 export const BotChatSearch = lazyZodSchema(() =>

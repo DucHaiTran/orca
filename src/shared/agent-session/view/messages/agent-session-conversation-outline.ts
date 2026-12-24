@@ -18,6 +18,10 @@ import { agentJournalSubmissionKey } from '../../journal/agent-session-journal-i
 import { dispatchWasWithdrawn } from '../../requests/structured-agent-session-dispatch-rejection'
 import { projectStructuredAgentSessionMessages } from '../structured-agent-session-message-projection'
 import { projectNativeChatTranscriptMessages } from '../../../native-chat/transcript/native-chat-transcript-projection'
+import { agentMessageBody } from './agent-message-display-text'
+import { isOrcaSystemSender } from '../../../orchestration/mailbox/background-wake-sender'
+import { findOrcaDispatchPreambleStart } from '../../../orchestration/workers/orca-dispatch-status-prompt'
+import type { AgentMessageSender } from '../../journal/agent-session-message-source'
 import { nativeChatTurnMembership } from '../../../native-chat/transcript/turns/native-chat-turn-membership'
 
 /** Cap previews on the host because the rail hides prose beyond two lines. */
@@ -36,6 +40,9 @@ export type AgentSessionConversationOutlineEntry = {
   turnKey?: string
   /** When it was sent; absent on older hosts. */
   at?: number
+  /** Who sent it, when that was not a person; empty where Orca did not record who. Only in an outline
+   *  asked for with `agentMessages`. */
+  senders?: readonly AgentMessageSender[]
   /** Reply prose; absent for no reply, an older host or omission to fit the reply. */
   reply?: string
 }
@@ -50,6 +57,12 @@ export type AgentSessionConversationOutline = {
   entries: AgentSessionConversationOutlineEntry[]
   /** Oldest entries left out because the whole list could not fit one reply. */
   omittedEntries: number
+}
+
+/** What else to list beside the messages a person sent. */
+export type AgentSessionConversationOutlineOptions = {
+  /** Also what other agents sent in: a worker's task, and mail. */
+  agentMessages?: boolean
 }
 
 export type NativeChatUserMessagePreview = { text: string; imageCount: number }
@@ -152,6 +165,33 @@ export function truncateOutlinePreview(text: string, maxChars: number): string {
   return text.slice(0, end).trimEnd()
 }
 
+/** Who sent a user row: undefined for a person, `orca` for one Orca wrote or a start this chat made. */
+function outlineSenders(
+  message: Pick<NativeChatMessage, 'from' | 'blocks' | 'restartContinuation' | 'agentStart'>
+): readonly AgentMessageSender[] | 'orca' | undefined {
+  if (message.restartContinuation || message.agentStart) {
+    return 'orca'
+  }
+  if (message.from) {
+    const agents = message.from.senders.filter(({ party }) => !isOrcaSystemSender(party.address))
+    return agents.length === 0 && message.from.senders.length > 0 ? 'orca' : agents
+  }
+  // A task kept without its record still opens with Orca's own framing.
+  const [block] = message.blocks
+  return block?.type === 'text' && findOrcaDispatchPreambleStart(block.text) !== -1 ? [] : undefined
+}
+
+function agentMessagePreview(
+  message: Pick<NativeChatMessage, 'role' | 'blocks' | 'from'>
+): NativeChatUserMessagePreview {
+  const { text, imageCount } = nativeChatUserMessagePreview(message)
+  const body = agentMessageBody(message)
+  return {
+    text: (body && assistantReplyProse([{ type: 'text', text: body }])) || text,
+    imageCount
+  }
+}
+
 /** Project the whole journal: neighbours decide whether a user row survives, and journal position sets its order. Leave previews uncut for the reply bound. */
 export function projectAgentSessionConversationOutline(
   items: readonly AgentJournalRenderItem[],
@@ -163,7 +203,10 @@ export function projectAgentSessionConversationOutline(
   facts?: {
     projectItems: (items: readonly AgentJournalRenderItem[]) => NativeChatMessage[]
     userPreview: (message: NativeChatMessage) => NativeChatUserMessagePreview
-  }
+    /** The row with its text uncut, which a task's framing can only be taken off of. */
+    wholeMessage?: (message: NativeChatMessage) => NativeChatMessage
+  },
+  { agentMessages = false }: AgentSessionConversationOutlineOptions = {}
 ): AgentSessionConversationOutlineEntry[] {
   const sequences = new Map<string, number>()
   for (const item of items) {
@@ -193,15 +236,21 @@ export function projectAgentSessionConversationOutline(
       stopped.has(message.id) ||
       message.role !== 'user' ||
       message.orcaNotice !== undefined ||
-      message.from !== undefined ||
+      (message.from !== undefined && !agentMessages) ||
       !nativeChatRowRendersContent(message.blocks)
     ) {
+      continue
+    }
+    const senders = agentMessages ? outlineSenders(message) : undefined
+    if (senders === 'orca') {
       continue
     }
     // An automation's run ticks by its automation's name, as its row reads.
     const preview = message.automationRun
       ? { text: message.automationRun.automation.name, imageCount: 0 }
-      : (facts?.userPreview(message) ?? nativeChatUserMessagePreview(message))
+      : senders
+        ? agentMessagePreview(facts?.wholeMessage?.(message) ?? message)
+        : (facts?.userPreview(message) ?? nativeChatUserMessagePreview(message))
     const turnKey = turnKeys[index]
     const reply = turnKey === undefined ? undefined : replies.get(turnKey)
     entries.push({
@@ -212,6 +261,7 @@ export function projectAgentSessionConversationOutline(
       imageCount: preview.imageCount,
       ...(message.timestamp === null ? {} : { at: message.timestamp }),
       ...(turnKey === undefined || turnKey === message.id ? {} : { turnKey }),
+      ...(senders ? { senders } : {}),
       ...(reply === undefined ? {} : { reply })
     })
   }
