@@ -6,29 +6,34 @@ import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { isFloatingWorkspaceWorktreeId } from '../../session/floating-workspace'
-import { parseWorkspaceKey } from '../../../../src/shared/workspace/identity/workspace-scope'
 import { useNow } from '../../hooks/use-now'
 import {
   clearRecentScreens,
   recentScreenKey,
   removeRecentRepo,
-  removeRecentScreen,
-  type RecentScreen
+  removeRecentScreen
 } from './recent-screens'
 import { useRecentItems } from './use-recent-items'
 import { RecentScreenRow, type RecentItem } from './RecentScreenRow'
 import {
   groupRecentItems,
   groupRecentRepos,
+  recentBotHomeName,
   splitRecentBots,
+  type RecentComputer,
   type RecentGroup
 } from './recent-repos'
 import { requestHostCheck, useOfflineHosts } from './host-offline-status'
 import { RecentHostOfflineLine } from './RecentHostOfflineLine'
-import { recentRowAgent, useRecentAgentReads } from './use-recent-agent-reads'
+import {
+  busiestAgentState,
+  recentAgentClosed,
+  recentRowAgent,
+  useRecentAgentReads
+} from './use-recent-agent-reads'
 import { useRecentRepoLookup } from './use-recent-repo-lookup'
 import {
+  recentComputerFoldKey,
   setRecentScreensView,
   toggleRecentFold,
   useRecentFolds,
@@ -40,13 +45,15 @@ import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
 import { useOpenRecentScreen } from './use-open-recent-screen'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import { requestHomeTab } from '../../home/home-tab-request'
+import { hasGitGraph } from './recent-git-graph'
 import { RecentQuickButtons } from './RecentQuickButtons'
 import { RecentRepoHeader } from './RecentRepoHeader'
 import { RecentComputerHeader } from './RecentComputerHeader'
 import { recentAfterClose, type RecentPending } from './recent-pending'
 import { recentRepoTarget, type RecentRepoTarget } from './recent-repo-target'
 import { useSessionMenuActions } from '../../session/menu/use-session-menu-actions'
-import { sessionTargetOf } from './recent-session-target'
+import { recentSessionMayBeOpen, sessionTargetOf } from './recent-session-target'
+import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
 
 export function RecentScreensSheet({
   visible,
@@ -91,11 +98,18 @@ export function RecentScreensSheet({
       return null
     }
     const key = recentScreenKey(item.entry)
+    const agent = recentRowAgent(agentReads, item.entry, nowMs)
+    const target = sessionTargetOf(item)
+    const closable =
+      target !== undefined &&
+      !(target.hostId in offlineHosts) &&
+      sessionMenu.reaches(target.hostId) &&
+      recentSessionMayBeOpen(item, recentAgentClosed(agentReads, item.entry))
     return (
       <RecentScreenRow
         key={key}
         item={item}
-        agent={recentRowAgent(agentReads, item.entry, nowMs)}
+        agent={agent}
         offline={item.entry.hostId in offlineHosts}
         nowMs={nowMs}
         expanded={menuKey === key}
@@ -110,7 +124,21 @@ export function RecentScreensSheet({
           setMenuKey(null)
           removeRecentScreen(item.entry)
         }}
-        sessionTarget={sessionTargetOf(item)}
+        sessionTarget={target}
+        onSwipeClose={
+          closable
+            ? (computer) => {
+                setMenuKey(null)
+                const known = agent ?? item.live?.agent
+                const bot = recentBotHomeName(target.hostId, target.worktreeId)
+                sessionMenu.askClose(target, {
+                  computer,
+                  ...(bot ? { bot } : {}),
+                  ...(known ? { state: agentDotState(known, nowMs) } : {})
+                })
+              }
+            : undefined
+        }
         sessionItems={(target, ownerName) =>
           sessionMenu.itemsFor(target, ownerName).map((menuItem) => ({
             ...menuItem,
@@ -174,6 +202,46 @@ export function RecentScreensSheet({
     return offline ? (
       <RecentHostOfflineLine key={hostId} hostId={hostId} since={offline.since} named={named} />
     ) : null
+  }
+  const renderComputer = ({ hostId, groups: rows }: RecentComputer<RecentItem>) => {
+    const foldKey = recentComputerFoldKey(hostId)
+    const folded = folds.includes(foldKey)
+    const shown = rows.flatMap((group) => group.items).filter((item) => item.entry.kind !== 'repo')
+    return (
+      <View key={hostId}>
+        <RecentComputerHeader
+          hostId={hostId}
+          folded={folded}
+          count={shown.length}
+          // Offline, its rows show no status either.
+          busiest={
+            folded && !(hostId in offlineHosts)
+              ? busiestAgentState(
+                  shown.map((item) => recentRowAgent(agentReads, item.entry, nowMs)),
+                  nowMs
+                )
+              : undefined
+          }
+          onOpen={() => openLater({ computer: hostId })}
+          onToggle={() => toggleRecentFold(foldKey)}
+        />
+        {offlineLine(hostId, false)}
+        {folded
+          ? null
+          : rows.map((group) =>
+              group.kind === 'repo' ? (
+                renderRepo(group, hostId)
+              ) : (
+                <View key={group.key}>
+                  <Text style={styles.groupHeader} numberOfLines={1}>
+                    {groupLabel(group, t)}
+                  </Text>
+                  {group.items.map(renderRow)}
+                </View>
+              )
+            )}
+      </View>
+    )
   }
   return (
     <BottomDrawer
@@ -252,27 +320,7 @@ export function RecentScreensSheet({
                     offlineLine(hostId, true)
                   )}
               {view === 'computer'
-                ? groups.map((computer) => (
-                    <View key={computer.hostId}>
-                      <RecentComputerHeader
-                        hostId={computer.hostId}
-                        onOpen={(hostId) => openLater({ computer: hostId })}
-                      />
-                      {offlineLine(computer.hostId, false)}
-                      {computer.groups.map((group) =>
-                        group.kind === 'repo' ? (
-                          renderRepo(group, computer.hostId)
-                        ) : (
-                          <View key={group.key}>
-                            <Text style={styles.groupHeader} numberOfLines={1}>
-                              {groupLabel(group, t)}
-                            </Text>
-                            {group.items.map(renderRow)}
-                          </View>
-                        )
-                      )}
-                    </View>
-                  ))
+                ? groups.map(renderComputer)
                 : view === 'bots'
                   ? [
                       split.bots.length > 0 ? (
@@ -312,19 +360,6 @@ export function RecentScreensSheet({
         </>
       )}
     </BottomDrawer>
-  )
-}
-
-/** The graph reads the workspace's checked-out branch; folders, bots and rooms have none. */
-function hasGitGraph(entry: RecentScreen): boolean {
-  return (
-    entry.kind !== 'bot' &&
-    entry.kind !== 'group' &&
-    entry.kind !== 'gitGraph' &&
-    // A server's Orca may predate the graph.
-    !entry.executionHost &&
-    !isFloatingWorkspaceWorktreeId(entry.targetId) &&
-    parseWorkspaceKey(entry.targetId)?.type !== 'folder'
   )
 }
 

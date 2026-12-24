@@ -4,6 +4,7 @@ import { hasSessionResumeCommand } from '../../../../src/shared/ai-vault/resume/
 import { useHostBotById } from '../../bots/host-bot-store'
 import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import type { Translate } from '../../i18n/mobile-i18n'
+import type { AgentDotState } from '../../worktree/agent-lineage/agent-row-display'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { useRpcClientContext } from '../../transport/connection/client-context'
@@ -28,7 +29,21 @@ export type SessionMenuItem = {
   onPress: () => void
 }
 
-type Step = { action: 'close' | 'delete'; stage: 1 | 2; target: SessionMenuTarget }
+/** What a one-dialog Close names beside the session. */
+type CloseFacts = {
+  computer: string
+  state?: AgentDotState
+  /** The bot whose home the session is in, where no owner is recorded. */
+  bot?: string
+}
+
+type Step = {
+  action: 'close' | 'delete'
+  stage: 1 | 2
+  target: SessionMenuTarget
+  /** Set where one dialog asks everything, as a swipe's. */
+  facts?: CloseFacts
+}
 
 /** What the two dialogs in a row say; the second names what is lost. */
 export type SessionMenuConfirm = {
@@ -50,11 +65,41 @@ export function useSessionBotOwnerName(botOwnerId: string | undefined): string |
   return bot?.name || t('session.menu.botFallbackName', 'a bot')
 }
 
+function closeLoss(t: Translate): string {
+  return t(
+    'session.menu.closeLoss',
+    'You lose: the running agent and anything it is doing right now, plus its terminal output. Unsent text in its prompt box is gone.'
+  )
+}
+
+function closeOnceCopy(title: string, facts: CloseFacts, owned: string, t: Translate) {
+  const { computer, state } = facts
+  const now =
+    state === 'working' || state === 'monitoring'
+      ? ` ${t('session.menu.closeRunning', 'It is running right now.')}`
+      : state === 'waiting' || state === 'blocked' || state === 'permission'
+        ? ` ${t('session.menu.closeWaiting', 'It is waiting for your answer.')}`
+        : ''
+  const where = t('session.menu.closeWhere', 'On {{computer}}.', { computer })
+  return {
+    title: t('session.menu.closeTitle', 'Close {{title}}?', { title }),
+    message: [
+      `${where}${now}${owned}`,
+      closeLoss(t),
+      t('session.menu.closeKeeps', 'Its history stays, so it can be resumed later.')
+    ].join('\n\n'),
+    confirmLabel: t('session.menu.closeAction', 'Close session')
+  }
+}
+
 function confirmCopy(step: Step, botName: string | null, t: Translate) {
   const { title } = step.target
   const owned = botName
     ? ` ${t('session.menu.botOwnsWarning', '{{bot}} owns this session and may still be using it.', { bot: botName })}`
     : ''
+  if (step.action === 'close' && step.facts) {
+    return closeOnceCopy(title, step.facts, owned, t)
+  }
   if (step.action === 'close') {
     return step.stage === 1
       ? {
@@ -64,10 +109,7 @@ function confirmCopy(step: Step, botName: string | null, t: Translate) {
         }
       : {
           title: t('session.menu.closeSureTitle', 'Really close it?'),
-          message: t(
-            'session.menu.closeLoss',
-            'You lose: the running agent and anything it is doing right now, plus its terminal output. Unsent text in its prompt box is gone.'
-          ),
+          message: closeLoss(t),
           confirmLabel: t('session.menu.closeAction', 'Close session')
         }
   }
@@ -136,6 +178,15 @@ export function useSessionMenuActions() {
     )
   }
 
+  /** Close session for a swipe: the menu's own close, asked once with everything it stops and loses. */
+  const askClose = (target: SessionMenuTarget, facts: CloseFacts) =>
+    setStep({ action: 'close', stage: 2, target, facts })
+
+  /** Whether an action could reach the session's computer now. */
+  const reaches = (hostId: string): boolean =>
+    ctx.getState(hostId) === 'connected' &&
+    ctx.getAllClients().some((candidate) => candidate.hostId === hostId)
+
   /** The items for one session; the caller adds Open, Copy path and the rest around them. */
   const itemsFor = (target: SessionMenuTarget, ownerName: string | null): SessionMenuItem[] => {
     const agentLike = target.kind === 'agent' && Boolean(target.agentType)
@@ -192,7 +243,7 @@ export function useSessionMenuActions() {
 
   const confirm: SessionMenuConfirm | null = step
     ? {
-        ...confirmCopy(step, botName, t),
+        ...confirmCopy(step, botName ?? step.facts?.bot ?? null, t),
         destructive: true,
         onCancel: () => setStep(null),
         onConfirm: () => {
@@ -217,5 +268,5 @@ export function useSessionMenuActions() {
       onCancel={() => confirm?.onCancel()}
     />
   )
-  return { itemsFor, confirm, element }
+  return { itemsFor, askClose, reaches, confirm, element }
 }

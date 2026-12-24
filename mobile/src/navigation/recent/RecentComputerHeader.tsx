@@ -1,52 +1,103 @@
-import { Pressable, Text } from 'react-native'
-import { ChevronRight, Monitor } from 'lucide-react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { ChevronDown, ChevronRight, Monitor } from 'lucide-react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { spacing } from '../../theme/mobile-theme'
+import { pressedStyle, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { HostNameLine } from '../../host-descriptors/HostVersionText'
+import { HostVersionText } from '../../host-descriptors/HostVersionText'
 import { useHostColor } from '../../host-descriptors/host-colors'
+import { agentStateLabel, type AgentDotState } from '../../worktree/agent-lineage/agent-row-display'
+import { RecentStatusDot } from './RecentStatusDot'
 import { useRecentHostName } from './use-recent-host-name'
 
-/** A computer's section: its color and the name it was paired under; a tap opens its page. */
+/** A computer's section: its name opens its page, the rest of the line folds its rows. */
 export function RecentComputerHeader({
   hostId,
-  onOpen
+  folded,
+  count,
+  busiest,
+  onOpen,
+  onToggle
 }: {
   hostId: string
-  onOpen: (hostId: string) => void
+  folded: boolean
+  /** How many rows a fold hides. */
+  count: number
+  /** What the folded rows most need you to know: one waits on you, else one is running. */
+  busiest?: AgentDotState
+  onOpen: () => void
+  onToggle: () => void
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const name = useRecentHostName(hostId)
   const color = useHostColor(hostId)
   const colors = useMobileColors()
+  const Chevron = folded ? ChevronRight : ChevronDown
+  const rowsLabel = t('recent.computer.rows', '{{name}}, {{total}} in Recent', {
+    name,
+    total: count
+  })
+  const state = folded ? busiest : undefined
   return (
-    <Pressable
-      style={({ pressed }) => [styles.header, pressed && styles.pressed]}
-      onPress={() => onOpen(hostId)}
-      accessibilityRole="button"
-      accessibilityLabel={t('recent.computer.open', 'Open {{name}}', { name })}
-    >
-      <Monitor size={16} color={color} strokeWidth={2.2} />
-      <HostNameLine hostId={hostId}>
-        <Text style={[styles.name, { color }]} numberOfLines={1}>
-          {name}
-        </Text>
-      </HostNameLine>
-      <ChevronRight size={16} color={colors.textSecondary} />
-    </Pressable>
+    <View style={styles.header}>
+      {/* Under the name rather than around it, so a screen reader can reach both. */}
+      <Pressable
+        style={({ pressed }) => [styles.fold, pressed && styles.foldPressed]}
+        onPress={onToggle}
+        accessibilityRole="button"
+        accessibilityLabel={state ? `${rowsLabel}, ${agentStateLabel(state, t)}` : rowsLabel}
+        accessibilityState={{ expanded: !folded }}
+        aria-expanded={!folded}
+      />
+      <View pointerEvents="none">
+        <Monitor size={16} color={color} strokeWidth={2.2} />
+      </View>
+      <View style={styles.nameLine} pointerEvents="box-none">
+        <Pressable
+          style={({ pressed }) => [styles.nameButton, pressed && pressedStyle]}
+          onPress={onOpen}
+          accessibilityRole="button"
+          accessibilityLabel={t('recent.computer.open', 'Open {{name}}', { name })}
+        >
+          <Text style={[styles.name, { color }]} numberOfLines={1}>
+            {name}
+          </Text>
+        </Pressable>
+        <View style={styles.version} pointerEvents="none">
+          <HostVersionText hostId={hostId} />
+        </View>
+      </View>
+      <View style={styles.trailing} pointerEvents="none">
+        {state ? <RecentStatusDot state={state} /> : null}
+        {folded ? <Text style={styles.count}>{count}</Text> : null}
+        <Chevron size={16} color={colors.textSecondary} />
+      </View>
+    </View>
   )
 }
 
-const stylesSheet = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingTop: spacing.lg
+    gap: spacing.xs,
+    minHeight: 44,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.sm
   },
-  pressed: { opacity: 0.6 },
-  name: { fontSize: 15, fontWeight: '700' }
+  fold: { ...StyleSheet.absoluteFill, borderRadius: 8 },
+  foldPressed: { backgroundColor: colors.translucentFill },
+  // Short of room, the version is cut before the name.
+  nameLine: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline' },
+  nameButton: {
+    flexShrink: 0,
+    maxWidth: '80%',
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.md
+  },
+  name: { fontSize: 15, fontWeight: '700' },
+  version: { flexShrink: 1, minWidth: 0 },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  count: { fontSize: 13, color: colors.textMuted }
 }))

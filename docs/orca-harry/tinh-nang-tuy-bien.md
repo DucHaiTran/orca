@@ -1,6 +1,6 @@
 # Orca Harry và Orca Dev: các tính năng đã tùy biến
 
-Cập nhật: 24/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+5** (versionCode 57, gói `com.stably.orca.mobile.four`).
+Cập nhật: 24/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+6** (versionCode 58, gói `com.stably.orca.mobile.four`).
 
 Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết mình đã sửa gì, nằm ở đâu, chỗ nào dễ xung đột.
 
@@ -84,6 +84,9 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 ### Thanh trên cùng của session và chat bot
 - Bấm vào tiêu đề (`MobileSessionTitleBlock.tsx`) để mở menu. Khi có tab đang mở, thanh không còn nút ⋯ hay nút hai gạch.
 - Ở chat bot, dòng đầu của menu là **Items**, kèm số mục cần trả lời. Chấm cam sau tiêu đề báo có mục đang chờ.
+- Trang một việc của bot, cài đặt bot và các trang con, trang quyền truy cập và Accounts tự vẽ nút Recent (`SheetHeaderPageContext`), nên app không còn vẽ bù màu vàng khi host mới.
+- Recent, tab By computer: chỉ nhấn vào tên computer mới mở computer đó, nhấn chỗ khác trên dòng thì thu gọn hoặc mở lại. App nhớ trạng thái này (chung khóa `orca:recentScreensView`). Khi thu gọn, dòng hiện số mục và dấu trạng thái nếu có phiên đang chạy hoặc đang chờ.
+- Recent, mọi tab: vuốt một dòng phiên từ phải sang trái để đóng phiên, có một popup xác nhận. Dòng không đóng được thì không vuốt được. Chiều trái sang phải còn để trống.
 - Nhấn giữ tin nhắn trong chat: **Select text** chọn ngay trên tin đang hiện, kéo được hai đầu, có Copy; **Select raw text** mở màn hình chữ thô như trước. Cần trang của host mới; tay kéo cần thêm app 0.0.81+5 trở lên.
 - Khi chưa mở tab nào, nút Items hoặc ⋯ vẫn còn, vì lúc đó tiêu đề không bấm được.
 - Hai bên thanh luôn chừa đủ chỗ cho số nút (`NavBar.tsx`), nên tiêu đề dài tự cắt bằng dấu "…" và không đè lên nút.

@@ -34,11 +34,14 @@ export type RecentRepoRow = {
   path?: string | null
   isMainWorktree?: boolean
   botHome?: unknown
+  /** The bot's name, on its home. */
+  bot?: string | null
   botOwner?: { botId?: string; released?: true } | null
 }
 
 const rootsByHost = new Map<string, ReadonlyMap<string, RecentRepoRoot>>()
 const botOwnersByHost = new Map<string, ReadonlyMap<string, string>>()
+const botHomesByHost = new Map<string, ReadonlyMap<string, string>>()
 
 /** Each repo's main checkout, else its first listed worktree; and which bot owns each worktree. */
 export function publishRecentRepoRows(
@@ -48,9 +51,13 @@ export function publishRecentRepoRows(
 ): void {
   const roots = new Map<string, RecentRepoRoot>()
   const owners = new Map<string, string>()
+  const homes = new Map<string, string>()
   for (const row of rows) {
     if (row.botOwner?.botId && !row.botOwner.released) {
       owners.set(row.worktreeId, row.botOwner.botId)
+    }
+    if (row.botHome && row.bot) {
+      homes.set(row.worktreeId, row.bot)
     }
     const repo = row.botHome ? null : repoOf(row)
     if (!repo) {
@@ -63,6 +70,7 @@ export function publishRecentRepoRows(
   }
   rootsByHost.set(hostId, roots)
   botOwnersByHost.set(hostId, owners)
+  botHomesByHost.set(hostId, homes)
 }
 
 export function recentRepoRoot(hostId: string, repo: string): RecentRepoRoot | undefined {
@@ -76,6 +84,11 @@ export function hasRecentRepoRoots(hostId: string): boolean {
 /** The bot that owns a worktree, once the host's list said so. */
 export function recentBotOwnerOf(hostId: string, worktreeId: string): string | undefined {
   return botOwnersByHost.get(hostId)?.get(worktreeId)
+}
+
+/** The name of the bot whose home a worktree is, once the host's list said so. */
+export function recentBotHomeName(hostId: string, worktreeId: string): string | undefined {
+  return botHomesByHost.get(hostId)?.get(worktreeId)
 }
 
 /** Where a row files in the grouped list: its repo, the bots, or the rest. */

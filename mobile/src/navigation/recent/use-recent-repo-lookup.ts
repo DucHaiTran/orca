@@ -35,6 +35,7 @@ function readRepoRows(worktrees: readonly unknown[]): RecentRepoRow[] {
         path: typeof r.path === 'string' ? r.path : null,
         isMainWorktree: r.isMainWorktree === true,
         botHome: r.botHome,
+        bot: typeof r.bot === 'string' ? r.bot : null,
         botOwner:
           owner && typeof owner.botId === 'string'
             ? {

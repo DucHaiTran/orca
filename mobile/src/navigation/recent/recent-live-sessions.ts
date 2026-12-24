@@ -34,6 +34,11 @@ export function publishRecentLiveSessions(
   }
 }
 
+/** Whether this app or page has read the host's open sessions, so one missing from them is closed. */
+export function knowsRecentLiveSessions(hostId: string): boolean {
+  return byHost.has(hostId)
+}
+
 export function useRecentLiveSessions(): readonly RecentLiveSession[] {
   return useSyncExternalStore(
     (listener) => {

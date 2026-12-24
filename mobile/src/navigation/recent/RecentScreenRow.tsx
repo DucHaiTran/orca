@@ -1,19 +1,12 @@
 import { Pressable, Text, View } from 'react-native'
 import {
-  Bot,
   Copy,
   EyeOff,
-  Folder,
-  FolderGit2,
   FolderInput,
   GitGraph,
-  History,
-  LayoutGrid,
-  MessagesSquare,
   MoreHorizontal,
   SquareArrowOutUpRight,
-  Sparkles,
-  SquareTerminal,
+  X,
   type LucideIcon
 } from 'lucide-react-native'
 import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
@@ -24,7 +17,6 @@ import { RecentBotFace } from './RecentBotFace'
 import { HostCaption } from '../../host-descriptors/HostVersionText'
 import { useHostColor } from '../../host-descriptors/host-colors'
 import { useRecentHostName } from './use-recent-host-name'
-import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { formatCommitTime } from '../../source-control/history/mobile-commit-time'
@@ -35,49 +27,16 @@ import { showToast } from '../../ui/components/Toast'
 import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
 import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import type { RecentLiveSession } from './recent-live-sessions'
-import type { RecentScreen, RecentScreenKind } from './recent-screens'
+import { KIND_ICON, kindLabel } from './recent-screen-kind'
+import type { RecentScreen } from './recent-screens'
 import { recentBotOwnerOf } from './recent-repos'
+import { SwipeRowActions, type SwipeRowAction } from '../../components/list/SwipeRowActions'
 import { SessionBotBadge } from '../../worktree/session-lines/SessionBotBadge'
 import {
   useSessionBotOwnerName,
   type SessionMenuItem,
   type SessionMenuTarget
 } from '../../session/menu/use-session-menu-actions'
-
-const KIND_ICON: Record<RecentScreenKind, LucideIcon> = {
-  agent: Sparkles,
-  terminal: SquareTerminal,
-  bot: Bot,
-  workspace: LayoutGrid,
-  files: Folder,
-  agentHistory: History,
-  gitGraph: GitGraph,
-  group: MessagesSquare,
-  repo: FolderGit2
-}
-
-function kindLabel(kind: RecentScreenKind, t: Translate): string {
-  switch (kind) {
-    case 'agent':
-      return t('recent.kind.agent', 'Agent')
-    case 'terminal':
-      return t('recent.kind.terminal', 'Terminal')
-    case 'bot':
-      return t('recent.kind.bot', 'Bot chat')
-    case 'workspace':
-      return t('recent.kind.workspace', 'Workspace')
-    case 'files':
-      return t('recent.kind.files', 'Files')
-    case 'agentHistory':
-      return t('recent.kind.agentHistory', 'Agent history')
-    case 'gitGraph':
-      return t('recent.kind.gitGraph', 'Git Graph')
-    case 'group':
-      return t('recent.kind.group', 'Bot group')
-    case 'repo':
-      return t('recent.kind.repo', 'Repository')
-  }
-}
 
 /** A row of the Recent list: what was opened here, or a session open on a host now. */
 export type RecentItem = {
@@ -112,6 +71,7 @@ export function RecentScreenRow({
   onOpen,
   onOpenGraph,
   onRemove,
+  onSwipeClose,
   sessionTarget,
   sessionItems
 }: {
@@ -127,6 +87,8 @@ export function RecentScreenRow({
   /** Absent where the row has no git branch of its own. */
   onOpenGraph?: () => void
   onRemove: () => void
+  /** Asks to close the session on this computer; absent where a swipe has nothing to close. */
+  onSwipeClose?: (computer: string) => void
   /** A session line's own menu items: resume, close and delete. */
   sessionTarget?: SessionMenuTarget
   sessionItems?: (target: SessionMenuTarget, ownerName: string | null) => SessionMenuItem[]
@@ -222,78 +184,95 @@ export function RecentScreenRow({
         ]
       : [])
   ]
+  const closeAction: SwipeRowAction | undefined = onSwipeClose
+    ? {
+        label: t('common.close', 'Close'),
+        accessibilityLabel: t('session.menu.closeAction', 'Close session'),
+        icon: X,
+        background: colors.statusRed,
+        foreground: colors.onStatusRed,
+        onPress: () => onSwipeClose(hostName)
+      }
+    : undefined
   return (
     <View style={[styles.card, expanded && styles.cardExpanded]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${kindLabel(entry.kind, t)}: ${entry.title}${place ? `, ${place}` : ''}`}
-        accessibilityState={{ disabled: offline }}
-        onPress={offline ? undefined : onOpen}
-        onLongPress={onToggleMenu}
-        delayLongPress={400}
-        style={({ pressed }) => [styles.row, pressed && !offline && pressedStyle]}
-      >
-        <View style={styles.dotSlot}>
-          {offline ? null : agent ? (
-            <RecentStatusDot state={agentDotState(agent, nowMs)} />
-          ) : live && !live.agent ? (
-            <SessionActivityDot active={false} />
-          ) : null}
-        </View>
-        <View style={[styles.iconSlot, offline && styles.offline]}>
-          {entry.kind === 'bot' && entry.botId ? (
-            <RecentBotFace name={entry.title} avatar={entry.botAvatar} />
-          ) : agentType ? (
-            <MobileAgentIcon
-              agentId={agentType}
-              size={20}
-              codeMode={live?.agent?.codeMode ?? entry.codeMode}
-            />
-          ) : (
-            <Icon
-              size={20}
-              color={entry.kind === 'files' ? colors.statusAmber : colors.textSecondary}
-              strokeWidth={2}
-            />
-          )}
-        </View>
-        <View style={[styles.body, offline && styles.offline]}>
-          <View style={styles.titleLine}>
-            <Text style={styles.title} numberOfLines={1}>
-              {entry.title}
-            </Text>
-            <SessionBotBadge botId={entry.kind === 'bot' ? undefined : botOwnerId} />
+      {/* A right swipe has nothing yet; it would be this row's `leading`. */}
+      <SwipeRowActions trailing={closeAction} trailingAsks>
+        {(guardPress, guardDragRelease) => (
+          <View style={closeAction && (expanded ? styles.rowOverExpanded : styles.rowOver)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${kindLabel(entry.kind, t)}: ${entry.title}${place ? `, ${place}` : ''}`}
+              accessibilityState={{ disabled: offline }}
+              onPress={offline ? undefined : guardPress(onOpen)}
+              onLongPress={onToggleMenu}
+              delayLongPress={400}
+              style={({ pressed }) => [styles.row, pressed && !offline && pressedStyle]}
+            >
+              <View style={styles.dotSlot}>
+                {offline ? null : agent ? (
+                  <RecentStatusDot state={agentDotState(agent, nowMs)} />
+                ) : live && !live.agent ? (
+                  <SessionActivityDot active={false} />
+                ) : null}
+              </View>
+              <View style={[styles.iconSlot, offline && styles.offline]}>
+                {entry.kind === 'bot' && entry.botId ? (
+                  <RecentBotFace name={entry.title} avatar={entry.botAvatar} />
+                ) : agentType ? (
+                  <MobileAgentIcon
+                    agentId={agentType}
+                    size={20}
+                    codeMode={live?.agent?.codeMode ?? entry.codeMode}
+                  />
+                ) : (
+                  <Icon
+                    size={20}
+                    color={entry.kind === 'files' ? colors.statusAmber : colors.textSecondary}
+                    strokeWidth={2}
+                  />
+                )}
+              </View>
+              <View style={[styles.body, offline && styles.offline]}>
+                <View style={styles.titleLine}>
+                  <Text style={styles.title} numberOfLines={1}>
+                    {entry.title}
+                  </Text>
+                  <SessionBotBadge botId={entry.kind === 'bot' ? undefined : botOwnerId} />
+                </View>
+                {place ? (
+                  <Text style={styles.subtitle} numberOfLines={1}>
+                    {entry.subtitle}
+                    {hostName ? (
+                      <Text style={[styles.hostName, { color: hostColor }]}>
+                        {entry.subtitle ? ` · ${hostName}` : hostName}
+                      </Text>
+                    ) : null}
+                  </Text>
+                ) : null}
+                {entry.at > 0 ? (
+                  <Text style={styles.stamp} numberOfLines={1}>
+                    {`${stampText(entry.at)} · ${formatCommitTime(entry.at, nowMs, t)}`}
+                  </Text>
+                ) : null}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('recent.more', 'More actions')}
+                hitSlop={8}
+                onPress={guardDragRelease(onToggleMenu)}
+                style={({ pressed }) => [
+                  styles.more,
+                  expanded && styles.moreOpen,
+                  pressed && pressedStyle
+                ]}
+              >
+                <MoreHorizontal size={18} color={colors.textSecondary} />
+              </Pressable>
+            </Pressable>
           </View>
-          {place ? (
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {entry.subtitle}
-              {hostName ? (
-                <Text style={[styles.hostName, { color: hostColor }]}>
-                  {entry.subtitle ? ` · ${hostName}` : hostName}
-                </Text>
-              ) : null}
-            </Text>
-          ) : null}
-          {entry.at > 0 ? (
-            <Text style={styles.stamp} numberOfLines={1}>
-              {`${stampText(entry.at)} · ${formatCommitTime(entry.at, nowMs, t)}`}
-            </Text>
-          ) : null}
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('recent.more', 'More actions')}
-          hitSlop={8}
-          onPress={onToggleMenu}
-          style={({ pressed }) => [
-            styles.more,
-            expanded && styles.moreOpen,
-            pressed && pressedStyle
-          ]}
-        >
-          <MoreHorizontal size={18} color={colors.textSecondary} />
-        </Pressable>
-      </Pressable>
+        )}
+      </SwipeRowActions>
       {expanded ? (
         <View style={styles.menu}>
           <View style={styles.computer}>
@@ -353,6 +332,9 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingRight: spacing.xs,
     minHeight: 56
   },
+  // Opaque even while pressed, so Close shows only where the row has slid away.
+  rowOver: { backgroundColor: colors.sheetSurface },
+  rowOverExpanded: { backgroundColor: colors.sheetGroup },
   dotSlot: { width: 20, alignItems: 'center' },
   iconSlot: { width: 30, alignItems: 'center', marginRight: spacing.sm },
   offline: { opacity: 0.4 },

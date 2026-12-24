@@ -1,4 +1,6 @@
 import type { SessionMenuTarget } from '../../session/menu/use-session-menu-actions'
+import { knowsRecentLiveSessions } from './recent-live-sessions'
+import { recentBotOwnerOf } from './recent-repos'
 import type { RecentItem } from './RecentScreenRow'
 
 /** A session line's menu target: agents and terminals with a pane, open or not. */
@@ -7,7 +9,8 @@ export function sessionTargetOf(item: RecentItem): SessionMenuTarget | undefined
   if ((entry.kind !== 'agent' && entry.kind !== 'terminal') || !entry.paneKey) {
     return undefined
   }
-  const botOwnerId = live?.botOwnerId ?? entry.botOwnerId
+  const botOwnerId =
+    live?.botOwnerId ?? entry.botOwnerId ?? recentBotOwnerOf(entry.hostId, entry.targetId)
   return {
     hostId: entry.hostId,
     worktreeId: entry.targetId,
@@ -19,4 +22,13 @@ export function sessionTargetOf(item: RecentItem): SessionMenuTarget | undefined
     // A row this phone opened may have closed since; Close then says so.
     open: true
   }
+}
+
+/** Not known to have closed: listed open now, or on a computer whose open sessions were never read here. */
+export function recentSessionMayBeOpen(item: RecentItem, closedInList: boolean): boolean {
+  const { entry, live } = item
+  return (
+    live !== undefined ||
+    (!closedInList && (Boolean(entry.executionHost) || !knowsRecentLiveSessions(entry.hostId)))
+  )
 }

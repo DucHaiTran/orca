@@ -28,7 +28,7 @@ function parse(raw: string | null): RecentScreensView {
 
 const NO_FOLDS: readonly string[] = []
 
-/** Repos folded in Bots first, by group key. */
+/** What is folded: repos in Bots first by group key, computers in By computer by `recentComputerFoldKey`. */
 function parseFolds(raw: string | null): readonly string[] {
   try {
     const value = raw ? (JSON.parse(raw) as { folded?: unknown }) : null
@@ -39,6 +39,11 @@ function parseFolds(raw: string | null): readonly string[] {
   } catch {
     return NO_FOLDS
   }
+}
+
+/** Its own prefix keeps a computer apart from a repo's group key. */
+export function recentComputerFoldKey(hostId: string): string {
+  return `computer\0${hostId}`
 }
 
 let view: RecentScreensView = DEFAULT_VIEW

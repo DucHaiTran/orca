@@ -59,17 +59,7 @@ export function recentRowAgent(
   if (!entry.targetId || entry.executionHost || (entry.kind !== 'bot' && !entry.paneKey)) {
     return undefined
   }
-  const newest = [homeWorktreeCountsKey(entry.hostId), hostWorktreeCatalogKey(entry.hostId)]
-    .flatMap((queryKey) => queryClient.getQueryCache().find({ queryKey, exact: true }) ?? [])
-    .filter(
-      (query) =>
-        query.state.data !== undefined &&
-        (query.isActive() || Date.now() - query.state.dataUpdatedAt < KEPT_READ_MS)
-    )
-    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]
-  const read = newest?.state.data as ListRead | undefined
-  const rows = read?.catalog?.worktrees ?? read?.worktrees ?? []
-  const agents = (rows.find((row) => row.worktreeId === entry.targetId)?.agents ?? []).filter(
+  const agents = (listedAgents(queryClient, entry) ?? []).filter(
     (agent) => agent.parentPaneKey === null
   )
   if (entry.paneKey) {
@@ -81,6 +71,44 @@ export function recentRowAgent(
       rowRank(agentDotState(a, nowMs)) - rowRank(agentDotState(b, nowMs)) ||
       b.updatedAt - a.updatedAt
   )[0]
+}
+
+/** An agent a current list read no longer has in its workspace: it closed since this phone opened it. */
+export function recentAgentClosed(queryClient: QueryClient, entry: RecentScreen): boolean {
+  if (entry.kind !== 'agent' || !entry.paneKey || entry.executionHost) {
+    return false
+  }
+  const agents = listedAgents(queryClient, entry)
+  return agents !== undefined && !agents.some((agent) => agent.paneKey === entry.paneKey)
+}
+
+/** The agents of the entry's workspace in the newest current read; undefined where none lists it. */
+function listedAgents(
+  queryClient: QueryClient,
+  entry: RecentScreen
+): readonly RuntimeWorktreeAgentRow[] | undefined {
+  const newest = [homeWorktreeCountsKey(entry.hostId), hostWorktreeCatalogKey(entry.hostId)]
+    .flatMap((queryKey) => queryClient.getQueryCache().find({ queryKey, exact: true }) ?? [])
+    .filter(
+      (query) =>
+        query.state.data !== undefined &&
+        (query.isActive() || Date.now() - query.state.dataUpdatedAt < KEPT_READ_MS)
+    )
+    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]
+  const read = newest?.state.data as ListRead | undefined
+  const rows = read?.catalog?.worktrees ?? read?.worktrees ?? []
+  return rows.find((row) => row.worktreeId === entry.targetId)?.agents
+}
+
+/** The state among a fold's rows worth showing on it: waiting on you, else running; undefined when all rest. */
+export function busiestAgentState(
+  agents: readonly (RuntimeWorktreeAgentRow | undefined)[],
+  nowMs: number
+): AgentDotState | undefined {
+  return agents
+    .flatMap((agent) => (agent ? [agentDotState(agent, nowMs)] : []))
+    .filter((state) => rowRank(state) < 2)
+    .sort((a, b) => rowRank(a) - rowRank(b))[0]
 }
 
 /** Waiting on you first, then working, then whatever changed last. */

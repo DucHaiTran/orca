@@ -4167,6 +4167,10 @@
       "continue": "Continue",
       "closeSureTitle": "Really close it?",
       "closeLoss": "You lose: the running agent and anything it is doing right now, plus its terminal output. Unsent text in its prompt box is gone.",
+      "closeRunning": "It is running right now.",
+      "closeWaiting": "It is waiting for your answer.",
+      "closeWhere": "On {{computer}}.",
+      "closeKeeps": "Its history stays, so it can be resumed later.",
       "closeAction": "Close session",
       "deleteTitle": "Delete the history of {{title}}?",
       "deleteMessage": "The conversation is deleted from its computer. If the session is open, it closes first.",
@@ -10650,6 +10654,7 @@
     "botOwned": "Bot session: {{bot}}",
     "computer": {
       "open": "Open {{name}}",
+      "rows": "{{name}}, {{total}} in Recent",
       "offline": "Offline",
       "offlineSince": "Offline since {{time}}",
       "reconnect": "Reconnect {{name}}"
