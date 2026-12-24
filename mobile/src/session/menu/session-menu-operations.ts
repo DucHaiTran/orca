@@ -49,7 +49,7 @@ type RawTab = {
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value ? value : undefined
 
-function paneKeyOf(tab: RawTab): string | null {
+export function paneKeyOf(tab: Pick<RawTab, 'id' | 'parentTabId' | 'leafId'>): string | null {
   const id = text(tab.id)
   const leafId = text(tab.leafId)
   if (!id || !leafId) {
@@ -165,11 +165,14 @@ export async function closeListedSession(
 /** Deletes the session's transcript through Agent history's own delete, closing it first. */
 export async function deleteListedSessionHistory(
   client: RpcClient,
-  target: SessionMenuTarget
+  target: SessionMenuTarget,
+  /** Closes the tab this screen shows, so the screen moves on as after any close. */
+  closeShown?: () => Promise<boolean>
 ): Promise<DeleteHistoryOutcome> {
-  const tab = target.open
-    ? await readSessionPaneTab(client, target.paneKey).catch(() => null)
-    : null
+  const tab =
+    target.open && !closeShown
+      ? await readSessionPaneTab(client, target.paneKey).catch(() => null)
+      : null
   const transcript = await resolveSessionTranscript(client, target)
   if (!transcript || !isAiVaultAgent(transcript.agent)) {
     return 'not-found'
@@ -178,12 +181,16 @@ export async function deleteListedSessionHistory(
     return 'host-update-required'
   }
   // A running agent would write its transcript again.
-  if (tab && (await closeListedSession(client, target, tab.tabId)) === 'failed') {
-    return 'failed'
+  const closed = closeShown
+    ? await closeShown()
+    : tab === null || (await closeListedSession(client, target, tab.tabId)) !== 'failed'
+  if (!closed) {
+    return 'close-failed'
   }
-  return deleteAgentTranscript(client, {
+  const outcome = await deleteAgentTranscript(client, {
     agent: transcript.agent,
     sessionId: transcript.sessionId,
     filePath: transcript.filePath
-  })
+  }).catch(() => 'failed' as const)
+  return outcome === 'deleted' || (!closeShown && !tab) ? outcome : 'closed-not-deleted'
 }

@@ -9,7 +9,10 @@ import {
 const LEAF = '7f0c3b8e-2d4a-4c1b-9e5f-0a1b2c3d4e5f'
 const PANE = `tab-1:${LEAF}`
 
-function fakeHost(closeRefused: boolean) {
+function fakeHost(
+  closeRefused: boolean,
+  deleted: unknown = { outcome: 'deleted', agent: 'claude' }
+) {
   const calls: string[] = []
   const results: Record<string, unknown> = {
     'session.tabs.listAll': {
@@ -36,7 +39,7 @@ function fakeHost(closeRefused: boolean) {
       filePath: '/home/me/.claude/projects/x/abc-123.jsonl'
     },
     'session.tabs.close': closeRefused ? { refused: true } : { closed: true },
-    'aiVault.deleteSession': { outcome: 'deleted', agent: 'claude' }
+    'aiVault.deleteSession': deleted
   }
   const client = {
     sendRequest: async (method: string) => {
@@ -67,8 +70,28 @@ describe('deleteListedSessionHistory', () => {
 
   it('deletes nothing when the session would not close', async () => {
     const { client, calls } = fakeHost(true)
-    expect(await deleteListedSessionHistory(client, target)).toBe('failed')
+    expect(await deleteListedSessionHistory(client, target)).toBe('close-failed')
     expect(calls).not.toContain('aiVault.deleteSession')
+  })
+
+  it('says the session closed when only its transcript could not be deleted', async () => {
+    const { client } = fakeHost(false, { outcome: 'failed', agent: 'claude', error: 'busy' })
+    expect(await deleteListedSessionHistory(client, target)).toBe('closed-not-deleted')
+  })
+
+  it('closes through the screen that shows the session, and deletes nothing if that fails', async () => {
+    const { client, calls } = fakeHost(false)
+    expect(await deleteListedSessionHistory(client, target, async () => false)).toBe('close-failed')
+    expect(calls).not.toContain('aiVault.deleteSession')
+    const closed: string[] = []
+    const close = async () => {
+      closed.push(...calls)
+      return true
+    }
+    expect(await deleteListedSessionHistory(client, target, close)).toBe('deleted')
+    expect(closed).not.toContain('aiVault.deleteSession')
+    expect(calls).toContain('aiVault.deleteSession')
+    expect(calls).not.toContain('session.tabs.close')
   })
 })
 

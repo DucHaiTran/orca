@@ -42,6 +42,8 @@ export type RecentScreen = {
   botOwnerId?: string
   /** A Claude chat in code mode, for its badge once the session is gone. */
   codeMode?: true
+  /** A pinned session whose history was deleted from here. */
+  deleted?: true
   at: number
 }
 
@@ -117,6 +119,7 @@ function readEntry(value: unknown): RecentScreen | null {
     ...(path ? { path } : {}),
     ...(agentType ? { agentType } : {}),
     ...(v.codeMode === true ? { codeMode: true as const } : {}),
+    ...(v.deleted === true ? { deleted: true as const } : {}),
     ...optional
   }
 }

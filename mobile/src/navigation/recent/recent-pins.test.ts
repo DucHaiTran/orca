@@ -117,3 +117,17 @@ it('puts a removed row back in its old place', async () => {
     ])
   )
 })
+
+it('drops a session whose history was deleted, but keeps its pin to say so', async () => {
+  const app = await launch()
+  app.recordRecentScreen(chat)
+  app.recordRecentScreen(files)
+  await app.pinRecentScreens([chat, files])
+  const { forgetDeletedSession } = await import('./forget-deleted-session')
+  forgetDeletedSession({ hostId: 'h', worktreeId: 'w-chat', paneKey: 'p1' })
+  await vi.waitFor(() => expect(stored('orca:recentPins')[0]?.deleted).toBe(true))
+  expect(stored('orca:recentPins').map((pin) => pin.deleted)).toEqual([true, undefined])
+  await vi.waitFor(() =>
+    expect(stored('orca:recentScreens').map((entry) => entry.title)).not.toContain('chat')
+  )
+})

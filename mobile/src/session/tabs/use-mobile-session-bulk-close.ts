@@ -197,6 +197,7 @@ export function useMobileSessionBulkClose(scope: MobileSessionCloseActionsModel)
     bulkCloseConfirm,
     tabStopConfirm,
     closeWithBulkActions,
+    keepsRunningOnClose,
     visibleTabs,
     activeMarkdownTab,
     activeFileTab,

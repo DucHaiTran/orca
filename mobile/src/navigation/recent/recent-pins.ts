@@ -85,11 +85,20 @@ export function unpinRecentScreen(entry: RecentScreen) {
   return change((held) => held.filter((pin) => !same(entry)(pin)))
 }
 
+/** Keeps the pin of a session whose history was deleted, to say so. */
+export function markRecentPinDeleted(entry: RecentScreen) {
+  return change((held) =>
+    held.some(same(entry))
+      ? held.map((pin) => (same(entry)(pin) ? { ...pin, deleted: true as const } : pin))
+      : held
+  )
+}
+
 /** Gives a pin the title and facts its screen was just opened with, for once it leaves Recent. */
 export function refreshRecentPin(entry: RecentScreen): void {
   void change((held) => {
     const known = held.find(same(entry))
-    const next = known && { ...known, ...entry, at: known.at }
+    const next = known && { ...known, ...entry, at: known.at, deleted: undefined }
     return next && JSON.stringify(next) !== JSON.stringify(known)
       ? // Its time alone is not worth a write; the Recent row has that.
         held.map((pin) => (pin === known ? { ...next, at: entry.at } : pin))

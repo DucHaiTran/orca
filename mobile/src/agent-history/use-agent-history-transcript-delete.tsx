@@ -41,6 +41,7 @@ export function useAgentHistoryTranscriptDelete(
         step.stage,
         step.session.title,
         t('agentHistory.delete.message', 'The conversation is deleted from its computer.'),
+        { agent: step.session.agent, chat: false },
         t
       )
     : null

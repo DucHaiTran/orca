@@ -42,6 +42,7 @@ import {
 import { AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY } from '../../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 import { useRouteHandoff } from '../navigation/route-handoff'
+import { useTitleMenuHistoryDelete } from './menu/use-title-menu-history-delete'
 import { isOwnBotHome } from '../../../src/shared/bots/bot-home-of'
 
 type Props = {
@@ -101,6 +102,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
     setRenderedTab(menu.tab)
   }
   const menuTab = menu.visible ? menu.tab : renderedTab
+  const historyDelete = useTitleMenuHistoryDelete(controller, menuTab)
   const workspaceOnPairedHost = useWorkspaceOnPairedHost()
   // Hosts that can't take a phone's rename leave the row out.
   const renamesChats = useRouteCapability(AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY)
@@ -345,20 +347,25 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
       ? controller.bulkCloseActions(tab.id)
       : controller.closeWithBulkActions(tab)
   return (
-    <PullDownMenu
-      visible={menu.visible}
-      anchorRef={anchorRef}
-      align={align}
-      header={hostId ? <HostCaption hostId={hostId} /> : null}
-      footer={browserProfileFooter}
-      // A builder, so a closed menu scans no tabs on the header's renders.
-      groups={() => [
-        botItems,
-        [...tabRows(), ...mobileSessionSheetActions(menuTab, controller, t), ...workerActions],
-        workspace,
-        menuTab ? closeActions(menuTab) : []
-      ]}
-      onClose={() => setHeaderMoreActionsTarget(null)}
-    />
+    <>
+      <PullDownMenu
+        visible={menu.visible}
+        anchorRef={anchorRef}
+        align={align}
+        header={hostId ? <HostCaption hostId={hostId} /> : null}
+        footer={browserProfileFooter}
+        // A builder, so a closed menu scans no tabs on the header's renders.
+        groups={() => [
+          botItems,
+          [...tabRows(), ...mobileSessionSheetActions(menuTab, controller, t), ...workerActions],
+          workspace,
+          menuTab ? closeActions(menuTab) : [],
+          // A group of its own, a separator away from Close session.
+          historyDelete.actions
+        ]}
+        onClose={() => setHeaderMoreActionsTarget(null)}
+      />
+      {historyDelete.element}
+    </>
   )
 }

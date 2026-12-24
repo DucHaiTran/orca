@@ -120,7 +120,7 @@ export function RecentScreensSheet({
         item={item}
         status={status}
         pinned={isPinned}
-        gone={isPinned && recentTargetGone(agentReads, item.entry)}
+        gone={isPinned && (item.entry.deleted ?? recentTargetGone(agentReads, item.entry))}
         offline={item.entry.hostId in offlineHosts}
         nowMs={nowMs}
         expanded={menuKey === key}

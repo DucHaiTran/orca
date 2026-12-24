@@ -195,6 +195,20 @@ export function removeRecentScreen(entry: RecentScreen): void {
   persistRecent()
 }
 
+/** Drops a session's rows, whether it was recorded as an agent or as a terminal. */
+export function forgetRecentSession(
+  session: Pick<RecentScreen, 'hostId' | 'targetId' | 'paneKey'>
+) {
+  recent = recent.filter(
+    (row) =>
+      row.hostId !== session.hostId ||
+      row.targetId !== session.targetId ||
+      row.paneKey !== session.paneKey
+  )
+  notify()
+  persistRecent()
+}
+
 /** Puts a removed row back at its own time, so in its old place. */
 export function restoreRecentScreen(entry: RecentScreen): void {
   recent = mergeRecentScreens([entry], recent)

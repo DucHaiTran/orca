@@ -97,6 +97,7 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Recent, mọi tab: vuốt một dòng phiên từ phải sang trái để đóng phiên, có một popup xác nhận. Dòng không đóng được thì không vuốt được.
 - Đóng phiên trên điện thoại dùng một cách gọi: **Close session** (chat agent, terminal có agent), **Close terminal** (terminal thường), **Close tab** (file, trang web, chat trong nhà của bot vì nó vẫn chạy tiếp). Popup dùng đúng chữ của nút (`close-words.ts`).
 - Nút đóng ở menu tiêu đề hỏi trước khi phiên đang chạy hoặc đang chờ; phiên nghỉ đóng luôn. **Close other tabs** nói bao nhiêu phiên sẽ dừng. Phiên của bot, hoặc phiên được agent khác giao việc, thì popup nói rõ. Menu dòng phiên và vuốt ở Recent luôn hỏi.
+- **Close and delete history** ở cuối menu tiêu đề: đóng phiên rồi xóa transcript, hỏi hai lần, chạm đúp không qua được cả hai. Đóng không được thì không xóa. Chỉ có khi transcript của agent xóa được, không có ở chat của bot. Dòng của phiên biến mất khỏi Recent, dòng đã ghim ở lại và báo không còn. Orca trên máy đó vẫn giữ một bản tin nhắn của chat trong cơ sở dữ liệu riêng.
 - Nhấn giữ tin nhắn trong chat: **Select text** chọn ngay trên tin đang hiện, kéo được hai đầu, có Copy; **Select raw text** mở màn hình chữ thô như trước. Cần trang của host mới; tay kéo cần thêm app 0.0.81+5 trở lên.
 - Khi chưa mở tab nào, nút Items hoặc ⋯ vẫn còn, vì lúc đó tiêu đề không bấm được.
 - Hai bên thanh luôn chừa đủ chỗ cho số nút (`NavBar.tsx`), nên tiêu đề dài tự cắt bằng dấu "…" và không đè lên nút.

@@ -16,6 +16,8 @@ type ContentProps = {
   /** `null` drops the Cancel button, for a notice that only needs acknowledging. */
   cancelLabel?: string | null
   destructive?: boolean
+  /** Swaps the buttons, so a double tap on the question before can't answer this one. */
+  confirmFirst?: boolean
   /** Optional for a notice, whose one button only dismisses. */
   onConfirm?: () => void
   /** The Cancel button's own answer, e.g. Decline; closing any other way calls only `onCancel`. */
@@ -45,6 +47,7 @@ export function ConfirmContent({
   confirmLabel,
   cancelLabel,
   destructive = false,
+  confirmFirst = false,
   onConfirm,
   onCancelPress,
   onCancel
@@ -63,7 +66,7 @@ export function ConfirmContent({
         ) : null}
         {details}
       </View>
-      <View style={styles.buttons}>
+      <View style={[styles.buttons, confirmFirst && styles.confirmFirst]}>
         {cancelLabel === null ? null : (
           <Pressable
             style={({ pressed }) => [styles.button, styles.cancelButton, pressed && styles.pressed]}
@@ -116,6 +119,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     gap: spacing.sm
   },
+  confirmFirst: { flexDirection: 'row-reverse' },
   button: {
     flex: 1,
     paddingVertical: spacing.sm + 2,

@@ -3,8 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useSessionMenuActions, type SessionMenuTarget } from './use-session-menu-actions'
 
 const close = vi.hoisted(() => vi.fn(async () => 'closed' as const))
-vi.mock('./session-menu-operations', () => ({ closeListedSession: close }))
-vi.mock('./transcript-delete-copy', () => ({}))
+const deleteHistory = vi.hoisted(() => vi.fn(async (): Promise<string> => 'deleted'))
+const forget = vi.hoisted(() => vi.fn())
+vi.mock('./session-menu-operations', () => ({
+  closeListedSession: close,
+  deleteListedSessionHistory: deleteHistory
+}))
+vi.mock('../../navigation/recent/forget-deleted-session', () => ({ forgetDeletedSession: forget }))
 vi.mock('lucide-react-native', () => ({ Bot: 'Bot', Terminal: 'Terminal', Trash2: 'T', X: 'X' }))
 vi.mock('../../components/sheets/ConfirmModal', () => ({ ConfirmModal: 'ConfirmModal' }))
 vi.mock('../../bots/host-bot-store', () => ({
@@ -38,10 +43,12 @@ let actions: ReturnType<typeof useSessionMenuActions>
 let renderer: ReactTestRenderer | undefined
 function Probe() {
   actions = useSessionMenuActions()
-  return null
+  return actions.element
 }
 beforeEach(() => {
   close.mockClear()
+  deleteHistory.mockClear()
+  forget.mockClear()
   act(() => {
     renderer = create(<Probe />)
   })
@@ -92,4 +99,58 @@ it('names a bot’s chat a tab that closes without stopping, and a shell a termi
     message: 'On Studio.\n\nYou lose: anything running in it right now, plus its output.',
     confirmLabel: 'Close terminal'
   })
+})
+
+/** As the sheet's button does: the confirm, then the cancel that closes it. */
+const pressConfirm = () =>
+  act(async () => {
+    const { onConfirm, onCancel } = renderer!.root.findByType('ConfirmModal' as never).props as {
+      onConfirm: () => void
+      onCancel: () => void
+    }
+    onConfirm()
+    onCancel()
+  })
+const chatTarget = { ...target, agentType: 'claude', botOwnerId: undefined }
+
+it('asks twice before it closes and deletes, and a cancel at either question does neither', async () => {
+  const ask = () =>
+    act(() => actions.askCloseAndDelete(chatTarget, { computer: 'Studio', state: 'working' }))
+  ask()
+  expect(actions.confirm?.title).toBe('Close “Fix login” and delete its history?')
+  expect(actions.confirm?.message).toContain('On Studio. It is running right now.')
+  act(() => actions.confirm!.onCancel())
+  expect(actions.confirm).toBeNull()
+
+  ask()
+  await pressConfirm()
+  expect(actions.confirm?.title).toBe('Really delete the transcript of Fix login?')
+  expect(actions.confirm?.message).toContain('goes to that computer’s Trash')
+  expect(actions.confirm?.message).toContain('Your code files are not touched.')
+  act(() => actions.confirm!.onCancel())
+  expect(actions.confirm).toBeNull()
+  expect(deleteHistory).not.toHaveBeenCalled()
+
+  ask()
+  await pressConfirm()
+  await pressConfirm()
+  expect(actions.confirm).toBeNull()
+  expect(deleteHistory).toHaveBeenCalledTimes(1)
+  expect(forget).toHaveBeenCalledWith(chatTarget)
+})
+
+it('keeps a session in Recent when its history was not deleted', async () => {
+  deleteHistory.mockResolvedValueOnce('closed-not-deleted')
+  act(() => actions.askCloseAndDelete(chatTarget, { computer: 'Studio' }))
+  await pressConfirm()
+  await pressConfirm()
+  expect(deleteHistory).toHaveBeenCalledTimes(1)
+  expect(forget).not.toHaveBeenCalled()
+})
+
+it('offers no delete for a bot’s own chat', () => {
+  const ids = (botChat: boolean) =>
+    actions.itemsFor({ ...chatTarget, botChat }, null).map(({ id }) => id)
+  expect(ids(false)).toContain('delete')
+  expect(ids(true)).not.toContain('delete')
 })
