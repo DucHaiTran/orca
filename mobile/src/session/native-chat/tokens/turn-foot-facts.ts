@@ -7,8 +7,8 @@ export type MobileNativeChatTurnFootFacts = {
   status: NativeChatTurnStatus | null
   /** Undefined while they are read. */
   tokens: AiVaultTurnTokens | undefined
-  /** The context window the agent reported for this turn; absent where it did not. */
-  contextWindow?: number
+  /** The context window the agent reported for this turn; undefined where it did not. */
+  contextWindow: number | undefined
   wokenBy?: TurnWokenBy
   /** The gap from what the row draws above it. */
   gap: number

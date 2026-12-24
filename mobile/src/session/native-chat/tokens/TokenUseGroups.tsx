@@ -118,7 +118,7 @@ export function ContextLengthRow({
               )
             : undefined
       }
-      subtitleLines={3}
+      subtitleLines={6}
     />
   )
 }

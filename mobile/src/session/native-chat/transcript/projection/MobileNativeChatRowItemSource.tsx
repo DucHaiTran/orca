@@ -160,6 +160,7 @@ export const MobileNativeChatRowContent = memo(function MobileNativeChatRowConte
           <MobileNativeChatTurnFoot
             status={turnFoot.status}
             tokens={turnFoot.tokens}
+            contextWindow={turnFoot.contextWindow}
             wokenBy={turnFoot.wokenBy}
             fontScale={props.fontScale ?? 1}
           />
