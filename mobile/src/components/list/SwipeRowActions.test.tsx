@@ -61,7 +61,7 @@ afterEach(() => {
   pan.offsets = []
 })
 
-function mount(onPress: () => void) {
+function mount(onPress: () => void, onRight?: () => void) {
   const action = {
     label: 'Close',
     accessibilityLabel: 'Close session',
@@ -72,7 +72,11 @@ function mount(onPress: () => void) {
   }
   act(() => {
     renderer = create(
-      <SwipeRowActions trailing={action} trailingAsks>
+      <SwipeRowActions
+        leading={onRight && { ...action, label: 'Remove', onPress: onRight }}
+        trailing={action}
+        runsOnRelease
+      >
         {() => null}
       </SwipeRowActions>
     )
@@ -102,4 +106,16 @@ it('asks only past the line, however fast the flick, and always springs the row 
   expect([ask.mock.calls.length, offset.value]).toEqual([0, 0])
   swipe(-120)
   expect([ask.mock.calls.length, offset.value]).toEqual([1, 0])
+})
+
+it('runs only the side it was swiped to', () => {
+  const close = vi.fn()
+  const remove = vi.fn()
+  const offset = mount(close, remove)
+  swipe(100)
+  expect([close.mock.calls.length, remove.mock.calls.length, offset.value]).toEqual([0, 0, 0])
+  swipe(120)
+  expect([close.mock.calls.length, remove.mock.calls.length, offset.value]).toEqual([0, 1, 0])
+  swipe(-120)
+  expect([close.mock.calls.length, remove.mock.calls.length, offset.value]).toEqual([1, 1, 0])
 })

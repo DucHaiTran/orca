@@ -56,6 +56,8 @@ export const TERMINAL_SETTINGS_STORAGE_KEYS = [
 /** What the shell sends an open page again when it changes in the app. */
 export const SHELL_PUSHED_STORAGE_KEYS = [
   ...TERMINAL_SETTINGS_STORAGE_KEYS,
+  /** So a page left open under the app's own Recent does not write an old list back. */
+  'orca:recentPins',
   HOST_OFFLINE_STORAGE_KEY,
   HOST_VERSIONS_STORAGE_KEY
 ] as const
@@ -99,6 +101,8 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   'orca:nativeChat:recentMentions',
   /** The top bar's Recent list: screens opened on this device, newest first. */
   'orca:recentScreens',
+  /** Recent's pinned rows; apart from the list, which an older host's page rewrites without them. */
+  'orca:recentPins',
   /** Whether Recent files its rows under their repos or lists one timeline. */
   'orca:recentScreensView',
   HOST_OFFLINE_STORAGE_KEY,
@@ -129,6 +133,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:browserViewModes',
   'orca:nativeChat:recentMentions',
   'orca:recentScreens',
+  'orca:recentPins',
   'orca:recentScreensView',
   HOST_OFFLINE_STORAGE_KEY,
   HOST_VERSIONS_STORAGE_KEY,

@@ -5,6 +5,7 @@ import {
   subscribeMirroredKey
 } from '../../storage/mirrored-storage-keys'
 import { recentRepoOf } from './recent-repos'
+import { refreshRecentPin } from './recent-pins'
 import {
   mergeRecentScreens,
   parseRecentScreens,
@@ -92,6 +93,7 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
     ...(repo ? { repo } : {}),
     at: entry.at ?? Date.now()
   }
+  refreshRecentPin(stamped)
   const top = recent[0]
   // Re-opening what is already on top only refreshes its time; a renamed tab takes its new facts.
   if (top && recentScreenKey(top) === key && sameFacts(top, stamped)) {
@@ -189,6 +191,13 @@ export function fileRecentScreensUnderRepos(hostId: string): void {
 export function removeRecentScreen(entry: RecentScreen): void {
   const key = recentScreenKey(entry)
   recent = recent.filter((row) => recentScreenKey(row) !== key)
+  notify()
+  persistRecent()
+}
+
+/** Puts a removed row back at its own time, so in its old place. */
+export function restoreRecentScreen(entry: RecentScreen): void {
+  recent = mergeRecentScreens([entry], recent)
   notify()
   persistRecent()
 }

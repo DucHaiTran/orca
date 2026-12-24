@@ -43,7 +43,15 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
   - Dòng "Offline since …" kèm nút Reconnect; mọi dòng của computer đó mờ đi, không mở được, và tự sáng lại khi kết nối lại. Menu ⋯ của dòng mờ chỉ còn Copy và Remove.
   - Chỉ coi là offline sau 5 giây mất kết nối (10 giây nếu từ lúc mở app chưa kết nối được lần nào). Giờ điện thoại ngủ không tính (`host-offline-track.ts`).
   - App theo dõi kết nối (`HostOfflineTracker.tsx`) rồi chia sẻ cho trang của host qua khóa `orca:hostOffline`, gồm cả tên các computer. Trang chỉ ghi vào khóa này để nhờ app kết nối lại.
-- **Chấm ở đầu dòng là trạng thái session**: xanh khi đang chạy, xám khi nghỉ, dấu hỏi khi chờ trả lời. Màu của computer chỉ còn ở tên. Trạng thái lấy từ danh sách mà Home hoặc trang computer đang đọc sẵn (`use-recent-agent-reads.ts`), không hỏi thêm host; dữ liệu cũ quá 1 phút thì không hiện chấm.
+- **Chấm ở đầu dòng là trạng thái session**: xanh khi đang chạy, xám khi nghỉ, dấu hỏi cam khi chờ trả lời. Màu của computer chỉ còn ở tên. **Chấm cam cạnh tên bot** là chuyện khác: bot có Item đang chờ Harry, giống chấm ở đầu trang chat.
+  - Mở Recent từ màn hình nào cũng có trạng thái: khi bảng mở, `RecentHostReads.tsx` đọc danh sách của từng computer đang kết nối (10 giây một lần, danh sách bot 20 giây), đóng bảng thì thôi. Không gọi computer đang mất kết nối. Dữ liệu quá 1 phút hoặc chưa đọc được thì để trống.
+  - Trang của host chỉ nói chuyện được với computer của nó, nên nó nhờ app đọc các computer còn lại qua khóa `orca:hostOffline` (`watch`, `statuses`; app đọc trong `RecentStatusRelay.tsx`). App cũ không trả lời thì các dòng đó để trống.
+  - Dòng bot hiện ảnh đại diện thật (`RecentBotPicture.tsx`), chữ cái chỉ hiện lúc ảnh chưa tải xong hoặc ảnh tải lên của bot ở computer khác.
+  - Trang tính màu computer từ mọi computer đã ghép, như app; trước đây nó chỉ biết một computer nên hai máy có thể trùng màu.
+- **Ghim (Pin)**: chỉ trong menu ⋯ của dòng và của repo. Dòng ghim nằm ở nhóm **Pinned** trên cùng của cả ba tab, có dấu ghim, theo thứ tự ghim, không lặp lại bên dưới. Repo ghim thì các dòng của nó đi theo.
+  - Lưu ở khóa riêng `orca:recentPins` (`recent-pins.ts`) nên xóa lịch sử, giới hạn 50 dòng và trang của host cũ không làm mất. Tối đa 16.000 ký tự, đầy thì báo.
+  - Workspace đã bị xóa thì dòng mờ đi, ghi "No longer on this computer", chỉ còn bỏ ghim và chép. Chat được mở tiếp vẫn là dòng ghim cũ; agent trong terminal mở tiếp thì là dòng mới vì terminal đổi mã.
+- **Vuốt trái sang phải: Remove from recent**, nền xám, không hỏi, có **Undo** 10 giây trả dòng về chỗ cũ. Không đóng phiên. Phiên còn mở thì dòng vẫn được liệt kê và app báo "Still listed: its session is open". Dòng ghim và dòng chưa được ghi vào Recent không vuốt được hướng này.
 
 ### Phần app vẽ bù cho Orca cũ hoặc bản gốc
 - Nút do app vẽ thêm lên trang của host có **màu vàng**: nút Recent, nút Remove image và bộ đếm n / N khi xem ảnh. Nút do trang tự vẽ giữ màu thường.

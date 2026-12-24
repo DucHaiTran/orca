@@ -192,6 +192,11 @@ export function readListedHostBots(key: string): readonly PhoneBot[] {
 }
 
 /** The listing key this exact bot object was published under; copies have none. */
+/** How many of a bot's items wait for you, as its host last listed it. */
+export function readHostBotNeedsYou(key: string, botId: string): number {
+  return entries.get(key)?.needsYou[botId] ?? 0
+}
+
 export function hostKeyOfBot(bot: object): string | undefined {
   return botHostKeys.get(bot)
 }

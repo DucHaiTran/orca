@@ -10647,7 +10647,8 @@
     "group": {
       "bots": "Bots",
       "other": "Other",
-      "rest": "Sessions and screens"
+      "rest": "Sessions and screens",
+      "pinned": "Pinned"
     },
     "removeRepo": "Remove repo from recent",
     "repoMore": "Repo actions",
@@ -10658,7 +10659,18 @@
       "offline": "Offline",
       "offlineSince": "Offline since {{time}}",
       "reconnect": "Reconnect {{name}}"
-    }
+    },
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "gone": "No longer on this computer",
+    "removeShort": "Remove",
+    "removed": "Removed from Recent",
+    "removedStillOpen": "Still listed: its session is open",
+    "undo": "Undo",
+    "pinsFull": "No room for more pins. Unpin one first.",
+    "pinFailed": "Could not save the pin",
+    "clearKeepsPins": "Pinned rows are kept.",
+    "itemsNeedYou": "Items need you"
   },
   "agent": {
     "codeMode": "Code mode"

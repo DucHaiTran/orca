@@ -1,5 +1,7 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useKnownHostIds } from '../navigation/recent/host-offline-status'
 import { loadHosts, peekHosts } from '../host-catalog/host-store'
+import { Platform } from 'react-native'
 import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
 import {
   HOST_PALETTE,
@@ -53,6 +55,12 @@ export function useHostColor(hostId: string): string {
       void refreshSlots()
     }
   }, [listed])
-  const slot = known.get(hostId) ?? hostColorSlot(hostId)
+  // A page's own list holds one computer, so two that share a slot would look alike there.
+  const pairedIds = useKnownHostIds()
+  const paired = useMemo(
+    () => (Platform.OS === 'web' && pairedIds ? assignHostColorSlots(pairedIds.split('\n')) : null),
+    [pairedIds]
+  )
+  const slot = paired?.get(hostId) ?? known.get(hostId) ?? hostColorSlot(hostId)
   return HOST_PALETTE[slot]![scheme]
 }

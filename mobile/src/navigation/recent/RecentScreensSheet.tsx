@@ -11,24 +11,26 @@ import {
   clearRecentScreens,
   recentScreenKey,
   removeRecentRepo,
-  removeRecentScreen
+  type RecentScreen
 } from './recent-screens'
 import { useRecentItems } from './use-recent-items'
 import { RecentScreenRow, type RecentItem } from './RecentScreenRow'
-import {
-  groupRecentItems,
-  groupRecentRepos,
-  recentBotHomeName,
-  splitRecentBots,
-  type RecentComputer,
-  type RecentGroup
-} from './recent-repos'
+import { recentBotHomeName, type RecentComputer, type RecentGroup } from './recent-repos'
+import { recentGroupLabel, RecentRows } from './RecentRows'
+import { RecentHostReads } from './RecentHostReads'
+import { recentHostsToRead } from './recent-hosts-to-read'
+import { recentRowStatus } from './recent-row-status'
+import { arrangeRecentPins, recentRepoEntries } from './recent-pin-arrange'
+import { recentPinKey, useRecentPins } from './recent-pins'
+import { useRecentRowChanges } from './use-recent-row-changes'
+import { useAskForStatuses } from './use-ask-for-statuses'
+import { ToastHost } from '../../ui/components/Toast'
 import { requestHostCheck, useOfflineHosts } from './host-offline-status'
 import { RecentHostOfflineLine } from './RecentHostOfflineLine'
 import {
   busiestAgentState,
   recentAgentClosed,
-  recentRowAgent,
+  recentTargetGone,
   useRecentAgentReads
 } from './use-recent-agent-reads'
 import { useRecentRepoLookup } from './use-recent-repo-lookup'
@@ -40,7 +42,6 @@ import {
   useRecentScreensView
 } from './recent-screens-view'
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
-import type { Translate } from '../../i18n/mobile-i18n'
 import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
 import { useOpenRecentScreen } from './use-open-recent-screen'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
@@ -53,7 +54,6 @@ import { recentAfterClose, type RecentPending } from './recent-pending'
 import { recentRepoTarget, type RecentRepoTarget } from './recent-repo-target'
 import { useSessionMenuActions } from '../../session/menu/use-session-menu-actions'
 import { recentSessionMayBeOpen, sessionTargetOf } from './recent-session-target'
-import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
 
 export function RecentScreensSheet({
   visible,
@@ -64,7 +64,8 @@ export function RecentScreensSheet({
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  const items = useRecentItems()
+  const pins = useRecentPins()
+  const items = useRecentItems(pins)
   const open = useOpenRecentScreen()
   const [menuKey, setMenuKey] = useState<string | null>(null)
   const [pending, setPending] = useState<RecentPending | null>(null)
@@ -81,24 +82,32 @@ export function RecentScreensSheet({
   const view = useRecentScreensView()
   const folds = useRecentFolds()
   const repoReads = useRecentRepoLookup(items, visible && view !== 'flat')
-  const groups = useMemo(() => (repoReads >= 0 ? groupRecentItems(items) : []), [items, repoReads])
-  const split = useMemo(() => splitRecentBots(items), [items])
-  const repos = useMemo(
-    () => (repoReads >= 0 ? groupRecentRepos(split.rest) : []),
-    [split.rest, repoReads]
+  // `repoReads` counts the lists that named repos since, which the grouping below reads.
+  const { pinned, rest } = useMemo(
+    () => (repoReads >= 0 ? arrangeRecentPins(items, pins) : { pinned: [], rest: [] }),
+    [items, pins, repoReads]
   )
+  const reads = useMemo(
+    () => recentHostsToRead([...items.map((item) => item.entry), ...pins]),
+    [items, pins]
+  )
+  const shownHosts = reads.hostIds
+  useAskForStatuses(visible)
   const openLater = (entry: RecentPending) => {
     setPending(entry)
     onClose()
   }
   const sessionMenu = useSessionMenuActions()
   const hasRecorded = items.some((item) => item.recorded)
+  const pinKeys = new Set(pins.map(recentPinKey))
+  const { togglePin, removeWithUndo } = useRecentRowChanges(() => setMenuKey(null))
   const renderRow = (item: RecentItem) => {
     if (item.entry.kind === 'repo') {
       return null
     }
     const key = recentScreenKey(item.entry)
-    const agent = recentRowAgent(agentReads, item.entry, nowMs)
+    const status = recentRowStatus(agentReads, item.entry, nowMs)
+    const isPinned = pinKeys.has(recentPinKey(item.entry))
     const target = sessionTargetOf(item)
     const closable =
       target !== undefined &&
@@ -109,7 +118,9 @@ export function RecentScreensSheet({
       <RecentScreenRow
         key={key}
         item={item}
-        agent={agent}
+        status={status}
+        pinned={isPinned}
+        gone={isPinned && recentTargetGone(agentReads, item.entry)}
         offline={item.entry.hostId in offlineHosts}
         nowMs={nowMs}
         expanded={menuKey === key}
@@ -120,21 +131,18 @@ export function RecentScreensSheet({
             ? () => openLater({ ...item.entry, kind: 'gitGraph', paneKey: undefined })
             : undefined
         }
-        onRemove={() => {
-          setMenuKey(null)
-          removeRecentScreen(item.entry)
-        }}
+        onRemove={() => removeWithUndo(item)}
+        onTogglePin={() => togglePin([item.entry], isPinned)}
         sessionTarget={target}
         onSwipeClose={
           closable
             ? (computer) => {
                 setMenuKey(null)
-                const known = agent ?? item.live?.agent
                 const bot = recentBotHomeName(target.hostId, target.worktreeId)
                 sessionMenu.askClose(target, {
                   computer,
                   ...(bot ? { bot } : {}),
-                  ...(known ? { state: agentDotState(known, nowMs) } : {})
+                  ...(status.state ? { state: status.state } : {})
                 })
               }
             : undefined
@@ -154,7 +162,7 @@ export function RecentScreensSheet({
   const renderRepo = (
     group: RecentGroup<RecentItem>,
     hostId: string | null,
-    fold?: { folded: boolean; onToggle: () => void }
+    fold?: { folded: boolean; onToggle: () => void; pin?: RecentScreen }
   ) => {
     const key = `repo\0${hostId ?? ''}\0${group.key}`
     const target = recentRepoTarget(
@@ -174,7 +182,7 @@ export function RecentScreensSheet({
     return (
       <RecentRepoHeader
         key={group.key}
-        label={groupLabel(group, t)}
+        label={recentGroupLabel(group, t)}
         count={group.items.filter((item) => item.entry.kind !== 'repo').length}
         {...(fold ? { folded: fold.folded, onToggle: fold.onToggle } : {})}
         expanded={menuKey === key}
@@ -188,6 +196,11 @@ export function RecentScreensSheet({
           setMenuKey(null)
           removeRecentRepo(hostId, group.label)
         }}
+        pinned={fold?.pin !== undefined}
+        gone={fold?.pin !== undefined && recentTargetGone(agentReads, fold.pin)}
+        onTogglePin={() =>
+          fold?.pin ? togglePin([fold.pin], true) : togglePin(recentRepoEntries(group), false)
+        }
       >
         {fold ? (
           <View style={styles.repoRows}>{group.items.map(renderRow)}</View>
@@ -217,8 +230,7 @@ export function RecentScreensSheet({
           busiest={
             folded && !(hostId in offlineHosts)
               ? busiestAgentState(
-                  shown.map((item) => recentRowAgent(agentReads, item.entry, nowMs)),
-                  nowMs
+                  shown.map((item) => recentRowStatus(agentReads, item.entry, nowMs).state)
                 )
               : undefined
           }
@@ -234,7 +246,7 @@ export function RecentScreensSheet({
               ) : (
                 <View key={group.key}>
                   <Text style={styles.groupHeader} numberOfLines={1}>
-                    {groupLabel(group, t)}
+                    {recentGroupLabel(group, t)}
                   </Text>
                   {group.items.map(renderRow)}
                 </View>
@@ -266,19 +278,29 @@ export function RecentScreensSheet({
           open(next.screen)
         }
       }}
+      footer={
+        // No height of its own: a message lies over the list's end and moves nothing.
+        <View style={styles.toasts}>
+          <ToastHost />
+        </View>
+      }
       scrollResetKey={
         confirmClear ? 'confirm' : sessionMenu.confirm ? sessionMenu.confirm.title : null
       }
     >
+      <RecentHostReads {...reads} />
       {sessionMenu.confirm ? (
         <ConfirmContent {...sessionMenu.confirm} />
       ) : confirmClear ? (
         <ConfirmContent
           title={t('recent.clearTitle', 'Clear Recent?')}
-          message={t(
-            'recent.clearMessage',
-            'Forgets the screens this phone opened. Sessions still open on your computers stay listed.'
-          )}
+          message={[
+            t(
+              'recent.clearMessage',
+              'Forgets the screens this phone opened. Sessions still open on your computers stay listed.'
+            ),
+            ...(pins.length > 0 ? [t('recent.clearKeepsPins', 'Pinned rows are kept.')] : [])
+          ].join(' ')}
           confirmLabel={t('recent.clear', 'Clear')}
           destructive
           onCancel={() => setConfirmClear(false)}
@@ -294,7 +316,7 @@ export function RecentScreensSheet({
             onJump={openLater}
             onClear={hasRecorded ? () => setConfirmClear(true) : undefined}
           />
-          {items.length === 0 ? (
+          {items.length === 0 && pins.length === 0 ? (
             <View style={styles.empty}>
               <Text style={styles.emptyText}>
                 {t('recent.empty', 'Screens you open show up here.')}
@@ -314,47 +336,36 @@ export function RecentScreensSheet({
                 onSheet
                 style={styles.toggle}
               />
-              {view === 'computer'
-                ? null
-                : [...new Set(items.map((item) => item.entry.hostId))].map((hostId) =>
-                    offlineLine(hostId, true)
+              {view === 'computer' ? null : shownHosts.map((hostId) => offlineLine(hostId, true))}
+              {pinned.length > 0 ? (
+                <View>
+                  <Text style={styles.groupHeader} numberOfLines={1}>
+                    {t('recent.group.pinned', 'Pinned')}
+                  </Text>
+                  {pinned.map(({ key, item, repo }) =>
+                    repo ? (
+                      <View key={key}>
+                        {renderRepo(repo, item.entry.hostId, {
+                          folded: folds.includes(repo.key),
+                          onToggle: () => toggleRecentFold(repo.key),
+                          pin: item.entry
+                        })}
+                      </View>
+                    ) : (
+                      renderRow(item)
+                    )
                   )}
-              {view === 'computer'
-                ? groups.map(renderComputer)
-                : view === 'bots'
-                  ? [
-                      split.bots.length > 0 ? (
-                        <View key="bots">
-                          <Text style={styles.groupHeader} numberOfLines={1}>
-                            {t('recent.group.bots', 'Bots')}
-                          </Text>
-                          {split.bots.map(renderRow)}
-                        </View>
-                      ) : null,
-                      repos.length > 0 ? (
-                        <View key="rest">
-                          <Text style={styles.groupHeader} numberOfLines={1}>
-                            {t('recent.group.rest', 'Sessions and screens')}
-                          </Text>
-                          {repos.map((group) =>
-                            group.kind === 'repo' ? (
-                              renderRepo(group, null, {
-                                folded: folds.includes(group.key),
-                                onToggle: () => toggleRecentFold(group.key)
-                              })
-                            ) : (
-                              <View key={group.key}>
-                                <Text style={styles.groupHeader} numberOfLines={1}>
-                                  {groupLabel(group, t)}
-                                </Text>
-                                {group.items.map(renderRow)}
-                              </View>
-                            )
-                          )}
-                        </View>
-                      ) : null
-                    ]
-                  : items.filter((item) => item.entry.kind !== 'repo').map(renderRow)}
+                </View>
+              ) : null}
+              <RecentRows
+                view={view}
+                items={rest}
+                repoReads={repoReads}
+                folds={folds}
+                renderRow={renderRow}
+                renderRepo={renderRepo}
+                renderComputer={renderComputer}
+              />
             </View>
           )}
         </>
@@ -363,18 +374,8 @@ export function RecentScreensSheet({
   )
 }
 
-function groupLabel(group: RecentGroup<RecentItem>, t: Translate): string {
-  switch (group.kind) {
-    case 'repo':
-      return group.label
-    case 'bots':
-      return t('recent.group.bots', 'Bots')
-    case 'other':
-      return t('recent.group.other', 'Other')
-  }
-}
-
 const stylesSheet = themedStyleSheet((colors) => ({
+  toasts: { height: 0 },
   toggle: { marginHorizontal: spacing.sm, marginBottom: spacing.sm },
   groupHeader: {
     color: colors.textSecondary,

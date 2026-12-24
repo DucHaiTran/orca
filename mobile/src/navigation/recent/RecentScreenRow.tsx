@@ -5,16 +5,18 @@ import {
   FolderInput,
   GitGraph,
   MoreHorizontal,
+  Pin,
+  PinOff,
   SquareArrowOutUpRight,
-  X,
-  type LucideIcon
+  X
 } from 'lucide-react-native'
 import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { SessionActivityDot } from '../../worktree/session-lines/SessionActivityDot'
 import { RecentStatusDot } from './RecentStatusDot'
+import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
 import { RecentBotFace } from './RecentBotFace'
-import { HostCaption } from '../../host-descriptors/HostVersionText'
+import { RecentRowMenu, type RecentRowMenuAction } from './RecentRowMenu'
 import { useHostColor } from '../../host-descriptors/host-colors'
 import { useRecentHostName } from './use-recent-host-name'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -24,8 +26,7 @@ import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { showToast } from '../../ui/components/Toast'
-import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
-import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
+import type { RecentRowStatus } from './recent-relayed-status'
 import type { RecentLiveSession } from './recent-live-sessions'
 import { KIND_ICON, kindLabel } from './recent-screen-kind'
 import type { RecentScreen } from './recent-screens'
@@ -63,7 +64,9 @@ function sessionIdOf(item: RecentItem): string | null {
 
 export function RecentScreenRow({
   item,
-  agent,
+  status,
+  pinned,
+  gone,
   offline,
   nowMs,
   expanded,
@@ -71,13 +74,16 @@ export function RecentScreenRow({
   onOpen,
   onOpenGraph,
   onRemove,
+  onTogglePin,
   onSwipeClose,
   sessionTarget,
   sessionItems
 }: {
   item: RecentItem
-  /** The row's agent as a current list read has it, for its status. */
-  agent?: RuntimeWorktreeAgentRow
+  status: RecentRowStatus
+  pinned: boolean
+  /** Its workspace was deleted: a pin stays to say so, and only to be unpinned. */
+  gone: boolean
   /** Its computer can't be reached: dimmed, and nothing that needs the computer is offered. */
   offline: boolean
   nowMs: number
@@ -87,6 +93,7 @@ export function RecentScreenRow({
   /** Absent where the row has no git branch of its own. */
   onOpenGraph?: () => void
   onRemove: () => void
+  onTogglePin: () => void
   /** Asks to close the session on this computer; absent where a swipe has nothing to close. */
   onSwipeClose?: (computer: string) => void
   /** A session line's own menu items: resume, close and delete. */
@@ -97,6 +104,7 @@ export function RecentScreenRow({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const clipboard = useClipboardWriter()
+  const unreachable = offline || gone
   const hostName = useRecentHostName(item.entry.hostId)
   const { entry, live } = item
   const agentType = live?.agent?.agentType ?? entry.agentType
@@ -108,8 +116,17 @@ export function RecentScreenRow({
   const botOwnerId =
     live?.botOwnerId ?? entry.botOwnerId ?? recentBotOwnerOf(entry.hostId, entry.targetId)
   const ownerName = useSessionBotOwnerName(entry.kind === 'bot' ? undefined : botOwnerId)
+  const spoken = [
+    `${kindLabel(entry.kind, t)}: ${entry.title}`,
+    place,
+    pinned ? t('recent.group.pinned', 'Pinned') : '',
+    status.state && !unreachable ? agentStateLabel(status.state, t) : '',
+    status.needsYou && !unreachable ? t('recent.itemsNeedYou', 'Items need you') : ''
+  ]
+    .filter(Boolean)
+    .join(', ')
   const sessionMenu =
-    !offline && sessionTarget && sessionItems ? sessionItems(sessionTarget, ownerName) : []
+    !unreachable && sessionTarget && sessionItems ? sessionItems(sessionTarget, ownerName) : []
   const notes = sessionMenu.filter((menuItem) => menuItem.note)
   const copy = (text: string, done: string) => {
     void clipboard.writeText(text).then(
@@ -117,14 +134,8 @@ export function RecentScreenRow({
       () => showToast({ message: t('common.copyFailed', 'Could not copy') })
     )
   }
-  const actions: {
-    key: string
-    icon: LucideIcon
-    label: string
-    destructive?: boolean
-    onPress: () => void
-  }[] = [
-    ...(offline
+  const actions: RecentRowMenuAction[] = [
+    ...(unreachable
       ? []
       : [
           {
@@ -134,7 +145,7 @@ export function RecentScreenRow({
             onPress: onOpen
           }
         ]),
-    ...(onOpenGraph && !offline
+    ...(onOpenGraph && !unreachable
       ? [
           {
             key: 'graph',
@@ -173,7 +184,13 @@ export function RecentScreenRow({
         destructive: menuItem.destructive,
         onPress: menuItem.onPress
       })),
-    ...(item.recorded
+    {
+      key: 'pin',
+      icon: pinned ? PinOff : Pin,
+      label: pinned ? t('recent.unpin', 'Unpin') : t('recent.pin', 'Pin'),
+      onPress: onTogglePin
+    },
+    ...(item.recorded && !pinned
       ? [
           {
             key: 'remove',
@@ -194,31 +211,47 @@ export function RecentScreenRow({
         onPress: () => onSwipeClose(hostName)
       }
     : undefined
+  const removeAction: SwipeRowAction | undefined =
+    item.recorded && !pinned
+      ? {
+          label: t('recent.removeShort', 'Remove'),
+          accessibilityLabel: t('recent.remove', 'Remove from recent'),
+          icon: EyeOff,
+          background: colors.textMuted,
+          foreground: colors.onAccent,
+          onPress: onRemove
+        }
+      : undefined
+  const slides = closeAction || removeAction
   return (
     <View style={[styles.card, expanded && styles.cardExpanded]}>
-      {/* A right swipe has nothing yet; it would be this row's `leading`. */}
-      <SwipeRowActions trailing={closeAction} trailingAsks>
+      <SwipeRowActions leading={removeAction} trailing={closeAction} runsOnRelease>
         {(guardPress, guardDragRelease) => (
-          <View style={closeAction && (expanded ? styles.rowOverExpanded : styles.rowOver)}>
+          <View style={slides && (expanded ? styles.rowOverExpanded : styles.rowOver)}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${kindLabel(entry.kind, t)}: ${entry.title}${place ? `, ${place}` : ''}`}
-              accessibilityState={{ disabled: offline }}
-              onPress={offline ? undefined : guardPress(onOpen)}
+              accessibilityLabel={spoken}
+              accessibilityState={{ disabled: unreachable }}
+              onPress={unreachable ? undefined : guardPress(onOpen)}
               onLongPress={onToggleMenu}
               delayLongPress={400}
-              style={({ pressed }) => [styles.row, pressed && !offline && pressedStyle]}
+              style={({ pressed }) => [styles.row, pressed && !unreachable && pressedStyle]}
             >
               <View style={styles.dotSlot}>
-                {offline ? null : agent ? (
-                  <RecentStatusDot state={agentDotState(agent, nowMs)} />
+                {unreachable ? null : status.state ? (
+                  <RecentStatusDot state={status.state} />
                 ) : live && !live.agent ? (
                   <SessionActivityDot active={false} />
                 ) : null}
               </View>
-              <View style={[styles.iconSlot, offline && styles.offline]}>
+              <View style={[styles.iconSlot, unreachable && styles.offline]}>
                 {entry.kind === 'bot' && entry.botId ? (
-                  <RecentBotFace name={entry.title} avatar={entry.botAvatar} />
+                  <RecentBotFace
+                    hostId={entry.hostId}
+                    botId={entry.botId}
+                    name={entry.title}
+                    look={status.look ?? { avatar: entry.botAvatar ?? null }}
+                  />
                 ) : agentType ? (
                   <MobileAgentIcon
                     agentId={agentType}
@@ -233,11 +266,13 @@ export function RecentScreenRow({
                   />
                 )}
               </View>
-              <View style={[styles.body, offline && styles.offline]}>
+              <View style={[styles.body, unreachable && styles.offline]}>
                 <View style={styles.titleLine}>
                   <Text style={styles.title} numberOfLines={1}>
                     {entry.title}
                   </Text>
+                  {status.needsYou && !unreachable ? <View style={styles.needsYou} /> : null}
+                  {pinned ? <Pin size={12} color={colors.textMuted} strokeWidth={2.2} /> : null}
                   <SessionBotBadge botId={entry.kind === 'bot' ? undefined : botOwnerId} />
                 </View>
                 {place ? (
@@ -250,7 +285,11 @@ export function RecentScreenRow({
                     ) : null}
                   </Text>
                 ) : null}
-                {entry.at > 0 ? (
+                {gone ? (
+                  <Text style={styles.subtitle} numberOfLines={1}>
+                    {t('recent.gone', 'No longer on this computer')}
+                  </Text>
+                ) : entry.at > 0 ? (
                   <Text style={styles.stamp} numberOfLines={1}>
                     {`${stampText(entry.at)} · ${formatCommitTime(entry.at, nowMs, t)}`}
                   </Text>
@@ -274,49 +313,12 @@ export function RecentScreenRow({
         )}
       </SwipeRowActions>
       {expanded ? (
-        <View style={styles.menu}>
-          <View style={styles.computer}>
-            <HostCaption hostId={entry.hostId} />
-          </View>
-          {notes.map((note) => (
-            <View key={note.id} style={styles.note}>
-              <note.icon size={14} color={colors.skillToken} />
-              <Text style={styles.noteText}>{note.label}</Text>
-            </View>
-          ))}
-          {path || sessionId ? (
-            <View style={styles.info}>
-              {path ? (
-                <Text style={styles.infoText} numberOfLines={2}>
-                  {path}
-                </Text>
-              ) : null}
-              {sessionId ? (
-                <Text style={styles.infoText} numberOfLines={1}>
-                  {sessionId}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-          <View style={styles.actions}>
-            {actions.map(({ key, icon: ActionIcon, label, destructive, onPress }) => (
-              <Pressable
-                key={key}
-                accessibilityRole="button"
-                onPress={onPress}
-                style={({ pressed }) => [styles.action, pressed && pressedStyle]}
-              >
-                <ActionIcon size={16} color={destructive ? colors.statusRed : colors.textPrimary} />
-                <Text
-                  style={[styles.actionText, destructive && { color: colors.statusRed }]}
-                  numberOfLines={2}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
+        <RecentRowMenu
+          hostId={entry.hostId}
+          notes={notes}
+          facts={[path, sessionId]}
+          actions={actions}
+        />
       ) : null}
     </View>
   )
@@ -332,7 +334,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingRight: spacing.xs,
     minHeight: 56
   },
-  // Opaque even while pressed, so Close shows only where the row has slid away.
+  // Opaque even while pressed, so an action shows only where the row has slid away.
   rowOver: { backgroundColor: colors.sheetSurface },
   rowOverExpanded: { backgroundColor: colors.sheetGroup },
   dotSlot: { width: 20, alignItems: 'center' },
@@ -341,16 +343,14 @@ const stylesSheet = themedStyleSheet((colors) => ({
   body: { flex: 1, minWidth: 0 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 16, color: colors.textPrimary, fontWeight: '500', flexShrink: 1 },
-  note: {
-    flexDirection: 'row',
-    gap: 6,
-    alignItems: 'flex-start',
-    borderRadius: 8,
-    backgroundColor: colors.skillTokenSurface,
-    padding: spacing.sm,
-    marginBottom: spacing.xs
+  // The chat header's dot for the same thing; the session's own state is at the row's start.
+  needsYou: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+    backgroundColor: colors.agentQuestion
   },
-  noteText: { fontSize: 13, color: colors.textPrimary, flex: 1 },
   subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
   hostName: { fontWeight: '600' },
   stamp: {
@@ -366,25 +366,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  moreOpen: { backgroundColor: colors.bgRaised },
-  menu: { paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
-  computer: { paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
-  info: {
-    borderRadius: 8,
-    backgroundColor: colors.bgPanel,
-    padding: spacing.sm,
-    gap: 4,
-    marginBottom: spacing.xs
-  },
-  infoText: { fontSize: 12, color: colors.textSecondary, fontFamily: typography.monoFamily },
-  actions: { flexDirection: 'row', flexWrap: 'wrap' },
-  action: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: spacing.sm,
-    flexBasis: '50%'
-  },
-  actionText: { fontSize: 14, color: colors.textPrimary, flexShrink: 1 }
+  moreOpen: { backgroundColor: colors.bgRaised }
 }))

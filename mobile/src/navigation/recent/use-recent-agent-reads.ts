@@ -1,13 +1,16 @@
 import { useSyncExternalStore } from 'react'
 import { useQueryClient, type Query, type QueryClient } from '@tanstack/react-query'
 import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
+import { subscribeHostBots } from '../../bots/host-bot-store'
 import {
   homeWorktreeCountsKey,
   hostWorktreeCatalogKey
 } from '../../host-screen/catalog/host-list-queries'
 import type { WorktreeCatalogSnapshot } from '../../worktree/catalog/worktree-catalog-snapshot-client'
 import { agentDotState, type AgentDotState } from '../../worktree/agent-lineage/agent-row-display'
-import type { RecentScreen } from './recent-screens'
+import { isFloatingWorkspaceWorktreeId } from '../../session/floating-workspace'
+import { useRelayedStatuses } from './recent-relayed-status'
+import type { RecentScreen } from './recent-screen-rows'
 
 // A list nobody keeps reading says what an agent was doing, not what it is doing.
 const KEPT_READ_MS = 60_000
@@ -15,29 +18,40 @@ const KEPT_READ_MS = 60_000
 let revision = 0
 
 /**
- * Redraws Recent as Home or a computer's page reads its list again. It only looks at what those
- * screens read for themselves and never asks a computer for anything.
+ * What the rows' status is looked up in, new at each read: React Compiler keeps a lookup's last
+ * answer for as long as what it was given is the same object.
  */
-export function useRecentAgentReads(visible: boolean): QueryClient {
+export type RecentReads = { queryClient: QueryClient; revision: number; relayed: object }
+
+/** Redraws Recent as a computer's list or bots are read again, by RecentHostReads or the screen below, or the app relays more. */
+export function useRecentAgentReads(visible: boolean): RecentReads {
   const queryClient = useQueryClient()
-  useSyncExternalStore(
+  const relayed = useRelayedStatuses()
+  const read = useSyncExternalStore(
     (listener) =>
       visible
-        ? queryClient.getQueryCache().subscribe((event) => {
-            if (
-              event.type === 'updated' &&
-              event.action.type === 'success' &&
-              isListQuery(event.query)
-            ) {
-              revision += 1
-              listener()
-            }
+        ? subscribeReads(queryClient, () => {
+            revision += 1
+            listener()
           })
         : () => {},
     () => revision,
     () => revision
   )
-  return queryClient
+  return { queryClient, revision: read, relayed }
+}
+
+function subscribeReads(queryClient: QueryClient, onRead: () => void): () => void {
+  const stopLists = queryClient.getQueryCache().subscribe((event) => {
+    if (event.type === 'updated' && event.action.type === 'success' && isListQuery(event.query)) {
+      onRead()
+    }
+  })
+  const stopBots = subscribeHostBots(onRead)
+  return () => {
+    stopLists()
+    stopBots()
+  }
 }
 
 const LIST_FAMILIES: ReadonlySet<unknown> = new Set(
@@ -52,16 +66,14 @@ type ListRead = { catalog?: WorktreeCatalogSnapshot } & Partial<WorktreeCatalogS
 
 /** The agent a Recent row shows a status for, from a list read that is current; undefined otherwise. */
 export function recentRowAgent(
-  queryClient: QueryClient,
+  reads: RecentReads,
   entry: RecentScreen,
   nowMs: number
 ): RuntimeWorktreeAgentRow | undefined {
   if (!entry.targetId || entry.executionHost || (entry.kind !== 'bot' && !entry.paneKey)) {
     return undefined
   }
-  const agents = (listedAgents(queryClient, entry) ?? []).filter(
-    (agent) => agent.parentPaneKey === null
-  )
+  const agents = (listedAgents(reads, entry) ?? []).filter((agent) => agent.parentPaneKey === null)
   if (entry.paneKey) {
     return agents.find((agent) => agent.paneKey === entry.paneKey)
   }
@@ -74,39 +86,74 @@ export function recentRowAgent(
 }
 
 /** An agent a current list read no longer has in its workspace: it closed since this phone opened it. */
-export function recentAgentClosed(queryClient: QueryClient, entry: RecentScreen): boolean {
+export function recentAgentClosed(reads: RecentReads, entry: RecentScreen): boolean {
   if (entry.kind !== 'agent' || !entry.paneKey || entry.executionHost) {
     return false
   }
-  const agents = listedAgents(queryClient, entry)
+  const agents = listedAgents(reads, entry)
   return agents !== undefined && !agents.some((agent) => agent.paneKey === entry.paneKey)
 }
 
 /** The agents of the entry's workspace in the newest current read; undefined where none lists it. */
 function listedAgents(
-  queryClient: QueryClient,
+  reads: RecentReads,
   entry: RecentScreen
 ): readonly RuntimeWorktreeAgentRow[] | undefined {
-  const newest = [homeWorktreeCountsKey(entry.hostId), hostWorktreeCatalogKey(entry.hostId)]
-    .flatMap((queryKey) => queryClient.getQueryCache().find({ queryKey, exact: true }) ?? [])
+  return listedRows(reads, entry.hostId)?.find((row) => row.worktreeId === entry.targetId)?.agents
+}
+
+/** A bot whose home its computer lists with no agent at work in it. */
+export function recentBotResting(reads: RecentReads, entry: RecentScreen): boolean {
+  return (
+    entry.kind === 'bot' &&
+    !entry.executionHost &&
+    listedRows(reads, entry.hostId)?.some((row) => row.worktreeId === entry.targetId) === true
+  )
+}
+
+/** A pinned row whose workspace or repo its computer no longer lists at all. */
+export function recentTargetGone(reads: RecentReads, entry: RecentScreen): boolean {
+  // A room, a server's workspace and the floating terminal are not in this list to begin with.
+  if (
+    entry.kind === 'group' ||
+    entry.executionHost ||
+    !entry.targetId ||
+    isFloatingWorkspaceWorktreeId(entry.targetId)
+  ) {
+    return false
+  }
+  const rows = listedRows(reads, entry.hostId)
+  const repo = entry.kind === 'repo' ? entry.repo?.toLowerCase() : undefined
+  return (
+    rows !== undefined &&
+    !rows.some(
+      (row) => row.worktreeId === entry.targetId || (repo && row.repo?.toLowerCase() === repo)
+    )
+  )
+}
+
+/** A computer's workspaces in the newest current read; undefined where there is none. */
+function listedRows(
+  reads: RecentReads,
+  hostId: string
+): WorktreeCatalogSnapshot['worktrees'] | undefined {
+  const newest = [homeWorktreeCountsKey(hostId), hostWorktreeCatalogKey(hostId)]
+    .flatMap((queryKey) => reads.queryClient.getQueryCache().find({ queryKey, exact: true }) ?? [])
     .filter(
       (query) =>
-        query.state.data !== undefined &&
-        (query.isActive() || Date.now() - query.state.dataUpdatedAt < KEPT_READ_MS)
+        query.state.data !== undefined && Date.now() - query.state.dataUpdatedAt < KEPT_READ_MS
     )
     .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)[0]
   const read = newest?.state.data as ListRead | undefined
-  const rows = read?.catalog?.worktrees ?? read?.worktrees ?? []
-  return rows.find((row) => row.worktreeId === entry.targetId)?.agents
+  return read?.catalog?.worktrees ?? read?.worktrees
 }
 
 /** The state among a fold's rows worth showing on it: waiting on you, else running; undefined when all rest. */
 export function busiestAgentState(
-  agents: readonly (RuntimeWorktreeAgentRow | undefined)[],
-  nowMs: number
+  states: readonly (AgentDotState | undefined)[]
 ): AgentDotState | undefined {
-  return agents
-    .flatMap((agent) => (agent ? [agentDotState(agent, nowMs)] : []))
+  return states
+    .flatMap((state) => state ?? [])
     .filter((state) => rowRank(state) < 2)
     .sort((a, b) => rowRank(a) - rowRank(b))[0]
 }

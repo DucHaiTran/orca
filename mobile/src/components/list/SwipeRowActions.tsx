@@ -16,12 +16,8 @@ import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion
 import { triggerEdgeBump } from '../../platform/haptics/haptics'
 import { forgetLastSwiped, takeLastSwiped } from './last-swiped-row'
 import { SETTLE_SPRING } from '../motion/sheet-motion-values'
-import {
-  COMMIT_VELOCITY,
-  FLICK_SPRING,
-  projectedRelease,
-  RUBBER_BAND
-} from '../motion/gesture-release-motion'
+import { COMMIT_VELOCITY, FLICK_SPRING, projectedRelease } from '../motion/gesture-release-motion'
+import { pastActions } from './swipe-drag-distance'
 
 // The width an action uncovers; a release heading past half of it settles open.
 const ACTION_WIDTH = 84
@@ -34,13 +30,6 @@ const DRAG_CLICK_WINDOW_MS = 400
 const COMMIT_DISTANCE = 110
 const COMMIT_EXIT_MS = 160
 const COMMIT_RESTORE_MS = 400
-
-// iOS's rubber band: the further past the actions, the less of the drag the row follows.
-function rubberBand(overshoot: number, rowWidth: number): number {
-  'worklet'
-  const band = RUBBER_BAND.edge
-  return (overshoot * rowWidth * band) / (rowWidth + band * overshoot)
-}
 
 export type SwipeRowAction = {
   label: string
@@ -62,7 +51,7 @@ export function SwipeRowActions({
   leading,
   trailing,
   trailingCommits = false,
-  trailingAsks = false,
+  runsOnRelease = false,
   enabled = true,
   children
 }: {
@@ -70,8 +59,8 @@ export function SwipeRowActions({
   trailing?: SwipeRowAction | readonly SwipeRowAction[]
   /** A left swipe past the line runs the one trailing action itself, which must remove the row; short of it, the row springs back. */
   trailingCommits?: boolean
-  /** The same swipe for an action that asks first: it runs as the row springs back, and the row stays. */
-  trailingAsks?: boolean
+  /** A swipe past the line, either way, runs that side's one action as the row springs back; the row stays. */
+  runsOnRelease?: boolean
   enabled?: boolean
   /**
    * Gets a wrapper for the row's press (a tap on a swiped row closes it instead), and one for a
@@ -95,7 +84,7 @@ export function SwipeRowActions({
       leading={leading}
       trailingActions={trailingActions}
       commits={trailingCommits && trailingActions.length === 1}
-      asks={trailingAsks && trailingActions.length === 1}
+      springs={runsOnRelease && trailingActions.length <= 1}
       enabled={enabled}
     >
       {children}
@@ -107,14 +96,14 @@ function SwipeRowActionsInner({
   leading,
   trailingActions,
   commits,
-  asks,
+  springs,
   enabled,
   children
 }: {
   leading?: SwipeRowAction
   trailingActions: readonly SwipeRowAction[]
   commits: boolean
-  asks: boolean
+  springs: boolean
   enabled: boolean
   children: (
     guardPress: (onPress: () => void) => () => void,
@@ -123,7 +112,7 @@ function SwipeRowActionsInner({
 }) {
   const styles = useThemedStyles(stylesSheet)
   // The swipe itself is the press, so the row never rests open.
-  const runsOnRelease = commits || asks
+  const neverRestsOpen = commits || springs
   const reducedMotion = useReduceMotion()
   const offset = useSharedValue(0)
   const start = useSharedValue(0)
@@ -167,11 +156,11 @@ function SwipeRowActionsInner({
   useEffect(() => () => forgetLastSwiped(row), [row])
   const commit = trailingActions[0]?.onPress
   // Read at release, so a row that redraws under the finger keeps its drag.
-  const latestCommit = useRef(commit)
+  const latest = useRef({ left: commit, right: leading?.onPress })
   useEffect(() => {
-    latestCommit.current = commit
-  }, [commit])
-  const ask = useCallback(() => latestCommit.current?.(), [])
+    latest.current = { left: commit, right: leading?.onPress }
+  }, [commit, leading?.onPress])
+  const runSide = useCallback((side: 'left' | 'right') => latest.current[side]?.(), [])
   const height = useSharedValue(0)
   const collapsed = useSharedValue(-1)
   // Schedule on release so filtering or recycling the row cannot cancel an accepted swipe.
@@ -191,12 +180,15 @@ function SwipeRowActionsInner({
   const halfLine = useCallback(
     (x: number) => {
       'worklet'
-      if (runsOnRelease && x < 0) {
+      if (neverRestsOpen && x < 0) {
         return x < -COMMIT_DISTANCE ? -1 : 0
+      }
+      if (springs) {
+        return x > COMMIT_DISTANCE ? 1 : 0
       }
       return maxLeft < 0 && x < maxLeft / 2 ? -1 : maxRight > 0 && x > maxRight / 2 ? 1 : 0
     },
-    [maxLeft, maxRight, runsOnRelease]
+    [maxLeft, maxRight, neverRestsOpen, springs]
   )
   // Horizontal only, so the list keeps scrolling under a vertical drag.
   const pan = useMemo(
@@ -218,9 +210,9 @@ function SwipeRowActionsInner({
           // Past the actions the row stretches; a side with no action stays put.
           offset.value =
             x > maxRight
-              ? maxRight + (maxRight > 0 ? rubberBand(x - maxRight, rowWidth) : 0)
-              : x < maxLeft && !runsOnRelease
-                ? maxLeft - (maxLeft < 0 ? rubberBand(maxLeft - x, rowWidth) : 0)
+              ? pastActions(x, maxRight, springs, rowWidth)
+              : x < maxLeft
+                ? pastActions(x, maxLeft, neverRestsOpen, rowWidth)
                 : x
           const side = halfLine(offset.value)
           if (side !== pastHalf.value) {
@@ -234,7 +226,7 @@ function SwipeRowActionsInner({
           if (exiting.value) {
             return
           }
-          if (runsOnRelease && !success) {
+          if (neverRestsOpen && !success) {
             offset.value = settle(0)
             return
           }
@@ -242,11 +234,16 @@ function SwipeRowActionsInner({
           dragEndedAt.value = Date.now()
           const velocity = event.velocityX
           const flicked = Math.abs(velocity) > COMMIT_VELOCITY.row
-          if (runsOnRelease && start.value <= 0 && offset.value < 0) {
-            if (halfLine(offset.value) < 0 && asks) {
-              offset.value = settle(0)
-              runOnJS(ask)()
-            } else if (halfLine(offset.value) < 0) {
+          if (springs) {
+            const side = halfLine(offset.value)
+            offset.value = settle(0)
+            if (side !== 0) {
+              runOnJS(runSide)(side < 0 ? 'left' : 'right')
+            }
+            return
+          }
+          if (commits && start.value <= 0 && offset.value < 0) {
+            if (halfLine(offset.value) < 0) {
               exiting.value = true
               const timing = {
                 duration: reduced.value ? 0 : COMMIT_EXIT_MS,
@@ -265,7 +262,7 @@ function SwipeRowActionsInner({
             return
           }
           // One step per release: a shut row opens either way, an open one only shuts.
-          const lowest = runsOnRelease || start.value > 0 ? 0 : maxLeft
+          const lowest = commits || start.value > 0 ? 0 : maxLeft
           const highest = start.value < 0 ? 0 : maxRight
           // A slower release goes where the row would coast to at that speed, not where it let go.
           const heading = flicked
@@ -275,8 +272,6 @@ function SwipeRowActionsInner({
           offset.value = settle(Math.min(highest, Math.max(lowest, rest)), velocity, flicked)
         }),
     [
-      ask,
-      asks,
       collapsed,
       commits,
       dragEndedAt,
@@ -291,8 +286,10 @@ function SwipeRowActionsInner({
       reduced,
       rowWidth,
       runCommit,
-      runsOnRelease,
+      neverRestsOpen,
+      runSide,
       settle,
+      springs,
       start,
       touched
     ]
@@ -335,7 +332,7 @@ function SwipeRowActionsInner({
     },
     [dragEndedAt, offset, row]
   )
-  const mirror = runsOnRelease && I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL
+  const mirror = neverRestsOpen && I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL
   const left = mirror ? 'right' : 'left'
   const right = mirror ? 'left' : 'right'
   // `fromRight` counts trailing actions in from the row's right edge.

@@ -168,18 +168,16 @@ export function mergeRecentScreens(
 }
 
 export function parseRecentScreens(raw: string | null): RecentScreen[] {
-  if (!raw) {
-    return []
-  }
+  return mergeRecentScreens(parseRecentEntries(raw), [])
+}
+
+/** The stored rows in their stored order. */
+export function parseRecentEntries(raw: string | null): RecentScreen[] {
   try {
-    const parsed: unknown = JSON.parse(raw)
-    if (!Array.isArray(parsed)) {
-      return []
-    }
-    return mergeRecentScreens(
-      parsed.map(readEntry).filter((entry): entry is RecentScreen => entry !== null),
-      []
-    )
+    const parsed: unknown = raw ? JSON.parse(raw) : null
+    return Array.isArray(parsed)
+      ? parsed.map(readEntry).filter((entry): entry is RecentScreen => entry !== null)
+      : []
   } catch {
     return []
   }

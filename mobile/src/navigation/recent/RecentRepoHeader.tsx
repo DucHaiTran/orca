@@ -8,6 +8,8 @@ import {
   GitGraph,
   History,
   MoreHorizontal,
+  Pin,
+  PinOff,
   type LucideIcon
 } from 'lucide-react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -34,6 +36,9 @@ export function RecentRepoHeader({
   onOpenGraph,
   onOpenHistory,
   onRemove,
+  pinned,
+  gone,
+  onTogglePin,
   children
 }: {
   label: string
@@ -52,6 +57,10 @@ export function RecentRepoHeader({
   onOpenGraph: () => void
   onOpenHistory: () => void
   onRemove: () => void
+  pinned: boolean
+  /** Its computer no longer lists the repo. */
+  gone: boolean
+  onTogglePin: () => void
   children?: ReactNode
 }) {
   const t = useMobileTranslation()
@@ -60,7 +69,7 @@ export function RecentRepoHeader({
   const clipboard = useClipboardWriter()
   const Chevron = folded ? ChevronRight : ChevronDown
   const actions: { key: string; icon: LucideIcon; label: string; onPress: () => void }[] = [
-    ...(target?.graph && !offline
+    ...(target?.graph && !offline && !gone
       ? [
           {
             key: 'graph',
@@ -70,7 +79,7 @@ export function RecentRepoHeader({
           }
         ]
       : []),
-    ...(target && !offline
+    ...(target && !offline && !gone
       ? [
           {
             key: 'history',
@@ -96,11 +105,21 @@ export function RecentRepoHeader({
         ]
       : []),
     {
-      key: 'remove',
-      icon: EyeOff,
-      label: t('recent.removeRepo', 'Remove repo from recent'),
-      onPress: onRemove
-    }
+      key: 'pin',
+      icon: pinned ? PinOff : Pin,
+      label: pinned ? t('recent.unpin', 'Unpin') : t('recent.pin', 'Pin'),
+      onPress: onTogglePin
+    },
+    ...(pinned
+      ? []
+      : [
+          {
+            key: 'remove',
+            icon: EyeOff,
+            label: t('recent.removeRepo', 'Remove repo from recent'),
+            onPress: onRemove
+          }
+        ])
   ]
   return (
     <View style={[styles.card, expanded && styles.cardExpanded]}>
@@ -121,6 +140,7 @@ export function RecentRepoHeader({
           {label}
         </Text>
         <Text style={styles.count}>{count}</Text>
+        {pinned ? <Pin size={12} color={colors.textMuted} strokeWidth={2.2} /> : null}
         <View style={styles.spacer} />
         <Pressable
           accessibilityRole="button"
@@ -165,6 +185,9 @@ export function RecentRepoHeader({
           </View>
         </View>
       ) : null}
+      {gone ? (
+        <Text style={styles.gone}>{t('recent.gone', 'No longer on this computer')}</Text>
+      ) : null}
       {folded ? null : children}
     </View>
   )
@@ -184,6 +207,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   name: { fontSize: 15, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
   nameFlat: { fontSize: 13, color: colors.textSecondary },
   count: { fontSize: 13, color: colors.textMuted },
+  gone: { fontSize: 13, color: colors.textSecondary, paddingHorizontal: spacing.sm },
   spacer: { flex: 1 },
   more: {
     width: 36,

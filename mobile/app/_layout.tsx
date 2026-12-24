@@ -1,5 +1,6 @@
 import { startAndroidForegroundPushPresentation } from '../src/notifications/foreground-delivery/android-foreground-push'
 import { HostOfflineTracker } from '../src/navigation/recent/HostOfflineTracker'
+import { RecentStatusRelay } from '../src/navigation/recent/RecentStatusRelay'
 import { RecentScreensHost } from '../src/navigation/recent/RecentScreensSheet'
 import { registerPushDismissalTask } from '../src/notifications/dismissal/push-background-dismissal'
 import { readNativeNotificationData } from '../src/notifications/payload-identity/native-notification-data'
@@ -334,6 +335,7 @@ export default function RootLayout() {
                 {/* Last, so its waiting drawer sits above whatever screen the link landed on. */}
                 <BotLinkRouter />
                 <HostOfflineTracker />
+                <RecentStatusRelay />
                 <RecentScreensHost />
               </SideRailProvider>
             </ThemeProvider>

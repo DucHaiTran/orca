@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
 import { RECENT_SCREENS_LIMIT, useRecentScreens } from './recent-screens'
 import { useRecentLiveSessions, type RecentLiveSession } from './recent-live-sessions'
+import { recentPinKey } from './recent-pins'
+import type { RecentScreen } from './recent-screen-rows'
 import type { RecentItem } from './RecentScreenRow'
 
-/** What this device opened, with the hosts' open sessions merged in, newest first. */
-export function useRecentItems(): RecentItem[] {
+/** What this device opened, with the hosts' open sessions merged in, newest first; pinned ones don't count to its limit. */
+export function useRecentItems(pins: readonly RecentScreen[]): RecentItem[] {
   const entries = useRecentScreens()
   const live = useRecentLiveSessions()
   return useMemo(() => {
@@ -38,8 +40,10 @@ export function useRecentItems(): RecentItem[] {
         recorded: false,
         live: session
       }))
+    const pinned = new Set(pins.map(recentPinKey))
+    let room = RECENT_SCREENS_LIMIT
     return [...recorded, ...openOnly]
       .sort((a, b) => b.entry.at - a.entry.at)
-      .slice(0, RECENT_SCREENS_LIMIT)
-  }, [entries, live])
+      .filter((item) => pinned.has(recentPinKey(item.entry)) || room-- > 0)
+  }, [entries, live, pins])
 }
