@@ -7,7 +7,7 @@ import { useNow } from '../../hooks/use-now'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { formatTimeAgo } from '../../worktree/agent-lineage/agent-row-display'
-import { formatFileSize } from '../../../../src/shared/text/format-bytes'
+import { sessionLineSize } from '../../worktree/session-lines/session-line-meta'
 import { useMobileMessageTime } from '../native-chat/transcript/messages/use-mobile-message-time'
 import type { MobileSessionController } from '../use-mobile-session-controller'
 import { sessionDetailsRead } from './mobile-session-sheet-reads'
@@ -68,7 +68,7 @@ export function MobileSessionDetailsSheet({ controller }: { controller: MobileSe
         <ListRow
           key="size"
           title={t('session.details.size', 'Size')}
-          value={details?.sizeBytes == null ? pending : formatFileSize(details.sizeBytes)}
+          value={sessionLineSize(details?.sizeBytes) || pending}
         />
         <ListRow
           key="prompt"

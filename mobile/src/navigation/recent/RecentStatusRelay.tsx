@@ -10,8 +10,10 @@ import {
 import { readRecentRowStatus } from './recent-row-status'
 import { useRecentScreens } from './recent-screens'
 import { RecentHostReads } from './RecentHostReads'
-import { useRecentAgentReads } from './use-recent-agent-reads'
+import { recentRowTurn, useRecentAgentReads } from './use-recent-agent-reads'
 import { recentHostsToRead } from './recent-hosts-to-read'
+import { recentSizeTarget } from './recent-size-target'
+import { useSizeReads } from '../../session-sizes/use-session-size'
 
 // A page renews its ask every 20 s while its Recent is open; one that went away stops being read for.
 const ASK_LASTS_MS = 45_000
@@ -44,6 +46,13 @@ function Relay() {
     entries.flatMap((entry): [string, RecentRowStatus][] => {
       const status = readRecentRowStatus(reads, entry, nowMs)
       return Object.keys(status).length > 0 ? [[recentStatusKey(entry), status]] : []
+    })
+  )
+  // Kept under a key the page is pushed, so its rows show them too.
+  useSizeReads(
+    entries.flatMap((entry) => {
+      const target = recentSizeTarget(entry)
+      return target ? [{ target, turn: recentRowTurn(reads, entry) }] : []
     })
   )
   const value = JSON.stringify(rows)

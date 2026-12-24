@@ -102,9 +102,18 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Khi chưa mở tab nào, nút Items hoặc ⋯ vẫn còn, vì lúc đó tiêu đề không bấm được.
 - Hai bên thanh luôn chừa đủ chỗ cho số nút (`NavBar.tsx`), nên tiêu đề dài tự cắt bằng dấu "…" và không đè lên nút.
 
+### ID và dung lượng ở mọi chỗ có dữ liệu lưu trên máy
+- **Quy tắc lâu dài của Harry: "tất cả những chỗ nào có dung lượng thì đều phải hiển thị".** Màn hình mới nào liệt kê phiên, bot hoặc transcript thì phải hiện dung lượng, và đầu menu của nó phải có dòng ID và dung lượng.
+- **Đầu menu**, dòng riêng dưới tên computer và phiên bản: "ID 9d50d42d · 119 MB" (`SizeCaption.tsx`). Chạm để sao chép ID đầy đủ. ID của phiên là ID của chính agent, dùng được với `claude --resume`. Bot có dòng "Bot b380814a · 1.9 MB of transcripts".
+- **Trên dòng**, sau giờ: Recent, danh sách workspace, tab Agents và Feed, dòng bot ở Bots và ở màn hình computer, danh sách chat của bot, thanh bên các tab, Agent history. Dưới 0,1 MB thì ghi KB.
+- Dung lượng của bot là tổng transcript mà Agent history tìm thấy trong thư mục nhà của bot, không tính file khác. Lần chạy nền không có file transcript thì không được tính.
+- Mỗi phiên chỉ đọc lại khi agent bắt đầu hoặc xong một lượt, menu thì đọc lại nếu số cũ quá 1 phút. App giữ số đã đọc trong khóa `orca:sessionSizes`, gửi cả cho trang của host để hiện dung lượng của computer khác (`mobile/src/session-sizes/`). Computer mất kết nối thì hiện số cuối, mờ đi.
+- Không biết thì để trống, không ghi 0 MB. Không có dung lượng: terminal thường, file, phòng nhóm, phiên trên server mà computer nối tới, và thư mục workspace (tính được thì phải quét cả ổ đĩa).
+- Code dùng chung cho màn hình mới: `useSizeText` cho dòng, `SizeCaption` cho đầu menu.
+
 ### Menu session (ở Recent, màn hình computer và danh sách session)
 - Mở Git Graph ở nhánh của session.
-- **Copy session ID** (đầu menu hiện 8 ký tự đầu của ID và dung lượng).
+- **Copy session ID** (ID của agent, giống dòng ở đầu menu; chưa đọc được thì là ID của Orca).
 - **Copy lệnh resume**, ví dụ `claude --resume <id>`.
 - **Xóa lịch sử**: xóa file transcript thật của agent (ví dụ file `.jsonl` của Claude) qua lệnh `aiVault.deleteSession` của host. Phải xác nhận 2 lần. Có cả ở màn hình Agent history (nhấn giữ). Host desktop chuyển file vào Thùng rác thay vì xóa hẳn.
 - **Đóng session**: phải xác nhận 2 lần.

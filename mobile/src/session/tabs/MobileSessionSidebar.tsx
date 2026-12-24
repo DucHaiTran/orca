@@ -202,6 +202,7 @@ export function MobileSessionSidebar({
         <View ref={contentRef}>
           <MobileSessionSidebarPlaces controller={controller} sidebar={sidebar} />
           <MobileSessionSidebarTabs
+            hostId={hostId}
             activeSessionTabId={activeSessionTabId}
             handleCloseSessionTab={closeTab}
             tabs={tabs}

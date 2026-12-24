@@ -7,6 +7,7 @@ import {
   type AgentListRowHandlers
 } from '../agents/MobileAgentListRows'
 import { agentStatusGroup } from '../agents/agent-list-rows'
+import { useAgentRowSize } from '../agents/agent-row-size'
 import { agentListPreview } from '../agents/agent-list-row-text'
 import { AgentAgedPressable, AgentRelativeTime } from '../agents/presentation/AgentRelativeTime'
 import { MobileBotAvatar } from '../bots/MobileBotAvatar'
@@ -100,6 +101,7 @@ export const MobileActivityRow = memo(function MobileActivityRow(props: {
   const hostTitle = useHostDisplay(props.host).title
   const desktop = entry.kind === 'agent' ? hostTitle : entry.bot.hostLabel
   const agentRow = entry.kind === 'agent' ? entry.row : null
+  const size = useAgentRowSize(agentRow)
   const { title, preview, source, failed } = rowText(entry, project, t)
   const place = [source, props.nameDesktop ? desktop : null].filter(Boolean).join(' · ')
   const needsYou = activityEntryNeedsYou(entry)
@@ -187,6 +189,7 @@ export const MobileActivityRow = memo(function MobileActivityRow(props: {
                   {entry.at > 0 ? (
                     <AgentRelativeTime
                       at={entry.at}
+                      after={size}
                       style={[styles.time, unread && styles.timeUnread]}
                     />
                   ) : null}

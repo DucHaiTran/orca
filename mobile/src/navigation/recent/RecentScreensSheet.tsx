@@ -30,6 +30,7 @@ import { RecentHostOfflineLine } from './RecentHostOfflineLine'
 import {
   busiestAgentState,
   recentAgentClosed,
+  recentRowTurn,
   recentTargetGone,
   useRecentAgentReads
 } from './use-recent-agent-reads'
@@ -119,6 +120,7 @@ export function RecentScreensSheet({
         key={key}
         item={item}
         status={status}
+        turn={recentRowTurn(agentReads, item.entry)}
         pinned={isPinned}
         gone={isPinned && (item.entry.deleted ?? recentTargetGone(agentReads, item.entry))}
         offline={item.entry.hostId in offlineHosts}

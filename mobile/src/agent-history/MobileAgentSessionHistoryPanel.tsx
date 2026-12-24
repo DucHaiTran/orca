@@ -43,6 +43,9 @@ import {
   agentHistoryShowsEveryAgent
 } from './AgentHistoryBottomBar'
 import { useAgentHistoryRestartOffer } from './use-agent-history-restart-offer'
+import { HostCaption } from '../host-descriptors/HostVersionText'
+import { SizeLine } from '../session-sizes/SizeCaption'
+import { sessionLineSize } from '../worktree/session-lines/session-line-meta'
 import { TransientToast } from '../components/feedback/TransientToast'
 import { useNow } from '../hooks/use-now'
 import { useMobileResumeOperationOwnership } from './use-mobile-resume-operation-ownership'
@@ -297,6 +300,19 @@ function MobileAgentSessionHistoryPanelContent({
       <ActionSheetModal
         visible={actionSession !== null}
         title={actionSession?.title}
+        caption={
+          actionSession ? (
+            <>
+              <HostCaption hostId={hostId} center />
+              <SizeLine
+                id={actionSession.sessionId}
+                label={t('session.size.id', 'ID')}
+                size={sessionLineSize(actionSession.sizeBytes)}
+                center
+              />
+            </>
+          ) : null
+        }
         // The last thing said, so a long-press shows where the session left off before resuming it.
         {...(actionSession
           ? { message: latestSessionConversationTurn(actionSession)?.text.trim() || undefined }

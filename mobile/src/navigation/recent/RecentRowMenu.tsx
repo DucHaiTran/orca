@@ -1,6 +1,8 @@
 import { Pressable, Text, View } from 'react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { HostCaption } from '../../host-descriptors/HostVersionText'
+import type { SizeTarget } from '../../session-sizes/session-size-store'
+import { SizeCaption } from '../../session-sizes/SizeCaption'
 import type { SessionMenuItem } from '../../session/menu/use-session-menu-actions'
 import { pressedStyle, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -17,13 +19,18 @@ export type RecentRowMenuAction = {
 /** What a Recent row's menu button opens under it. */
 export function RecentRowMenu({
   hostId,
+  sized,
+  botId,
   notes,
   facts,
   actions
 }: {
   hostId: string
+  /** Its session or bot, where the computer stores something for it. */
+  sized: SizeTarget | null
+  botId?: string
   notes: readonly SessionMenuItem[]
-  /** Its folder and its session's id, where known. */
+  /** Its folder, and its pane's id where nothing else names it. */
   facts: readonly [path: string | undefined, sessionId: string | null]
   actions: readonly RecentRowMenuAction[]
 }) {
@@ -34,6 +41,7 @@ export function RecentRowMenu({
     <View style={styles.menu}>
       <View style={styles.computer}>
         <HostCaption hostId={hostId} />
+        <SizeCaption target={sized} botId={botId} />
       </View>
       {notes.map((note) => (
         <View key={note.id} style={styles.note}>

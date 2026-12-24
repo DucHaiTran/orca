@@ -7,11 +7,13 @@ import {
   type AiVaultSessionTitleRequest
 } from '../../../../src/shared/ai-vault/contracts/ai-vault-session-title'
 import type { RuntimeRpcResponse } from '../../../../src/shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { noteSize } from '../../session-sizes/session-size-store'
 import { sessionDetailsRead } from '../../session/details/mobile-session-sheet-reads'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
-import { paneProviderSession, type WorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
+import { paneProviderSession } from '../../session-sizes/pane-provider-sessions'
+import type { WorkspaceTerminalTabs } from './use-workspace-terminal-tabs'
 
 /** What Agent history knows of an open session line: its title, Claude's code mode, its transcript's size and last move. */
 export type SessionLineFacts = {
@@ -25,6 +27,8 @@ export type SessionLineFacts = {
 export type SessionLineFactsByPane = ReadonlyMap<string, SessionLineFacts>
 
 type SessionRef = {
+  /** When the turn it was read in began; a new turn grows the transcript. */
+  turn: number
   agent: string
   sessionId: string
   transcriptPath?: string
@@ -39,11 +43,13 @@ const EMPTY: SessionLineFactsByPane = new Map()
 
 async function readRef(
   client: RpcClient,
+  hostId: string | undefined,
   paneKey: string,
+  turn: number,
   fresh: boolean
 ): Promise<SessionRef | null> {
   const known = refByPane.get(paneKey)
-  if (known && !fresh) {
+  if (known && known.turn === turn && !fresh) {
     return known
   }
   const chatSessionId = chatPaneKeySessionId(paneKey)
@@ -70,6 +76,7 @@ async function readRef(
     return known ?? null
   }
   const ref: SessionRef = {
+    turn,
     agent,
     sessionId,
     ...(provider?.transcriptPath ? { transcriptPath: provider.transcriptPath } : {}),
@@ -78,6 +85,17 @@ async function readRef(
     ...(details?.lastActivityAt != null ? { lastActivityAt: details.lastActivityAt } : {})
   }
   refByPane.set(paneKey, ref)
+  if (hostId && details) {
+    noteSize(
+      { kind: 'session', hostId, paneKey },
+      {
+        sessionId,
+        ...(details.sizeBytes ? { sizeBytes: details.sizeBytes } : {}),
+        turn,
+        readAt: Date.now()
+      }
+    )
+  }
   return ref
 }
 
@@ -107,12 +125,14 @@ async function readTitles(
  * agents' turns move and on a manual refresh; lines keep their own names until it answers.
  */
 export function useSessionLineFacts({
+  hostId,
   client,
   connState,
   worktrees,
   terminalTabs,
   reloadNonce
 }: {
+  hostId: string | undefined
   client: RpcClient | null
   connState: ConnectionState
   worktrees: readonly Worktree[]
@@ -141,8 +161,8 @@ export function useSessionLineFacts({
     const timer = setTimeout(() => {
       void (async () => {
         const refs = new Map<string, SessionRef>()
-        for (const { paneKey } of panes) {
-          const ref = await readRef(client, paneKey, fresh)
+        for (const { paneKey, turn } of panes) {
+          const ref = await readRef(client, hostId, paneKey, turn, fresh)
           if (!live) {
             return
           }
@@ -185,6 +205,6 @@ export function useSessionLineFacts({
       live = false
       clearTimeout(timer)
     }
-  }, [client, connState, key, terminalTabs, reloadNonce])
+  }, [client, hostId, connState, key, terminalTabs, reloadNonce])
   return facts
 }

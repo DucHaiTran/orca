@@ -43,6 +43,9 @@ import { AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY } from '../../../src/shar
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 import { useRouteHandoff } from '../navigation/route-handoff'
 import { useTitleMenuHistoryDelete } from './menu/use-title-menu-history-delete'
+import { agentPaneKeyOfTab } from './menu/session-menu-operations'
+import { SizeCaption } from '../session-sizes/SizeCaption'
+import { botSizeTarget, sessionSizeTarget } from '../session-sizes/size-targets'
 import { isOwnBotHome } from '../../../src/shared/bots/bot-home-of'
 
 type Props = {
@@ -346,13 +349,27 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
     tab.type === 'agent-session' && isOwnBotHome(controller.routeBot?.bot ?? null, tab.sessionId)
       ? controller.bulkCloseActions(tab.id)
       : controller.closeWithBulkActions(tab)
+  const server = !workspaceOnPairedHost
   return (
     <>
       <PullDownMenu
         visible={menu.visible}
         anchorRef={anchorRef}
         align={align}
-        header={hostId ? <HostCaption hostId={hostId} /> : null}
+        header={
+          hostId ? (
+            <>
+              <HostCaption hostId={hostId} />
+              <SizeCaption target={sessionSizeTarget(hostId, agentPaneKeyOfTab(menuTab), server)} />
+              {routeBot ? (
+                <SizeCaption
+                  target={botSizeTarget(hostId, worktreeId, controller.worktreePath, server)}
+                  botId={routeBot.bot.id}
+                />
+              ) : null}
+            </>
+          ) : null
+        }
         footer={browserProfileFooter}
         // A builder, so a closed menu scans no tabs on the header's renders.
         groups={() => [

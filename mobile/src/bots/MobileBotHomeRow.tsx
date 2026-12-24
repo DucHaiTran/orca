@@ -33,6 +33,7 @@ import {
   MobileBotUpNextCount
 } from './MobileBotRowBadges'
 import type { MobileBotGroupRowFacts } from './host-bot-row-facts'
+import { useBotRowSize } from './bot-size'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 
 /** The bot's home opens through the same workspace control as every other row. */
@@ -60,6 +61,7 @@ export function MobileBotHomeRow({
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const now = useSharedNow(30_000)
   const bot = view.botFacts!
+  const size = useBotRowSize(pairedHostId, item, bot.host !== undefined)
   // The desktop row's line, from its Chat's and threads' agent rows; waits while nothing works. A
   // search that found the bot by what it's for shows that in its place.
   const line = bot.searchPurpose ? null : mobileBotRowLine(bot, item.agents ?? [], now, t)
@@ -135,6 +137,7 @@ export function MobileBotHomeRow({
         </>
       }
       age={age}
+      size={size}
       active={item.isActive}
       dimmed={view.dimmed}
       divider={view.botDivider === true}
@@ -251,6 +254,7 @@ export function MobileBotRowView({
   asking = false,
   previewLeading = null,
   age,
+  size = '',
   active = false,
   dimmed = false,
   divider = false,
@@ -276,6 +280,8 @@ export function MobileBotRowView({
   /** Drawn before the preview, e.g. a server bot's computer. */
   previewLeading?: React.ReactNode
   age: string | null
+  /** The bot's transcripts, after the age; '' while unknown. */
+  size?: string
   active?: boolean
   dimmed?: boolean
   /** A hairline above it, from its text's edge: the Bots list's rows draw their own, since a
@@ -368,7 +374,7 @@ export function MobileBotRowView({
               >
                 {previewBold ? <BoldMatches text={preview} ranges={previewBold} /> : preview}
               </Text>
-              {age ? <Text style={styles.age}>{age}</Text> : null}
+              <Text style={styles.age}>{[age, size].filter(Boolean).join(' · ')}</Text>
             </View>
           </View>
         </MotionView>

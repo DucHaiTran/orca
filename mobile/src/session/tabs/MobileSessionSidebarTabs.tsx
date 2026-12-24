@@ -28,6 +28,7 @@ import {
   placeMobileSessionTabEntries
 } from './mobile-session-tabs-sheet-sections'
 import { closeActionLabel, closingKindOfTab, closingKindOfTabs } from '../menu/close-words'
+import { SidebarTabSize } from './SidebarTabSize'
 import { MobileSessionTabMark } from './MobileSessionTabMark'
 import {
   mobileSessionTabStopPrompt,
@@ -51,6 +52,7 @@ type Entry = MobileSessionTabEntry<MobileSessionTabRow>
 /** Every tab in the workspace, what needs you first; tap one to go there, × to close it (a bot's Home has none). */
 // Memoized: a session update that leaves the tabs alone redraws the sidebar's shell, not every row.
 export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
+  hostId,
   activeSessionTabId,
   handleCloseSessionTab,
   tabs,
@@ -61,6 +63,7 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
   keepsRunningOnClose,
   onCurrentLayout
 }: {
+  hostId: string | undefined
   activeSessionTabId: MobileSessionController['activeSessionTabId']
   handleCloseSessionTab: MobileSessionController['handleCloseSessionTab']
   tabs: readonly MobileSessionTabSummary[]
@@ -199,6 +202,7 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
           {/* Only a waiting agent gets a second line: what it asks. */}
           {row.group === 'needs-you' ? <SidebarRowAsk row={row} /> : null}
         </SidebarRowText>
+        <SidebarTabSize hostId={hostId} tab={row.tab} />
       </SidebarRow>
     )
 
@@ -252,6 +256,7 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
           >
             <CornerDownRight size={14} color={colors.textMuted} strokeWidth={2} />
             <SidebarRowText title={row.title} unread={false} />
+            <SidebarTabSize hostId={hostId} tab={row.tab} />
           </SidebarRow>
         )
       )

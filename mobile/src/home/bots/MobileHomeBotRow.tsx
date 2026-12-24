@@ -24,6 +24,8 @@ import { homeListStylesSheet } from '../home-list-styles'
 import type { HomeBotFolder } from './home-bot-folders'
 import type { HomeBots, HomeBotRow } from './home-bot-rows'
 import { MobileHomeBotFolderRow } from './MobileHomeBotFolderRow'
+import { botSizeTarget } from '../../session-sizes/size-targets'
+import { useSizeText } from '../../session-sizes/use-session-size'
 import { HostColorChip } from '../../host-descriptors/HostColorMark'
 
 const keepNow = (now: number): number => now
@@ -52,6 +54,14 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
   // Only a live row's stop can end, so only it redraws on the clock.
   const now = useSharedNowSnapshot(60_000, live ? keepNow : noClock)
   const homeId = row.kind === 'bot' ? botHomeWorktreeId(row.bot) : null
+  const size = useSizeText(
+    botSizeTarget(
+      row.pairedHostId,
+      homeId,
+      null,
+      row.kind !== 'bot' || row.executionHost !== LOCAL_EXECUTION_HOST_ID
+    )
+  )
   const workspaceIds = useMemo(() => (homeId ? [homeId] : []), [homeId])
   const stop = useMobileBotUsageLimitStop(live ? row.pairedHostId : null, workspaceIds, now)
   const { limitText, previewPaneKey } =
@@ -105,6 +115,7 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
       }
       asking={limitText === null && row.kind === 'bot' && row.asking}
       age={row.age}
+      size={size}
       dimmed={row.kind === 'bot' && row.bot.paused}
       divider={props.divider}
       onPress={() => props.onOpen(row, previewPaneKey)}

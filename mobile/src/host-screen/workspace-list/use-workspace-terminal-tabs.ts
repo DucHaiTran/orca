@@ -5,6 +5,7 @@ import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane
 import { salvagingArray } from '../../../../src/shared/validation/zod-salvage'
 import { resolveMobileTerminalTabAgentId } from '../../session/tabs/mobile-terminal-tab-agent'
 import type { ConnectionState } from '../../transport/connection/connection-state'
+import { rememberPaneProviderSession } from '../../session-sizes/pane-provider-sessions'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 
 export type WorkspaceTerminalTab = {
@@ -88,24 +89,12 @@ function terminalTabsOf(tabs: readonly z.infer<typeof tabSchema>[]): WorkspaceTe
 // Which tab shows each pane, from the last read: a chat's pane key names its conversation, not its tab.
 const tabIdByPane = new Map<string, string>()
 
-/** A terminal agent's own session, as its tab last reported it. */
-export type PaneProviderSession = { agent: string; id: string; transcriptPath?: string }
-const providerByPane = new Map<string, PaneProviderSession>()
-
-export function paneProviderSession(paneKey: string): PaneProviderSession | undefined {
-  return providerByPane.get(paneKey)
-}
-
 function rememberTabs(tabs: readonly z.infer<typeof tabSchema>[]): void {
   for (const tab of tabs) {
     const paneKey = tab.type === 'terminal' ? paneKeyOf(tab) : null
     const provider = tab.agentStatus?.providerSession
     if (paneKey && provider && tab.agentStatus?.agentType) {
-      providerByPane.set(paneKey, {
-        agent: tab.agentStatus.agentType,
-        id: provider.id,
-        ...(provider.transcriptPath ? { transcriptPath: provider.transcriptPath } : {})
-      })
+      rememberPaneProviderSession(paneKey, tab.agentStatus.agentType, provider)
     }
     if (paneKey) {
       tabIdByPane.set(paneKey, tab.parentTabId ?? tab.id)

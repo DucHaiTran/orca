@@ -1,4 +1,6 @@
 import { HostCaption } from '../host-descriptors/HostVersionText'
+import { SizeCaption } from '../session-sizes/SizeCaption'
+import { agentRowSizeTarget } from './agent-row-size'
 import { ArrowUpRight, Copy, Eye, EyeOff, Folder, X } from 'lucide-react-native'
 import { useCopyPathAction } from '../platform/clipboard/use-copy-path-action'
 import { useCallback, useMemo, useState } from 'react'
@@ -157,7 +159,14 @@ export function useAgentListRowActions(
         visible={target !== null}
         title={title}
         message={target?.entry.workspaceName}
-        caption={target ? <HostCaption hostId={target.hostId} center /> : null}
+        caption={
+          target ? (
+            <>
+              <HostCaption hostId={target.hostId} center />
+              <SizeCaption target={agentRowSizeTarget(target)} center />
+            </>
+          ) : null
+        }
         actions={target ? actions(target) : []}
         onClose={() => setTarget(null)}
       />

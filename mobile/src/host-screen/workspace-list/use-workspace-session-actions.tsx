@@ -3,8 +3,9 @@ import { HostCaption } from '../../host-descriptors/HostVersionText'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Copy, ExternalLink, LayoutList } from 'lucide-react-native'
 import { ActionSheetModal, type ActionSheetAction } from '../../components/sheets/ActionSheetModal'
-import { useSessionLineFact } from './session-line-facts-store'
-import { sessionLineSize, shortSessionId } from '../../worktree/session-lines/session-line-meta'
+import { SizeCaption } from '../../session-sizes/SizeCaption'
+import { sessionSizeTarget } from '../../session-sizes/size-targets'
+import { useStoredSize } from '../../session-sizes/use-session-size'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../platform/clipboard/clipboard'
 import { useCopyPathAction } from '../../platform/clipboard/use-copy-path-action'
@@ -98,14 +99,10 @@ export function useWorkspaceSessionActions({
     onPress: entry.onPress
   })
 
-  // As 9remote's menu header: the agent's short session id and its transcript's size.
-  const fact = useSessionLineFact(menu?.session.paneKey ?? '')
-  const menuSubtitle = [
-    fact?.sessionId ? shortSessionId(fact.sessionId) : '',
-    sessionLineSize(fact?.sizeBytes)
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  // A plain terminal has no agent, so nothing stored to size.
+  const sized = menu?.session.agentType ? sessionSizeTarget(hostId, menu.session.paneKey) : null
+  const agentSessionId = useStoredSize(sized).size?.sessionId
+  const copyableId = menu ? (agentSessionId ?? workspaceSessionId(menu.session)) : ''
 
   const actions: ActionSheetAction[] = menu
     ? [
@@ -119,9 +116,8 @@ export function useWorkspaceSessionActions({
           id: 'copySessionId',
           label: t('recent.copySessionId', 'Copy session ID'),
           icon: Copy,
-          hint: workspaceSessionId(menu.session),
-          onPress: () =>
-            copy(workspaceSessionId(menu.session), t('recent.sessionIdCopied', 'Session ID copied'))
+          hint: copyableId,
+          onPress: () => copy(copyableId, t('recent.sessionIdCopied', 'Session ID copied'))
         },
         ...items.filter((entry) => entry.id === 'resume').map(fromItem),
         ...copyPath(menu.item.path),
@@ -141,8 +137,15 @@ export function useWorkspaceSessionActions({
       <ActionSheetModal
         visible={menuOpen}
         title={menu?.session.title}
-        subtitle={menu ? menuSubtitle || menu.item.displayName || menu.item.branch : undefined}
-        caption={hostId ? <HostCaption hostId={hostId} center /> : null}
+        subtitle={menu ? menu.item.displayName || menu.item.branch : undefined}
+        caption={
+          hostId ? (
+            <>
+              <HostCaption hostId={hostId} center />
+              <SizeCaption target={sized} center />
+            </>
+          ) : null
+        }
         actions={actions}
         onClose={() => setMenuOpen(false)}
       />
@@ -164,6 +167,7 @@ export function useWorkspaceSessionLines(controller: HostScreenController) {
   })
   usePublishRecentLiveSessions(hostId, displayWorktrees, terminalTabs)
   const lineFacts = useSessionLineFacts({
+    hostId,
     client,
     connState,
     worktrees: displayWorktrees,

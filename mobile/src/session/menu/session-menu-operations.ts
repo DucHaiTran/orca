@@ -1,9 +1,13 @@
-import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/chat-pane-address'
+import {
+  chatPaneKey,
+  chatPaneKeySessionId
+} from '../../../../src/shared/agent-session/view/chat-pane-address'
 import { isAiVaultAgent } from '../../../../src/shared/ai-vault/contracts/ai-vault-types'
 import { sessionResumeCommandLine } from '../../../../src/shared/ai-vault/resume/session-resume-command-line'
 import type { RuntimeRpcResponse } from '../../../../src/shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { makePaneKey } from '../../../../src/shared/workspace-layout/stable-pane-id'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import type { MobileSessionTab } from '../tabs/mobile-session-tabs'
 import { sessionTabClose } from '../tabs/mobile-session-tab-write-operations'
 import { sessionDetailsRead } from '../details/mobile-session-sheet-reads'
 import { deleteAgentTranscript, type DeleteHistoryOutcome } from './agent-transcript-delete'
@@ -62,6 +66,14 @@ export function paneKeyOf(tab: Pick<RawTab, 'id' | 'parentTabId' | 'leafId'>): s
   }
 }
 
+/** The pane a tab's agent runs in; null for a plain terminal, a file or a browser. */
+export function agentPaneKeyOfTab(tab: MobileSessionTab | null): string | null {
+  if (tab?.type === 'agent-session') {
+    return chatPaneKey(tab.sessionId)
+  }
+  return tab?.type === 'terminal' && tab.agentStatus?.agentType ? paneKeyOf(tab) : null
+}
+
 /** The tab that shows a pane, read from the host's tab list, with its agent's own session id. */
 export async function readSessionPaneTab(
   client: RpcClient,
@@ -95,7 +107,12 @@ export async function readSessionPaneTab(
   return null
 }
 
-export type SessionTranscript = { agent: string; sessionId: string; filePath: string | null }
+export type SessionTranscript = {
+  agent: string
+  sessionId: string
+  filePath: string | null
+  sizeBytes: number | null
+}
 
 /** The agent's own session id and transcript: a chat's from its record, a CLI's from its tab. */
 export async function resolveSessionTranscript(
@@ -130,7 +147,14 @@ export async function resolveSessionTranscript(
     : null
   const agent = read?.agent ?? known?.agent ?? target.agentType ?? null
   const sessionId = read?.sessionId ?? known?.sessionId ?? null
-  return agent && sessionId ? { agent, sessionId, filePath: read?.filePath ?? null } : null
+  return agent && sessionId
+    ? {
+        agent,
+        sessionId,
+        filePath: read?.filePath ?? null,
+        sizeBytes: read?.sizeBytes ?? null
+      }
+    : null
 }
 
 export async function readSessionResumeCommand(
@@ -178,7 +202,8 @@ export async function deleteListedSessionHistory(
     return 'not-found'
   }
   if (!transcript.filePath) {
-    return 'host-update-required'
+    // An older host sizes a transcript without saying where it is; no size means there is none.
+    return transcript.sizeBytes ? 'host-update-required' : 'not-found'
   }
   // A running agent would write its transcript again.
   const closed = closeShown

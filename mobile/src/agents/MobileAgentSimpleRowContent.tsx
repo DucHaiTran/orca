@@ -19,6 +19,8 @@ import { useAgentAge } from './presentation/AgentRelativeTime'
 /** A Simple session row's text: the name with the agent's mark, then where and when, then its workers. */
 export function MobileAgentSimpleRowContent(props: {
   row: AgentListRow
+  /** Its transcript's size, after the age; '' while unknown. */
+  size: string
   footer: AgentListSection['footer']
   /** Undefined when the row has no workers to show. */
   workersOpen?: boolean
@@ -43,7 +45,7 @@ export function MobileAgentSimpleRowContent(props: {
           onToggle: props.onToggleWorkers
         }
   const { agent } = row.entry
-  const age = useAgentAge(row.timeAt)
+  const age = [useAgentAge(row.timeAt), props.size].filter(Boolean).join(' · ')
   // The age sits under the mark, so the right edge scans for recency.
   const lines = simpleSessionLines(row, props.footer, props.computer)
   const where = lines.detail || lines.place

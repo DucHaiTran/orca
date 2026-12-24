@@ -27,6 +27,8 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { closeActionLabel, closingKindOfLine } from '../../session/menu/close-words'
 import { showToast } from '../../ui/components/Toast'
+import { useSizeText, useStoredSize } from '../../session-sizes/use-session-size'
+import { recentSizeTarget } from './recent-size-target'
 import type { RecentRowStatus } from './recent-relayed-status'
 import type { RecentLiveSession } from './recent-live-sessions'
 import { KIND_ICON, kindLabel } from './recent-screen-kind'
@@ -55,6 +57,9 @@ function stampText(at: number): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
 }
 
+// The dot stays on the time's line; the size itself never splits.
+const sizeAfterTime = (size: string) => `\u00a0· ${size.replaceAll(' ', '\u00a0')}`
+
 function sessionIdOf(item: RecentItem): string | null {
   const paneKey = item.entry.paneKey
   if (!paneKey) {
@@ -66,6 +71,7 @@ function sessionIdOf(item: RecentItem): string | null {
 export function RecentScreenRow({
   item,
   status,
+  turn,
   pinned,
   gone,
   offline,
@@ -82,6 +88,8 @@ export function RecentScreenRow({
 }: {
   item: RecentItem
   status: RecentRowStatus
+  /** When its agent's turn began, which is when its size is read again. */
+  turn: number
   pinned: boolean
   /** Its workspace was deleted: a pin stays to say so, and only to be unpinned. */
   gone: boolean
@@ -111,7 +119,9 @@ export function RecentScreenRow({
   const agentType = live?.agent?.agentType ?? entry.agentType
   const Icon = KIND_ICON[entry.kind]
   const path = live?.path ?? entry.path
-  const sessionId = sessionIdOf(item)
+  const sized = recentSizeTarget(entry, live?.agent !== undefined)
+  const size = useSizeText(sized, turn)
+  const sessionId = useStoredSize(sized).size?.sessionId ?? sessionIdOf(item)
   const place = [entry.subtitle, hostName].filter(Boolean).join(' · ')
   const hostColor = useHostColor(entry.hostId)
   const botOwnerId =
@@ -296,8 +306,9 @@ export function RecentScreenRow({
                     {t('recent.gone', 'No longer on this computer')}
                   </Text>
                 ) : entry.at > 0 ? (
-                  <Text style={styles.stamp} numberOfLines={1}>
-                    {`${stampText(entry.at)} · ${formatCommitTime(entry.at, nowMs, t)}`}
+                  // Two lines at most: on a narrow phone the size drops under the time, never over it.
+                  <Text style={styles.stamp} numberOfLines={2}>
+                    {`${stampText(entry.at)} · ${formatCommitTime(entry.at, nowMs, t)}${size ? sizeAfterTime(size) : ''}`}
                   </Text>
                 ) : null}
               </View>
@@ -322,7 +333,9 @@ export function RecentScreenRow({
         <RecentRowMenu
           hostId={entry.hostId}
           notes={notes}
-          facts={[path, sessionId]}
+          sized={sized}
+          botId={entry.kind === 'bot' ? entry.botId : undefined}
+          facts={[path, sized?.kind === 'session' ? null : sessionId]}
           actions={actions}
         />
       ) : null}

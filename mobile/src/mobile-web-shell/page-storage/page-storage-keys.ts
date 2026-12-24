@@ -59,7 +59,9 @@ export const SHELL_PUSHED_STORAGE_KEYS = [
   /** So a page left open under the app's own Recent does not write an old list back. */
   'orca:recentPins',
   HOST_OFFLINE_STORAGE_KEY,
-  HOST_VERSIONS_STORAGE_KEY
+  HOST_VERSIONS_STORAGE_KEY,
+  /** Other computers' session sizes, which only the app can read. */
+  'orca:sessionSizes'
 ] as const
 
 export const PAGE_STORAGE_EXACT_KEYS = [
@@ -110,7 +112,9 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   /** Git Graph's Show remote branches and Show worktrees choices. */
   'orca:gitGraphOptions',
   /** The workspace list's phone-only choices, like grouping a repo's worktrees. */
-  'orca:workspaceListPhoneOptions'
+  'orca:workspaceListPhoneOptions',
+  /** Session and bot sizes, as last read from their computers. */
+  'orca:sessionSizes'
 ] as const
 
 /**
@@ -139,6 +143,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   HOST_VERSIONS_STORAGE_KEY,
   'orca:gitGraphOptions',
   'orca:workspaceListPhoneOptions',
+  'orca:sessionSizes',
   CLOSED_BOT_GROUP_THREADS_PREFIX
 ] as const
 
@@ -261,7 +266,14 @@ export function pageStorageKeysForRoute(hostId: string, routePathname: string): 
       ? []
       : [closedBotGroupThreadsStorageKey(hostId, group.id)])
   ]
-  return [...PAGE_STORAGE_EXACT_KEYS, `orca:pins:${hostId}`, ...scoped].filter(isPageStorageKey)
+  // Last: past the entry cap the sizes go first, never a workspace's drafts.
+  const sizes = 'orca:sessionSizes'
+  return [
+    ...PAGE_STORAGE_EXACT_KEYS.filter((key) => key !== sizes),
+    `orca:pins:${hostId}`,
+    ...scoped,
+    sizes
+  ].filter(isPageStorageKey)
 }
 
 // Narrow key shapes to this host/workspace; host-area pages additionally reach this host’s other workspaces.

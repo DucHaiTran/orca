@@ -14,12 +14,15 @@ export function sessionLineTime(at: number, now: number, locale: string): string
     : when.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
 }
 
-/** A transcript's size in MB, one decimal below 100 MB, as 9remote does. */
-export function sessionLineSize(bytes: number | undefined): string {
-  if (bytes === undefined || !(bytes >= 0)) {
+/** A transcript's size in MB, one decimal below 100 MB, as 9remote does; KB below 0.1 MB, nothing for none. */
+export function sessionLineSize(bytes: number | null | undefined): string {
+  if (!bytes || !(bytes > 0)) {
     return ''
   }
   const mb = bytes / (1024 * 1024)
+  if (mb < 0.1) {
+    return `${Math.ceil(bytes / 1024)} KB`
+  }
   return `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} MB`
 }
 

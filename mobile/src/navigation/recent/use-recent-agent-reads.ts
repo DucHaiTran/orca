@@ -85,6 +85,16 @@ export function recentRowAgent(
   )[0]
 }
 
+/** When the row's newest turn began, a bot's across its chats; 0 while no current read lists it. */
+export function recentRowTurn(reads: RecentReads, entry: RecentScreen): number {
+  if (entry.executionHost || (entry.kind !== 'bot' && !entry.paneKey)) {
+    return 0
+  }
+  return (listedAgents(reads, entry) ?? [])
+    .filter((agent) => entry.kind === 'bot' || agent.paneKey === entry.paneKey)
+    .reduce((newest, agent) => Math.max(newest, agent.stateStartedAt), 0)
+}
+
 /** An agent a current list read no longer has in its workspace: it closed since this phone opened it. */
 export function recentAgentClosed(reads: RecentReads, entry: RecentScreen): boolean {
   if (entry.kind !== 'agent' || !entry.paneKey || entry.executionHost) {

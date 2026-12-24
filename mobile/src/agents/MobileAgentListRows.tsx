@@ -31,6 +31,7 @@ import { areStructurallyEqual } from '../worktree/catalog/structural-equality'
 import type { AgentListSection } from './agent-list-model'
 import { agentStatusGroup, type AgentListRow } from './agent-list-rows'
 import { MobileAgentSimpleRowContent, simpleSessionLines } from './MobileAgentSimpleRowContent'
+import { useAgentRowSize } from './agent-row-size'
 import { agentListPreview } from './agent-list-row-text'
 
 export const WORKER_INDENT = 22
@@ -175,6 +176,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   const homeListStyles = useThemedStyles(homeListStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const { row } = props
+  const size = useAgentRowSize(row)
   const { agent } = row.entry
   const desktop = useHostDisplay(props.host).title
   const { title } = row
@@ -259,6 +261,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
             {props.simple ? (
               <MobileAgentSimpleRowContent
                 row={row}
+                size={size}
                 footer={props.footer}
                 workersOpen={props.workersOpen}
                 onToggleWorkers={guardPress(() => props.onToggleWorkers(workersKey(row)))}
@@ -271,7 +274,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
                     {row.forked ? <MobileForkMarkedName name={title} /> : title}
                   </Text>
                   {row.timeAt > 0 ? (
-                    <AgentRelativeTime at={row.timeAt} style={styles.time} />
+                    <AgentRelativeTime at={row.timeAt} after={size} style={styles.time} />
                   ) : null}
                 </View>
                 {stateWord || preview ? (

@@ -230,7 +230,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   sessionBody: { flex: 1, minWidth: 0, gap: 1 },
   sessionTitleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   metaLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  meta: { fontSize: 11, color: colors.textMuted, fontFamily: typography.monoFamily },
+  // The branch gives way first, never the time or the size.
+  meta: { flexShrink: 0, fontSize: 11, color: colors.textMuted, fontFamily: typography.monoFamily },
   metaBranch: { flexShrink: 1, fontStyle: 'italic', marginRight: spacing.sm },
   labelProminent: {
     fontSize: 15,

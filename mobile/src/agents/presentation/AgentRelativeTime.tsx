@@ -14,11 +14,16 @@ export function useAgentAge(at: number): string {
 }
 
 /** An agent row's age: the only part of a row the 30 s clock redraws. */
-export function AgentRelativeTime(props: { at: number; style?: StyleProp<TextStyle> }) {
+export function AgentRelativeTime(props: {
+  at: number
+  /** What follows the age, e.g. the transcript's size. */
+  after?: string
+  style?: StyleProp<TextStyle>
+}) {
   const age = useAgentAge(props.at)
   return (
     <Text style={props.style} numberOfLines={1}>
-      {age}
+      {[age, props.after].filter(Boolean).join(' · ')}
     </Text>
   )
 }

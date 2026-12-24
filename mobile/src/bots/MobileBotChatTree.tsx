@@ -35,6 +35,8 @@ import {
   createBotChatSearchHook,
   type BotChatSearchAsk
 } from '../../../src/shared/bots/use-bot-chat-search'
+import { botChatSizeTarget } from './bot-size'
+import { useSizeText } from '../session-sizes/use-session-size'
 import { MobileBotTextButton } from './MobileBotTextButton'
 import { ChatBadgedIcon, useMobileBotChatLabel } from './MobileBotChatLeading'
 import { MobileBotRowAge } from './items/MobileBotItemRow'
@@ -126,6 +128,7 @@ function ChatGroup({
       ? t('bots.chats.home', 'Home Chat')
       : chat.title || t('bots.chats.untitled', 'New chat')
   const label = useMobileBotChatLabel(chat, title)
+  const size = useSizeText(botChatSizeTarget(hostKey, chat.chatId), chat.lastActiveAt)
   // A terminal run with no workspace has nothing the phone can open.
   const unopenable = chat.run !== undefined && !chat.run.worktreeId
   const chatLine = useChatLine(bot, chat, hasWorkers && !open)
@@ -168,7 +171,7 @@ function ChatGroup({
               <>
                 {note?.aside}
                 {!note && chat.lastActiveAt > 0 ? (
-                  <MobileBotRowAge at={chat.lastActiveAt} now={now} />
+                  <MobileBotRowAge at={chat.lastActiveAt} now={now} after={size} />
                 ) : null}
                 {chat.unseen ? (
                   <Text style={styles.newTag}>{t('bots.chats.newTag', 'New')}</Text>

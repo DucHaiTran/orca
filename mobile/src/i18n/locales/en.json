@@ -4207,6 +4207,13 @@
       "closeDeleteAction": "Close and delete history",
       "closeDeleteConfirm": "Close and delete",
       "closeHidesOnly": "Only its tab closes. The session is a bot’s chat and keeps running."
+    },
+    "size": {
+      "id": "ID",
+      "bot": "Bot",
+      "transcripts": "{{size}} of transcripts",
+      "copyId": "Copy full ID",
+      "idCopied": "Full ID copied"
     }
   },
   "chat": {

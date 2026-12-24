@@ -185,10 +185,12 @@ export function itemQuestionLine(item: BotItem, t: Translate): string | undefine
 }
 
 /** A row's age in an agent's lists (items, asks, chats): meta, muted, in the trailing slot. */
-export function MobileBotRowAge({ at, now }: { at: number; now: number }) {
+export function MobileBotRowAge({ at, now, after }: { at: number; now: number; after?: string }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  return <Text style={styles.age}>{formatTimeAgo(at, now, t)}</Text>
+  return (
+    <Text style={styles.age}>{[formatTimeAgo(at, now, t), after].filter(Boolean).join(' · ')}</Text>
+  )
 }
 
 /** In a group's list: the member a row is from, its face and name, optional outside source, then the row's own line. */
