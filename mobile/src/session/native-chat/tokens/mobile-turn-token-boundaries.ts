@@ -1,23 +1,56 @@
+import type { NativeChatMessage } from '../../../../../src/shared/native-chat/native-chat-types'
 import type { StructuredAgentTurnTiming } from '../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
 import {
   AI_VAULT_TURN_TOKENS_MAX_TURNS,
   type AiVaultTurnTokens
 } from '../../../../../src/shared/ai-vault/contracts/ai-vault-turn-tokens'
+import { opensUnrecordedTurn } from './turn-token-keys'
 
 export type TurnBoundary = { id: string; startedAt: number }
 
-/** A chat's timed turns, oldest first, and those whose end is unknown because the next has no start. */
-export function turnBoundaries(timings: ReadonlyMap<string, StructuredAgentTurnTiming | null>): {
-  turns: readonly TurnBoundary[]
-  unclear: ReadonlySet<string>
-} {
+/** A chat's turns by when each began, and those whose end is unknown because the next has no start.
+ *  Turns from before the chat was Orca's have no record, so theirs is when their question was sent. */
+export function turnBoundaries(
+  timings: ReadonlyMap<string, StructuredAgentTurnTiming | null>,
+  rows: readonly Pick<NativeChatMessage, 'id' | 'role' | 'timestamp' | 'queued' | 'unsent'>[],
+  turnKeys: readonly (string | undefined)[]
+): { turns: readonly TurnBoundary[]; unclear: ReadonlySet<string> } {
+  const startedAt = new Map<string, number | null>()
+  rows.forEach((row, index) => {
+    const id = turnKeys[index]
+    if (id === undefined || startedAt.has(id)) {
+      return
+    }
+    const timing = timings.get(id)
+    if (timing !== undefined) {
+      startedAt.set(id, timing?.startedAt ?? null)
+    } else if (opensUnrecordedTurn(row, id, timings)) {
+      startedAt.set(id, row.timestamp)
+    }
+  })
   const turns: TurnBoundary[] = []
   const unclear = new Set<string>()
+  let before: string | undefined
+  for (const [id, at] of startedAt) {
+    if (at !== null) {
+      turns.push({ id, startedAt: at })
+      before = id
+    } else if (before !== undefined) {
+      unclear.add(before)
+    }
+  }
+  // A turn that drew no row still ends the one before it.
+  before = undefined
   for (const [id, timing] of timings) {
-    if (timing) {
+    if (!timing) {
+      if (before !== undefined) {
+        unclear.add(before)
+      }
+      continue
+    }
+    before = id
+    if (!startedAt.has(id)) {
       turns.push({ id, startedAt: timing.startedAt })
-    } else if (turns.length > 0) {
-      unclear.add(turns.at(-1)!.id)
     }
   }
   turns.sort((a, b) => a.startedAt - b.startedAt)

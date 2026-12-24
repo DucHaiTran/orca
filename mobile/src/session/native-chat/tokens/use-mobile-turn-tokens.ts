@@ -1,11 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react'
-import {
-  selectStructuredAgentTurnTimings,
-  type StructuredAgentTurnTiming
-} from '../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
-import type { NativeChatTurnJournal } from '../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
+import type { StructuredAgentTurnTiming } from '../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
+import type { NativeChatMessage } from '../../../../../src/shared/native-chat/native-chat-types'
 import type { AiVaultTurnTokens } from '../../../../../src/shared/ai-vault/contracts/ai-vault-turn-tokens'
-import { rowsBesideStreamedText } from '../../../../../src/shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import { MobileNativeChatRootItemSourceContext } from '../transcript/projection/mobile-native-chat-item-read'
 import {
   turnBoundaries,
@@ -21,8 +17,8 @@ export type MobileTurnTokens = {
   of: (turnKey: string) => AiVaultTurnTokens | null | undefined
 } | null
 
+const NO_TURNS: ReturnType<typeof turnBoundaries> = { turns: [], unclear: new Set() }
 const NOTHING_KNOWN: KnownTurnTokens = { figures: new Map() }
-const NO_TIMINGS: ReadonlyMap<string, StructuredAgentTurnTiming | null> = new Map()
 const KEPT_CHATS = 12
 // The agent writes a turn's last rows a moment after it settles.
 const SETTLE_DELAY_MS = 2_500
@@ -39,21 +35,34 @@ function keep(sessionId: string, known: KnownTurnTokens): void {
   }
 }
 
+/** The same set while its members are, so a streamed word never rebuilds the rows. */
+function useStableSet(ids: readonly string[]): ReadonlySet<string> {
+  const key = ids.join('\0')
+  return useMemo(() => new Set(key === '' ? [] : key.split('\0')), [key])
+}
+
 /** What each loaded turn spent. Reads when turns load, start or settle and slowly while one runs, never per streamed word. */
-export function useMobileTurnTokens(
-  journal: NativeChatTurnJournal | null,
+export function useMobileTurnTokens({
+  enabled,
+  timings,
+  rows,
+  turnKeys,
+  working
+}: {
+  enabled: boolean
+  timings: ReadonlyMap<string, StructuredAgentTurnTiming | null>
+  rows: readonly NativeChatMessage[]
+  turnKeys: readonly (string | undefined)[]
   working: boolean
-): MobileTurnTokens {
+}): MobileTurnTokens {
   const root = useContext(MobileNativeChatRootItemSourceContext)
-  const client = journal ? (root?.client ?? null) : null
+  const client = enabled ? (root?.client ?? null) : null
   const sessionId = root?.sessionId ?? null
-  const items = journal ? rowsBesideStreamedText(journal.items) : null
-  const submissions = journal?.submissions
-  const timings = useMemo(
-    () => (client && items ? selectStructuredAgentTurnTimings(items, submissions) : NO_TIMINGS),
-    [client, items, submissions]
+  const { turns, unclear } = useMemo(
+    () => (client ? turnBoundaries(timings, rows, turnKeys) : NO_TURNS),
+    [client, rows, timings, turnKeys]
   )
-  const { turns, unclear } = useMemo(() => turnBoundaries(timings), [timings])
+  const readable = useStableSet(turns.flatMap(({ id }) => (unclear.has(id) ? [] : [id])))
   const [read, setRead] = useState<{
     sessionId: string
     known: KnownTurnTokens
@@ -112,9 +121,7 @@ export function useMobileTurnTokens(
     const failed = mine?.failed === true
     return {
       of: (turnKey) =>
-        unclear.has(turnKey) || (failed && !figures.has(turnKey)) || !timings.has(turnKey)
-          ? null
-          : figures.get(turnKey)
+        !readable.has(turnKey) || (failed && !figures.has(turnKey)) ? null : figures.get(turnKey)
     }
-  }, [client, sessionId, read, unclear, timings])
+  }, [client, sessionId, read, readable])
 }

@@ -49,7 +49,6 @@ import {
 import { MobileNativeChatScrollRootsBoundary } from './transcript/viewport/MobileNativeChatScrollRootsBoundary'
 import { MobileNativeChatRowList } from './transcript/MobileNativeChatRowList'
 import { useMobileNativeChatRowRenderer } from './transcript/projection/use-mobile-native-chat-row-renderer'
-import { useMobileTurnTokens } from './tokens/use-mobile-turn-tokens'
 import { MobileNativeChatOpenFileContext } from './links/mobile-native-chat-open-file-context'
 import { MobileNativeChatLowerRegion } from './lower-region/MobileNativeChatLowerRegion'
 import { MobileNativeChatQueueAbovePromptContext } from './lower-region/mobile-native-chat-lower-region-context'
@@ -238,7 +237,6 @@ export function MobileNativeChatView({
     transcriptLoading ? null : turnJournal,
     agentWorking === true
   )
-  const tokens = useMobileTurnTokens(showTokens ? turnJournal : null, agentWorking === true)
   const turns = useMobileNativeChatTurnDisclosure({
     messages: data,
     enabled: true,
@@ -254,7 +252,7 @@ export function MobileNativeChatView({
     receipts,
     scopeKey: sendSurfaceId,
     showsTurnDiffs: turnBot === null,
-    tokens
+    showsTokens: showTokens
   })
 
   const workerReceipts = useMobileWorkerApprovalReceiptPlacement(turns, workerApprovals?.receipts)

@@ -31,7 +31,7 @@ import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styl
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { MobileNativeChatReasoningBody } from '../message-content/MobileNativeChatReasoningRow'
 import { MobileNativeChatRowOverlaysContext } from '../message-actions/mobile-native-chat-row-overlays'
-import type { MobileNativeChatLiveLine as LiveLine } from '../turn-state/use-mobile-native-chat-turn-disclosure'
+import type { MobileNativeChatLiveLine as LiveLine } from '../turn-state/mobile-native-chat-turn-disclosure-types'
 import { useMobileRetryCountdownSeconds } from './use-mobile-retry-countdown-seconds'
 
 // Keep the clock in the turn bar; the live line may disclose reasoning whose standalone row is hidden.

@@ -32,12 +32,9 @@ import { mobileNativeChatSettledReplyActions } from './mobile-native-chat-reply-
 import { structuredAgentTurnOpeningSendPending } from '../../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
 import { useTurnTokenLines } from '../../tokens/turn-token-lines'
 import type {
-  MobileNativeChatLiveLine,
   MobileNativeChatTurnDisclosureInput,
   MobileNativeChatTurnDisclosureResult
 } from './mobile-native-chat-turn-disclosure-types'
-
-export type { MobileNativeChatLiveLine }
 
 const NO_TURN_KEYS: readonly undefined[] = []
 
@@ -56,7 +53,7 @@ export function useMobileNativeChatTurnDisclosure({
   receipts,
   scopeKey,
   showsTurnDiffs = true,
-  tokens = null
+  showsTokens = false
 }: MobileNativeChatTurnDisclosureInput): MobileNativeChatTurnDisclosureResult {
   const {
     rows: sourceRows,
@@ -162,7 +159,8 @@ export function useMobileNativeChatTurnDisclosure({
     () => mobileNativeChatSettledReplyActions(rows, turnKeys, inLiveWorkingTurn, isWorking),
     [isWorking, rows, turnKeys, inLiveWorkingTurn]
   )
-  const spending = useTurnTokenLines({ tokens, rows, turnKeys, completedByTurn, turnJournal })
+  const tokenJournal = enabled && showsTokens ? turnJournal : null
+  const spending = useTurnTokenLines(tokenJournal, { rows, turnKeys, isWorking }, turnStatuses)
   const { fold, trailingRunIndex, workRuns, rowGaps, turnLines, turnSummaries } =
     useMobileNativeChatTranscriptRows({
       enabled,
@@ -213,15 +211,15 @@ export function useMobileNativeChatTurnDisclosure({
       const turnKey = turnKeys[index]
       const turnStatus =
         turnKey !== undefined && turnLines.has(index)
-          ? turnKey === activeTurnKey
-            ? active
-            : (completedByTurn[turnKey] ?? null)
+          ? ((turnKey === activeTurnKey ? active : completedByTurn[turnKey]) ??
+            spending.lines.extra[turnKey] ??
+            null)
           : null
       const turnSummary =
         turnStatus?.workedSeconds != null && turnKey ? turnSummaries.get(turnKey) : undefined
       return {
         turnDiff: summaries.get(message.id),
-        ...spending.rowProps(turnKey, turnStatus !== null, rowGaps.foot.get(index)),
+        ...spending.rowProps(index, turnStatus !== null, rowGaps.foot.get(index)),
         turnStatus,
         ...(turnSummary ? { turnSummary } : {}),
         ...(turnLines.get(index) === 'above' ? { turnStatusAbove: true } : {}),

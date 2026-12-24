@@ -259,15 +259,21 @@ export function useMobileNativeChatTranscriptRows({
     ]
   )
   const footRows = useMemo(
-    () => turnFootRows(tokenLines.foot, turnKeys, { bars, quiet }, rowContent),
+    () =>
+      turnFootRows(tokenLines.foot, tokenLines.turnKeys ?? turnKeys, { bars, quiet }, rowContent),
     [bars, quiet, rowContent, tokenLines, turnKeys]
   )
   const turnLines = useMemo(
     () =>
       enabled
         ? mobileNativeChatBarSides(
-            { bars, quiet, active, activeTurnKey },
-            completedByTurn,
+            {
+              bars,
+              quiet,
+              active: active ?? tokenLines.extra[activeTurnKey ?? ''] ?? null,
+              activeTurnKey
+            },
+            { ...completedByTurn, ...tokenLines.extra },
             fold.foldableTurnKeys,
             tokenLines.head,
             footRows

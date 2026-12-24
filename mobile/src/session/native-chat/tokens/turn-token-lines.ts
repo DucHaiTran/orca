@@ -10,17 +10,30 @@ import {
 import type { MobileNativeChatTurnBars } from '../transcript/turn-state/mobile-native-chat-turn-bar-sides'
 import type { MobileNativeChatTurnFootFacts } from './turn-foot-facts'
 import { tokenModelWords } from './turn-token-words'
+import { useTurnTokenTurns } from './turn-token-keys'
 import { turnsWokenBy } from './turn-woken-by'
-import type { MobileTurnTokens } from './use-mobile-turn-tokens'
+import { useMobileTurnTokens } from './use-mobile-turn-tokens'
 
 /** Turns whose lines say what they spent. `head`: names its model over a plain answer too.
  *  `foot`: ends on a line of its own. */
 export type MobileNativeChatTurnTokenLines = {
+  /** Each row's turn; absent: the chat's own. */
+  turnKeys?: readonly (string | undefined)[]
   head: ReadonlySet<string>
   foot: ReadonlySet<string>
+  /** Bars of turns the chat has no settled bar for. */
+  extra: Readonly<Record<string, NativeChatTurnStatus>>
 }
 
-export const NO_TOKEN_LINES: MobileNativeChatTurnTokenLines = { head: new Set(), foot: new Set() }
+export const NO_TOKEN_LINES: MobileNativeChatTurnTokenLines = {
+  head: new Set(),
+  foot: new Set(),
+  extra: {}
+}
+const UNTIMED: NativeChatTurnStatus = { startedAt: null, thinking: false, workedSeconds: 0 }
+
+const timedStatus = (status: NativeChatTurnStatus | undefined) =>
+  status === UNTIMED ? null : (status ?? null)
 
 /** The row each turn's last line draws under: the last that draws anything, or else its bar's. */
 export function turnFootRows(
@@ -56,27 +69,37 @@ export function turnFootRows(
 type TurnTokenRowProps = { turnModel?: string; turnFoot?: MobileNativeChatTurnFootFacts }
 
 /** Which turns name their model and end on a token line, and what a row of one then draws. */
-export function useTurnTokenLines({
-  tokens,
-  rows,
-  turnKeys,
-  completedByTurn,
-  turnJournal
-}: {
-  tokens: MobileTurnTokens
-  rows: readonly NativeChatMessage[]
-  turnKeys: readonly (string | undefined)[]
-  completedByTurn: Readonly<Record<string, NativeChatTurnStatus>>
-  turnJournal: NativeChatTurnJournal | null
-}): {
+export function useTurnTokenLines(
+  turnJournal: NativeChatTurnJournal | null,
+  {
+    rows,
+    turnKeys: chatTurnKeys,
+    isWorking
+  }: {
+    rows: readonly NativeChatMessage[]
+    turnKeys: readonly (string | undefined)[]
+    isWorking: boolean
+  },
+  {
+    completedByTurn,
+    activeTurnKey
+  }: {
+    completedByTurn: Readonly<Record<string, NativeChatTurnStatus>>
+    activeTurnKey: string
+  }
+): {
   lines: MobileNativeChatTurnTokenLines
   /** `gap`: the foot's, where the row draws it. */
-  rowProps: (
-    turnKey: string | undefined,
-    drawsHead: boolean,
-    gap: number | undefined
-  ) => TurnTokenRowProps
+  rowProps: (index: number, drawsHead: boolean, gap: number | undefined) => TurnTokenRowProps
 } {
+  const { timings, turnKeys, unopened } = useTurnTokenTurns(turnJournal, rows, chatTurnKeys)
+  const tokens = useMobileTurnTokens({
+    enabled: turnJournal !== null,
+    timings,
+    rows,
+    turnKeys,
+    working: isWorking
+  })
   const items = tokens && turnJournal ? rowsBesideStreamedText(turnJournal.items) : undefined
   const wokenBy = useMemo(
     () => (tokens ? turnsWokenBy(rows, turnKeys, items) : undefined),
@@ -88,35 +111,46 @@ export function useTurnTokenLines({
     }
     const head = new Set<string>()
     const foot = new Set<string>()
-    for (const [turnKey, status] of Object.entries(completedByTurn)) {
-      const spent = tokens.of(turnKey)
-      if (status.workedSeconds == null || (spent === null && !wokenBy?.has(turnKey))) {
+    const extra: Record<string, NativeChatTurnStatus> = {}
+    for (const turnKey of new Set(turnKeys)) {
+      if (turnKey === undefined || (isWorking && turnKey === activeTurnKey)) {
         continue
+      }
+      const spent = tokens.of(turnKey)
+      const timed = completedByTurn[turnKey]?.workedSeconds != null
+      if (spent === null && !(timed && wokenBy?.has(turnKey))) {
+        continue
+      }
+      if (!timed) {
+        extra[turnKey] =
+          unopened?.id === turnKey && unopened.status
+            ? { ...unopened.status, thinking: false }
+            : UNTIMED
       }
       foot.add(turnKey)
       if (spent === undefined || (spent && spent.main.models.length > 0)) {
         head.add(turnKey)
       }
     }
-    return { head, foot }
-  }, [completedByTurn, tokens, wokenBy])
+    return { turnKeys, head, foot, extra }
+  }, [activeTurnKey, completedByTurn, isWorking, tokens, turnKeys, unopened, wokenBy])
   return useMemo(
     () => ({
       lines,
-      rowProps: (turnKey, drawsHead, gap) => {
+      rowProps: (index, drawsHead, gap) => {
+        const turnKey = turnKeys[index]
         if (!tokens || turnKey === undefined) {
           return {}
         }
         const spent = tokens.of(turnKey)
-        const status = completedByTurn[turnKey]
         return {
           ...(drawsHead && spent !== null
             ? { turnModel: spent ? tokenModelWords(spent.main.models) : '' }
             : {}),
-          ...(status && gap !== undefined
+          ...(gap !== undefined
             ? {
                 turnFoot: {
-                  status,
+                  status: timedStatus(completedByTurn[turnKey] ?? lines.extra[turnKey]),
                   tokens: spent ?? undefined,
                   wokenBy: wokenBy?.get(turnKey),
                   gap
@@ -126,6 +160,6 @@ export function useTurnTokenLines({
         }
       }
     }),
-    [completedByTurn, lines, tokens, wokenBy]
+    [completedByTurn, lines, tokens, turnKeys, wokenBy]
   )
 }

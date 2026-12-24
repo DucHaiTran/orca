@@ -9,7 +9,6 @@ import type {
 } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { MobileNativeChatRunPresentation } from '../projection/mobile-native-chat-run-descriptors'
 import type { MobileNativeChatTurnRow } from '../projection/use-mobile-native-chat-row-props'
-import type { MobileTurnTokens } from '../../tokens/use-mobile-turn-tokens'
 import type { LiveLineExtras } from './mobile-native-chat-live-line-gate'
 
 export type MobileNativeChatLiveLine = NativeChatLiveLine & LiveLineExtras
@@ -30,8 +29,8 @@ export type MobileNativeChatTurnDisclosureInput = {
   scopeKey: string
   /** Off in a bot's chat, whose own edits are scratch files: its workers do the code work. */
   showsTurnDiffs?: boolean
-  /** What each turn spent; null where the chat shows none. */
-  tokens?: MobileTurnTokens
+  /** Turns name their model and say what they spent. */
+  showsTokens?: boolean
 }
 
 export type MobileNativeChatTurnDisclosureResult = {

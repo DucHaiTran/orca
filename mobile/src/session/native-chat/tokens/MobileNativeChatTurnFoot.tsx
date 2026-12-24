@@ -51,7 +51,8 @@ export function MobileNativeChatTurnFoot({
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const [open, setOpen] = useState(false)
-  const worked = formatMobileNativeChatTurnStatusLabel({ ...status, elapsedSeconds: 0 }, t)
+  const worked =
+    status && formatMobileNativeChatTurnStatusLabel({ ...status, elapsedSeconds: 0 }, t)
   const context = tokens?.contextTokens ?? 0
   const words = [
     worked,
@@ -76,7 +77,7 @@ export function MobileNativeChatTurnFoot({
         accessibilityHint={t('chat.tokens.openDetails', 'Opens token details')}
       >
         <Text style={[styles.words, chatMetaType(fontScale)]}>
-          {words.join(' · ')}
+          {words.join(' · ') || ' '}
           {context >= LONG_CONTEXT_TOKENS ? (
             <Text style={styles.long}>
               {` · ${t('chat.tokens.contextLong', 'context {{tokens}}', {
@@ -90,7 +91,7 @@ export function MobileNativeChatTurnFoot({
         <BottomDrawer visible={open} onClose={() => setOpen(false)}>
           <SheetHeader
             title={t('chat.tokens.turnTitle', 'Tokens of this turn')}
-            subtitle={wokenBy ? wokenByWords(wokenBy, t) : worked}
+            subtitle={wokenBy ? wokenByWords(wokenBy, t) : (worked ?? undefined)}
             onClose={() => setOpen(false)}
           />
           <ScrollView style={styles.sheet}>

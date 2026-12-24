@@ -3,7 +3,8 @@ import type { NativeChatTurnStatus } from '../../../../../src/shared/native-chat
 import type { TurnWokenBy } from './turn-woken-by'
 
 export type MobileNativeChatTurnFootFacts = {
-  status: NativeChatTurnStatus
+  /** Null where the turn's time was never recorded. */
+  status: NativeChatTurnStatus | null
   /** Undefined while they are read. */
   tokens: AiVaultTurnTokens | undefined
   wokenBy?: TurnWokenBy
@@ -22,7 +23,7 @@ export function sameTurnFoot(
       a.tokens === b.tokens &&
       a.wokenBy === b.wokenBy &&
       a.gap === b.gap &&
-      a.status.workedSeconds === b.status.workedSeconds &&
-      a.status.verdict === b.status.verdict)
+      a.status?.workedSeconds === b.status?.workedSeconds &&
+      a.status?.verdict === b.status?.verdict)
   )
 }
