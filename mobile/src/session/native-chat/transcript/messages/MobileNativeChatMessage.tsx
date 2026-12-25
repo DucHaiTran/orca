@@ -43,12 +43,12 @@ import {
 } from '../projection/mobile-native-chat-row-gaps'
 import { MobileNativeChatAgentMessageCard } from '../agent-messages/MobileNativeChatAgentMessageCard'
 import { mobileAutomationRow } from '../MobileAutomationSavedRow'
+import { INLINE_TEXT_SELECTION } from '../../../../platform/text-selection/inline-text-selection'
 import { MobileNativeChatVisualContext } from '../../visual/mobile-native-chat-visual-context'
 import { useMobileNativeChatFullMessage } from '../message-content/MobileNativeChatFullContent'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MobileNativeChatAnswerProse } from '../message-content/MobileNativeChatAnswerProse'
 import { Prose, userProseText } from '../message-content/MobileNativeChatProse'
-import { MobileNativeChatQuestionTokens } from '../../tokens/MobileNativeChatQuestionTokens'
 import * as Marks from './MobileNativeChatUserMessageMarks'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 
@@ -69,6 +69,7 @@ function MobileNativeChatMessageImpl({
   turnStatusGap = 0,
   turnSummary,
   beforeActions,
+  ownMetaLead,
   turnExpanded,
   turnKey,
   rewindable,
@@ -151,8 +152,9 @@ function MobileNativeChatMessageImpl({
     () => openSheet(pressedMessage.current, 'longPress', rewindable ? { rewindable } : undefined),
     [openSheet, rewindable]
   )
-  // Long-press opens the message's actions everywhere; Select text is one of them.
+  // A held image opens the message's actions; held text selects, wherever it can in place.
   const onLongPress = openActions
+  const onHoldText = INLINE_TEXT_SELECTION ? undefined : openActions
   const bubbleStyle = [styles.content, isUser && styles.userBubble]
   const renderVisual = useContext(MobileNativeChatVisualContext) ?? undefined
   const growingBlock =
@@ -234,7 +236,7 @@ function MobileNativeChatMessageImpl({
             live={activeTurnIsWorking === true}
             expanded={reasoningExpanded}
             onToggle={onToggleReasoning}
-            onLongPress={onLongPress}
+            onLongPress={onHoldText}
           />
           {showFull}
         </View>
@@ -292,7 +294,7 @@ function MobileNativeChatMessageImpl({
       {turnStatusAbove ? statusRow : null}
       <View style={[styles.row, isUser && styles.rowUser]} testID={mobileNativeChatRowId(rowId)}>
         <Marks.MobileNativeChatConnectorMarks message={message} tagged={!agentFrom} end={isUser} />
-        <Content onLongPress={onLongPress} style={bubbleStyle}>
+        <Content onLongPress={onHoldText} style={bubbleStyle}>
           <View style={parts.lead ? (isUser ? styles.leadUser : styles.lead) : undefined}>
             {agentFrom ? (
               <MobileNativeChatAgentMessageCard
@@ -300,7 +302,7 @@ function MobileNativeChatMessageImpl({
                 from={agentFrom}
                 fontScale={fontScale}
                 attachments={proseRows(drawnProse.filter(Chat.isImageRefBlock))}
-                onLongPress={onLongPress}
+                onLongPress={onHoldText}
                 status={showFull}
               />
             ) : (
@@ -310,7 +312,7 @@ function MobileNativeChatMessageImpl({
                     message={message}
                     blocks={drawnProse}
                     fontScale={fontScale}
-                    onLongPress={onLongPress}
+                    onLongPress={onHoldText}
                   />
                 ) : null}
                 {isUser ? (
@@ -387,7 +389,6 @@ function MobileNativeChatMessageImpl({
             </View>
           ) : null}
         </Content>
-        {isUser ? <MobileNativeChatQuestionTokens message={message} fontScale={fontScale} /> : null}
         {isUser ? <Marks.MobileNativeChatUserMessageNotes message={message} /> : null}
         {unsentNotice ? <Text style={styles.unsentNotice}>{unsentNotice}</Text> : null}
         {unsentNotice && unsentHostUpdate ? <MobileNativeChatUnsentNoticeUpdate /> : null}
@@ -397,6 +398,8 @@ function MobileNativeChatMessageImpl({
             message={message}
             rewindable={rewindable}
             screenReaderOnly={withoutMeta}
+            ownLead={ownMetaLead}
+            fontScale={fontScale}
           />
         ) : null}
       </View>

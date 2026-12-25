@@ -38,6 +38,7 @@ import { hostOs } from '../../platform/host-os'
 import { hideDrawer, showDrawer, useBottomDrawerDrag } from './use-bottom-drawer-drag'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { READABLE_TEXT_PROPS } from '../../platform/text-selection/pressed-text-selection'
 
 // The grabber row above the content: its padding plus the 5 pt bar.
 const HANDLE_AREA_HEIGHT = spacing.sm + 5 + spacing.md
@@ -61,6 +62,8 @@ export type MountedBottomDrawerProps = {
   dimsBackground?: boolean
   /** Docked edge to edge under the content, at the sheet's bottom; it pads the safe area itself. */
   footer?: ReactNode
+  /** Holding the sheet's text selects it. */
+  readableText?: boolean
 }
 
 export function MountedBottomDrawer({
@@ -76,7 +79,8 @@ export function MountedBottomDrawer({
   zIndex = 1000,
   scrollResetKey = null,
   dimsBackground = true,
-  footer
+  footer,
+  readableText = false
 }: MountedBottomDrawerProps) {
   const styles = useThemedStyles(bottomDrawerStylesSheet)
   const t = useMobileTranslation()
@@ -248,9 +252,10 @@ export function MountedBottomDrawer({
       {children}
     </View>
   ) : dragContentToDismiss ? (
-    <GestureDetector gesture={contentPanGesture}>
+    // The page's Copy bar for selected text is a context menu, which the gestures would cancel.
+    <GestureDetector gesture={contentPanGesture} enableContextMenu>
       <Animated.View collapsable={false} style={styles.scrollFrame}>
-        <GestureDetector gesture={scrollGesture}>
+        <GestureDetector gesture={scrollGesture} enableContextMenu>
           <Animated.ScrollView
             ref={scrollRef}
             bounces={false}
@@ -326,6 +331,7 @@ export function MountedBottomDrawer({
         </Animated.View>
 
         <View
+          {...(readableText ? READABLE_TEXT_PROPS : null)}
           style={[
             styles.anchor,
             isWideLayout && styles.anchorWide,

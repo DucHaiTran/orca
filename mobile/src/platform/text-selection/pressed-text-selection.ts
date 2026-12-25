@@ -1,12 +1,16 @@
-/** Native chat text has no in-place selection; its actions sheet offers the raw text only. */
-export const MESSAGE_TEXT_TEST_ID = 'chat-message-text'
+/** Marks text to read: holding it selects it. Only the page needs the mark; native text selects itself. */
+export const READABLE_TEXT_PROPS = {}
 
-export const PRESSED_TEXT_SELECTION = false
-
-export function pressIsInSelectingText(): boolean {
+export function messageTextIsSelected(): boolean {
   return false
 }
 
-export function rememberPressedText(): void {}
+export function clearMessageTextSelection(): void {}
 
-export function selectPressedText(_on: { onStart: () => void; onUnavailable: () => void }): void {}
+export function subscribeMessageTextSelection(_onChange: () => void): () => void {
+  return () => {}
+}
+
+export function useHeldWhileSelecting<Value>(value: Value): Value {
+  return value
+}

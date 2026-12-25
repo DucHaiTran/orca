@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { useCallback, useContext, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { ArrowLeftRight, ChevronRight, Gauge, Play } from 'lucide-react-native'
@@ -161,6 +162,7 @@ export function MobileNativeChatUsageLimitCard({
           onPress={toggles ? () => setOpen(!open) : undefined}
           onLongPress={onLongPress}
           style={({ pressed }) => [styles.header, pressed && styles.pressed]}
+          {...READABLE_TEXT_PROPS}
         >
           {header}
         </Pressable>

@@ -1,10 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import type { AgentSessionRewindSurface } from '../../../../../../src/shared/agent-session/lifecycle/rewind/agent-session-rewind-request'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
-import {
-  pressIsInSelectingText,
-  rememberPressedText
-} from '../../../../platform/text-selection/pressed-text-selection'
 import { triggerMediumImpact } from '../../../../platform/haptics/haptics'
 import { MobileImageViewer } from '../../../../files/media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../visual/MobileImageViewerActions'
@@ -74,7 +70,7 @@ export function MobileNativeChatRowOverlaysHost({
   // Keep pressed message text with its conversation so streaming cannot rewrite an open sheet.
   const [shown, setShown] = useMobileNativeChatConversationState<{
     image?: MobileNativeChatViewedImage
-    actionsFor?: { message: NativeChatMessage; rewindable?: true }
+    actionsFor?: { message: NativeChatMessage } & MobileNativeChatRowActionsOptions
     link?: string
   }>(conversation)
   const images = useMemo(() => createMobileNativeChatImageSet(), [])
@@ -98,13 +94,9 @@ export function MobileNativeChatRowOverlaysHost({
         options?: MobileNativeChatRowActionsOptions
       ) => {
         if (via === 'longPress') {
-          if (pressIsInSelectingText()) {
-            return
-          }
           triggerMediumImpact()
         }
-        rememberPressedText()
-        setShown({ actionsFor: { message, ...(options?.rewindable ? { rewindable: true } : {}) } })
+        setShown({ actionsFor: { message, ...options } })
       },
       openRewind,
       imageSource,
@@ -131,6 +123,7 @@ export function MobileNativeChatRowOverlaysHost({
       <MobileNativeChatMessageActionsSheet
         message={shown.actionsFor.message}
         rewindable={shown.actionsFor.rewindable}
+        besideRow={shown.actionsFor.besideRow}
         rewindUnavailableMessage={unavailableLine}
         onClose={close}
       />

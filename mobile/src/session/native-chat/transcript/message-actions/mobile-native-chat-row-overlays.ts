@@ -14,7 +14,13 @@ export type MobileNativeChatViewedImage = {
 /** The transcript row being drawn, which tells one occurrence of an image from another of the same file. */
 export const MobileNativeChatImageRowContext = createContext<string | undefined>(undefined)
 
-export type MobileNativeChatRowActionsOptions = { rewindable?: true }
+export type MobileNativeChatRowActionsOptions = {
+  rewindable?: true
+  /** Actions the row under the message already shows, which the sheet leaves out. */
+  besideRow?: readonly MobileNativeChatRowAction[]
+}
+
+export type MobileNativeChatRowAction = 'copyMessage' | 'editAndResend' | 'fork'
 
 // Keep overlays above replaceable rows so echo/transcript swaps cannot close a selected image or actions sheet.
 export type MobileNativeChatRowOverlays = {

@@ -6,8 +6,9 @@ import { useMobileNativeChatVisualRenderer } from '../session/native-chat/visual
 import { MobileNativeChatVisualContext } from '../session/native-chat/visual/mobile-native-chat-visual-context'
 import { MobileNativeChatItemSourceContext } from '../session/native-chat/transcript/projection/mobile-native-chat-item-read'
 import { useMobileNativeChatMessageDetail } from '../session/native-chat/transcript/projection/use-mobile-native-chat-message-detail'
+import { useHeldWhileSelecting } from '../platform/text-selection/pressed-text-selection'
 import { MobileNativeChatRowOverlaysHost } from '../session/native-chat/transcript/message-actions/MobileNativeChatRowOverlaysHost'
-import { Reply, Square } from 'lucide-react-native'
+import { Square } from 'lucide-react-native'
 import { foldMobileNativeChatMessages } from '../session/native-chat/transcript/projection/mobile-native-chat-render-data'
 import {
   botGroupOperationAdmitted,
@@ -28,11 +29,7 @@ import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { MobileNativeChatBotIdentityContext } from '../session/native-chat/mobile-native-chat-bot-identity'
 import { MobileNativeChatTurnStatus } from '../session/native-chat/transcript/messages/MobileNativeChatTurnStatus'
 import { MobileNativeChatMessage } from '../session/native-chat/transcript/messages/MobileNativeChatMessage'
-import { MobileNativeChatMessageTime } from '../session/native-chat/transcript/messages/MobileNativeChatMessageTime'
-import {
-  scaledType,
-  stylesSheet
-} from '../session/native-chat/transcript/messages/mobile-native-chat-message-styles'
+import { scaledType } from '../session/native-chat/transcript/messages/mobile-native-chat-message-styles'
 import { typography } from '../theme/mobile-theme'
 import {
   nativeChatTurnFold,
@@ -49,6 +46,7 @@ import { botCodedText } from '../../../src/shared/bots/bot-failure-copy'
 import { isQuietBotGroupWake } from '../../../src/shared/bots/bot-group-quiet-wake'
 import { botGroupTakesOverOf } from '../../../src/shared/bots/bot-group-turn-takeovers'
 import type { MobileBotGroupReaderTurn } from './use-mobile-bot-group-transcript'
+import { MobileBotGroupTurnMeta } from './MobileBotGroupTurnMeta'
 import { MobileBotGroupPeerRequestLine } from './MobileBotGroupPeerRequestLine'
 import {
   deriveMobileBotGroupTurnHeader,
@@ -190,7 +188,6 @@ export function MobileBotGroupTurn({
     [savedTurn, readTurn]
   )
   const styles = useThemedStyles(groupStylesSheet)
-  const messageStyles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
   const { items, expanded, toggleExpanded } = useMobileBotGroupTurnRows({
@@ -268,7 +265,7 @@ export function MobileBotGroupTurn({
   )
   // The saved reply and the answer a member asked for close what shows; the unfolded messages are the
   // journal, so prose that folding hid is not drawn again.
-  const shown = useMemo(
+  const currentlyShown = useMemo(
     () =>
       withBotGroupTurnAnswer(
         messages.filter(
@@ -283,6 +280,7 @@ export function MobileBotGroupTurn({
       ),
     [messages, fold, undrawn, turn.operationId, turn.answer, turn.reply]
   )
+  const shown = useHeldWhileSelecting(currentlyShown)
   const noReplyLabel = deriveMobileBotGroupTurnNoReply({
     turn,
     clock,
@@ -374,32 +372,16 @@ export function MobileBotGroupTurn({
                 />
               ))}
               {!working && (settled || turn.error || shown.length > 0) ? (
-                <View
-                  style={[
-                    messageStyles.meta,
-                    styles.turnMeta,
-                    shown.length > 0 && styles.turnMetaUnderRow
-                  ]}
-                >
-                  <MobileNativeChatMessageTime
-                    timestamp={
-                      messages.findLast((message) => message.timestamp)?.timestamp ??
-                      (clock?.state === 'completed' ? clock.completedAt : null)
-                    }
-                    fontScale={fontScale}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('bots.groups.replyToValue', 'Reply to {{value0}}', {
-                      value0: turn.botName
-                    })}
-                    hitSlop={10}
-                    onPress={onReply}
-                    style={({ pressed }) => [styles.metaButton, pressed && styles.metaPressed]}
-                  >
-                    <Reply size={14} color={colors.textMuted} />
-                  </Pressable>
-                </View>
+                <MobileBotGroupTurnMeta
+                  botName={turn.botName}
+                  shown={shown}
+                  timestamp={
+                    messages.findLast((message) => message.timestamp)?.timestamp ??
+                    (clock?.state === 'completed' ? clock.completedAt : null)
+                  }
+                  fontScale={fontScale}
+                  onReply={onReply}
+                />
               ) : null}
             </View>
           </MobileNativeChatBotIdentityContext.Provider>

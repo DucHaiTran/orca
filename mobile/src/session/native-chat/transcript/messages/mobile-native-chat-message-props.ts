@@ -27,6 +27,8 @@ export type MobileNativeChatMessageProps = {
   turnSummary?: MobileNativeChatTurnSummary
   /** Drawn between the reply and its copy and ⋯: the turn's changes. */
   beforeActions?: React.ReactNode
+  /** Drawn at the start of your own message's action line, such as a group room's time. */
+  ownMetaLead?: React.ReactNode
   /** The list's gap between the turn line and the rest of the row. */
   turnStatusGap?: number
   turnExpanded?: boolean
@@ -53,7 +55,7 @@ export type MobileNativeChatMessageProps = {
   awaiting?: boolean
   userMessageOpen?: boolean
   onToggleUserMessage?: (messageId: string) => void
-  /** No copy and ⋯: a group room draws one time line per turn, and a chat only under a settled turn's last words. */
+  /** No copy and ⋯ under a reply: a group room puts them on its turn's time line, and a chat only under a settled turn's last words. */
   withoutMeta?: boolean
   /** Pre-resolved by the row wrapper so a row subscribes to folded bot mail at most once. */
   foldedIntoRequest?: boolean

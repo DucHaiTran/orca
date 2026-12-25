@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import { Check, ChevronRight, MessageCircleQuestion, X } from 'lucide-react-native'
 import { WorkingRing } from '../../../../agents/presentation/AgentStateDot'
 import {
@@ -163,6 +163,11 @@ export function MobileNativeChatEventRow({
     (details !== undefined && details !== null && details !== false)
   const type = chatRowType(fontScale)
   const line = { height: type.lineHeight }
+  // On the page the words take the touch, so holding them selects; pressing them still opens the row.
+  const selects = toggles && Platform.OS === 'web'
+  const [wordsPressed, setWordsPressed] = useState(false)
+  const openDetails = onOpen ?? (() => setOpen(true))
+  const wordsTouch = toggles && !selects ? 'none' : 'auto'
   const chevron = toggles ? (
     <View pointerEvents="none" style={[styles.icon, subtitle ? styles.trailing : line]}>
       <ChevronRight
@@ -172,18 +177,30 @@ export function MobileNativeChatEventRow({
       />
     </View>
   ) : null
+  const Row = selects ? Pressable : View
+  const rowPress = selects
+    ? {
+        // The labelled button below is the row's one keyboard and screen reader stop.
+        tabIndex: -1 as const,
+        onPress: openDetails,
+        onPressIn: () => setWordsPressed(true),
+        onPressOut: () => setWordsPressed(false)
+      }
+    : null
   return (
     <View testID={testID}>
-      <View style={styles.row}>
+      <Row {...rowPress} style={styles.row}>
         {toggles ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={[label, state, time?.full].filter(Boolean).join(', ')}
-            onPress={onOpen ?? (() => setOpen(true))}
-            onLongPress={onLongPress}
+            onPress={openDetails}
+            onLongPress={selects ? undefined : onLongPress}
             style={styles.toggle}
           >
-            {({ pressed }) => <View style={[styles.toggleFill, pressed && styles.pressed]} />}
+            {({ pressed }) => (
+              <View style={[styles.toggleFill, (pressed || wordsPressed) && styles.pressed]} />
+            )}
           </Pressable>
         ) : null}
         {/* A row with no button says its state on its mark, read just before its words. */}
@@ -199,17 +216,17 @@ export function MobileNativeChatEventRow({
         </View>
         {/* box-none keeps a subtitle's own buttons tappable over the row's button. */}
         <View pointerEvents="box-none" style={subtitle ? styles.stack : styles.wordsBox}>
-          <Text
-            pointerEvents={toggles ? 'none' : 'auto'}
-            numberOfLines={wordsLines}
-            style={[styles.words, type]}
-          >
+          <Text pointerEvents={wordsTouch} numberOfLines={wordsLines} style={[styles.words, type]}>
             {typeof children === 'function' ? children(false) : children}
           </Text>
           {subtitle}
         </View>
         {after ? (
-          <Text pointerEvents="none" numberOfLines={1} style={[styles.preview, type]}>
+          <Text
+            pointerEvents={selects ? 'auto' : 'none'}
+            numberOfLines={1}
+            style={[styles.preview, type]}
+          >
             {after}
           </Text>
         ) : null}
@@ -236,7 +253,7 @@ export function MobileNativeChatEventRow({
           </Text>
         ) : null}
         {chevron}
-      </View>
+      </Row>
       {toggles && !onOpen ? (
         <MobileNativeChatEventSheet
           visible={open}

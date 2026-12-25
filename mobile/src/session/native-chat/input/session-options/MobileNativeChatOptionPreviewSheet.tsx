@@ -40,6 +40,7 @@ export function MobileNativeChatOptionPreviewSheet({
       fillAvailable
       contentScrollable={false}
       dragContentToDismiss={false}
+      readableText
     >
       {(index) => {
         const option = options[index]!

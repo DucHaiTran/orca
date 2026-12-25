@@ -33,6 +33,7 @@ type CopyTextCallback = (text: string) => void
 
 export type MobileNativeChatFork = {
   subscribe: (listener: () => void) => () => void
+  /** Your own message offers its turn's reply: the fork keeps the chat through that turn. */
   offerFor: (message: NativeChatMessage) => MobileNativeChatForkOffer
   fork: (message: NativeChatMessage) => void
   newChatOffer: () => 'hidden' | 'disabled' | 'available'
@@ -108,12 +109,34 @@ export function useMobileNativeChatFork(input: {
     () => nativeChatForkInventory(turnJournal?.items ?? []),
     [turnJournal]
   )
+  const replyByTurn = useMemo(() => {
+    const replies = new Map<string, NativeChatMessage>()
+    for (const message of messages) {
+      const turnKey = turns.keyById.get(message.id)
+      if (
+        turnKey !== undefined &&
+        forkableItemIds.has(message.id) &&
+        mobileNativeChatRowHoldsForkSlot(message)
+      ) {
+        replies.set(turnKey, message)
+      }
+    }
+    return replies
+  }, [messages, turns, forkableItemIds])
+  const replyFor = useCallback(
+    (message: NativeChatMessage): NativeChatMessage | undefined =>
+      message.role === 'user' && !message.from
+        ? replyByTurn.get(turns.keyById.get(message.id) ?? '')
+        : message,
+    [replyByTurn, turns]
+  )
   // Reserved at the press, before any await, so a second press never starts a second fork.
   const inFlight = useRef(false)
   const [pending, setPending] = useState(false)
   const offerFor = useCallback(
-    (message: NativeChatMessage): MobileNativeChatForkOffer => {
-      if (!mobileNativeChatRowHoldsForkSlot(message)) {
+    (pressed: NativeChatMessage): MobileNativeChatForkOffer => {
+      const message = replyFor(pressed)
+      if (!message || !mobileNativeChatRowHoldsForkSlot(message)) {
         return 'hidden'
       }
       const turnKey = turns.keyById.get(message.id)
@@ -129,9 +152,9 @@ export function useMobileNativeChatFork(input: {
           },
           { support, contextFloorSequence, forkableItemIds, inheritedThroughSequence }
         )
-      return !offered
+      return !offered || support.kind === 'unknown'
         ? 'reserved'
-        : pending || support.kind === 'unknown'
+        : pending
           ? 'disabled'
           : 'available'
     },
@@ -142,6 +165,7 @@ export function useMobileNativeChatFork(input: {
       forkableItemIds,
       inheritedThroughSequence,
       pending,
+      replyFor,
       sessionId,
       support,
       turns
@@ -156,9 +180,11 @@ export function useMobileNativeChatFork(input: {
     })
   }, [])
   const fork = useCallback(
-    (message: NativeChatMessage) => {
+    (pressed: NativeChatMessage) => {
+      const message = replyFor(pressed)
       if (
         inFlight.current ||
+        !message ||
         offerFor(message) !== 'available' ||
         !sessionId ||
         !agent ||
@@ -168,7 +194,7 @@ export function useMobileNativeChatFork(input: {
       }
       runLaunch(() => createFork(agent, { sessionId, throughItemId: message.id }))
     },
-    [agent, createFork, offerFor, runLaunch, sessionId]
+    [agent, createFork, offerFor, replyFor, runLaunch, sessionId]
   )
   const startNewChatWithMessage = useCallback(
     (message: NativeChatMessage, onCopy?: CopyTextCallback) => {

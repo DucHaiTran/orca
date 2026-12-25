@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Pressable,
@@ -255,6 +256,7 @@ export const ToolRun = memo(function ToolRun({
       {/* Keep one button through live/settled states so accessibility focus survives. */}
       <Pressable
         style={({ pressed }) => [styles.header, pressed && pressedStyle]}
+        {...READABLE_TEXT_PROPS}
         onPress={() => setOpen(!open)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}

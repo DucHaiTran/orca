@@ -44,6 +44,7 @@ import {
   type MobileNativeChatCommitStamp,
   type MobileNativeChatHeldSnap
 } from './mobile-native-chat-growth-hold'
+import { messageTextIsSelected } from '../../../../platform/text-selection/pressed-text-selection'
 import { useMobileNativeChatScrollHold } from './use-mobile-native-chat-scroll-hold'
 
 type Row = { item: NativeChatMessage; index: number }
@@ -208,11 +209,13 @@ export function MobileNativeChatPageList({
         !scrollWritesStopMomentum(),
         box
       )
-      if (step.nextFirst !== cur.first || step.nextLast !== cur.last) {
+      // Rows holding a selection stay drawn, however far the reader scrolls from them.
+      const selecting = messageTextIsSelected()
+      const nextFirst = selecting ? Math.min(step.nextFirst, cur.first) : step.nextFirst
+      const nextLast = selecting ? Math.max(step.nextLast, cur.last) : step.nextLast
+      if (nextFirst !== cur.first || nextLast !== cur.last) {
         if (stepGate.allow(fromLayout, redraw, step.canYield)) {
-          setDrawn(
-            chatWindow.drawnStateFor(cur.rowKeys.scope, cur.keys, step.nextFirst, step.nextLast)
-          )
+          setDrawn(chatWindow.drawnStateFor(cur.rowKeys.scope, cur.keys, nextFirst, nextLast))
         }
       } else {
         stepGate.reset()
@@ -236,6 +239,9 @@ export function MobileNativeChatPageList({
     ref,
     () => ({
       scrollToEnd: () => {
+        if (messageTextIsSelected()) {
+          return
+        }
         setDrawn((was) => chatWindow.resetDrawnToTail(was, latest.current.rowKeys.scope))
         const s = scroller()
         if (s) {

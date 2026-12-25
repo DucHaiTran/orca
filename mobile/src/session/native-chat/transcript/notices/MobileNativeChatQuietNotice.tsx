@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import type { ReactNode } from 'react'
 import { Pressable, Text } from 'react-native'
 import { INLINE_TEXT_SELECTION } from '../../../../platform/text-selection/inline-text-selection'
@@ -35,10 +36,11 @@ export function MobileNativeChatQuietNotice({
       onPress={() => setWhole(!whole)}
       onLongPress={onLongPress}
       style={({ pressed }) => [noticeLineHit, indented && styles.indented, pressed && pressedStyle]}
+      {...READABLE_TEXT_PROPS}
     >
       <Text
-        // Selectable text would take the tap that opens the line.
-        selectable={whole && INLINE_TEXT_SELECTION}
+        // Native selectable text would take the tap that opens the line; the page's does not.
+        selectable={(whole && INLINE_TEXT_SELECTION) || undefined}
         numberOfLines={whole ? undefined : 1}
         style={[styles.notice, chatRowType(fontScale)]}
       >

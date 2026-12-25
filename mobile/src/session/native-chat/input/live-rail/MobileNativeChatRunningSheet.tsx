@@ -114,7 +114,7 @@ export function MobileNativeChatRunningSheet({
   )
   const plan = work.plan
   return (
-    <BottomDrawer visible={visible} onClose={onClose} onAfterClose={onAfterClose}>
+    <BottomDrawer visible={visible} onClose={onClose} onAfterClose={onAfterClose} readableText>
       <SheetHeader title={t('chat.liveRail.title', 'Running now')} onClose={onClose} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         {failed.length ? (

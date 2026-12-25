@@ -61,13 +61,14 @@ export function Prose({
   /** The reply may still be growing: a directive still being typed at its tail is held back. */
   growing?: boolean
   revealing?: boolean
-  /** Android only: routes a long press on a link span to the row's actions sheet. */
+  /** Opens the message's actions from a held image and, on native Android, from its text. */
   onLongPress?: () => void
 }): React.JSX.Element | null {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const prose = useNativeChatProseText(fontScale, userMessage === true)
+  const onHoldText = INLINE_TEXT_SELECTION ? undefined : onLongPress
   const renderImage = useCallback(
     (href: string, alt: string): React.ReactNode => {
       const remote = classifyRemoteChatImageUrl(href)
@@ -124,10 +125,9 @@ export function Prose({
           content={text}
           tone="userMessage"
           slackMentions={slackMentions}
-          // Where text selection is inline, long-press opens the message's menu instead, so it can't select.
-          rangeSelectable={!(INLINE_TEXT_SELECTION && onLongPress)}
+          rangeSelectable
           {...prose}
-          onLongPress={onLongPress}
+          onLongPress={onHoldText}
           renderImage={renderImage}
         />
       ) : null
@@ -144,10 +144,9 @@ export function Prose({
           streaming={growing || revealing}
           renderVisual={renderVisual}
           tone="reply"
-          // Where text selection is inline, long-press opens the message's menu instead, so it can't select.
-          rangeSelectable={!(INLINE_TEXT_SELECTION && onLongPress)}
+          rangeSelectable
           {...prose}
-          onLongPress={onLongPress}
+          onLongPress={onHoldText}
           renderImage={renderImage}
         />
       </MobileNativeChatMarkdownRowKeyContext.Provider>

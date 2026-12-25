@@ -6,7 +6,6 @@ import {
   MessageSquarePlus,
   Pencil,
   Text as TextIcon,
-  TextSelect,
   Trash2,
   X
 } from 'lucide-react-native'
@@ -17,10 +16,6 @@ import {
 } from '../../../../components/sheets/ActionSheetModal'
 import { BottomDrawer } from '../../../../components/bottom-drawer/BottomDrawer'
 import { useClipboardWriter } from '../../../../platform/clipboard/clipboard'
-import {
-  PRESSED_TEXT_SELECTION,
-  selectPressedText
-} from '../../../../platform/text-selection/pressed-text-selection'
 import { triggerError } from '../../../../platform/haptics/haptics'
 import { useWindowSafeAreaInsets } from '../../../../layout/side-safe-area'
 import { spacing, typography, pressedStyle } from '../../../../theme/mobile-theme'
@@ -35,20 +30,28 @@ import { isTransferableMobileImageBlock } from '../../composer/drafts/mobile-cre
 import { sayMobileNativeChatRewind } from '../../history/mobile-native-chat-rewind-copy'
 import { useMobileMessageTime } from '../messages/use-mobile-message-time'
 import { MobileNativeChatRewindContext } from './mobile-native-chat-rewind-context'
-import { MobileNativeChatRowOverlaysContext } from './mobile-native-chat-row-overlays'
+import {
+  MobileNativeChatRowOverlaysContext,
+  type MobileNativeChatRowAction
+} from './mobile-native-chat-row-overlays'
 
 const NO_SUBSCRIBE = () => () => {}
 
 type Props = {
   message: NativeChatMessage
   rewindable?: true
+  /** What the row under the message already shows. */
+  besideRow?: readonly MobileNativeChatRowAction[]
   rewindUnavailableMessage?: string
   onClose: () => void
 }
 
+const NONE_BESIDE: readonly MobileNativeChatRowAction[] = []
+
 export function MobileNativeChatMessageActionsSheet({
   message,
   rewindable,
+  besideRow = NONE_BESIDE,
   rewindUnavailableMessage,
   onClose
 }: Props): React.JSX.Element {
@@ -57,7 +60,7 @@ export function MobileNativeChatMessageActionsSheet({
   const [sheetVisible, setSheetVisible] = useState(true)
   const [selecting, setSelecting] = useState(false)
   // Wait for the drawer to unmount before presenting another native modal.
-  const afterCloseAction = useRef<'select' | 'selectRaw' | 'rewind' | null>(null)
+  const afterCloseAction = useRef<'selectRaw' | 'rewind' | null>(null)
   // Streaming updates must not reset an active native text selection.
   const [text] = useState(() => mobileNativeChatDisplayCopyText(message))
   const closeSheet = () => setSheetVisible(false)
@@ -132,26 +135,27 @@ export function MobileNativeChatMessageActionsSheet({
     disabled: text.length === 0,
     onPress: () => copyText(text)
   }
-  const selectTextActions: ActionSheetAction[] = [
-    ...(PRESSED_TEXT_SELECTION
+  const selectRawAction: ActionSheetAction = {
+    id: 'selectRawText',
+    label: t('chat.messageActionsSheet.selectRawText', 'Select raw text'),
+    icon: TextIcon,
+    disabled: text.length === 0,
+    onPress: () => void (afterCloseAction.current = 'selectRaw')
+  }
+  const forkActions: ActionSheetAction[] =
+    fork && forkListed
       ? [
           {
-            id: 'selectText',
-            label: t('chat.messageActionsSheet.selectText', 'Select text'),
-            icon: TextSelect,
-            disabled: text.length === 0,
-            onPress: () => void (afterCloseAction.current = 'select')
+            id: 'fork',
+            label: isOwnUserMessage
+              ? t('chat.message.forkFromHere', 'Fork from here')
+              : t('chat.message.forkFromResponse', 'Fork from this response'),
+            icon: GitFork,
+            disabled: forkOffer !== 'available',
+            onPress: () => fork.fork(message)
           }
         ]
-      : []),
-    {
-      id: 'selectRawText',
-      label: t('chat.messageActionsSheet.selectRawText', 'Select raw text'),
-      icon: TextIcon,
-      disabled: text.length === 0,
-      onPress: () => void (afterCloseAction.current = 'selectRaw')
-    }
-  ]
+      : []
   const fallbackAction: ActionSheetAction | null =
     fork && newChatListed
       ? {
@@ -174,12 +178,13 @@ export function MobileNativeChatMessageActionsSheet({
         }
       : null
   // Your own message: Copy, Edit (rewind to it and resend) where the chat can rewind to it, else Copy & start
-  // new chat where offered, and both Select texts; Delete from Slack once mirrored.
+  // new chat where offered, Fork and Select raw text; Delete from Slack once mirrored.
   const ownMessageActions: ActionSheetAction[] = [
     { ...copyAction, label: t('common.copy', 'Copy') },
     ...(showEditAndResend ? [editAction] : []),
     ...(fallbackAction ? [fallbackAction] : []),
-    ...selectTextActions,
+    ...forkActions,
+    selectRawAction,
     ...(deleteFromSlackAction ? [deleteFromSlackAction] : [])
   ]
 
@@ -193,10 +198,6 @@ export function MobileNativeChatMessageActionsSheet({
           afterCloseAction.current = null
           if (next === 'selectRaw') {
             return setSelecting(true)
-          }
-          if (next === 'select') {
-            // Nothing drawn to select, e.g. a message scrolled away meanwhile: its raw text still is.
-            return selectPressedText({ onStart: onClose, onUnavailable: () => setSelecting(true) })
           }
           onClose()
           if (next === 'rewind') {
@@ -212,25 +213,10 @@ export function MobileNativeChatMessageActionsSheet({
             ? { subtitle: day, subtitleAccessibilityLabel: time.full(message.timestamp) }
             : {})}
           onClose={closeSheet}
-          actions={
-            isOwnUserMessage
-              ? ownMessageActions
-              : [
-                  copyAction,
-                  ...selectTextActions,
-                  ...(fork && forkListed
-                    ? [
-                        {
-                          id: 'fork',
-                          label: t('chat.message.forkFromResponse', 'Fork from this response'),
-                          icon: GitFork,
-                          disabled: forkOffer !== 'available',
-                          onPress: () => fork.fork(message)
-                        }
-                      ]
-                    : [])
-                ]
-          }
+          actions={(isOwnUserMessage
+            ? ownMessageActions
+            : [copyAction, selectRawAction, ...forkActions]
+          ).filter((action) => !besideRow.some((shown) => shown === action.id))}
         />
       </BottomDrawer>
       {selecting ? <SelectTextScreen text={text} onClose={onClose} /> : null}

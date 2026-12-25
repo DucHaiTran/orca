@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { MobileBotAvatar } from '../../../../bots/MobileBotAvatar'
 import { useMobileAgentMessageBotAvatar } from './mobile-agent-message-bot-avatar'
 import { Fragment, memo, useContext, useMemo, useState } from 'react'
@@ -248,6 +249,7 @@ function MobileFoldedMailItemRow({
           onPress={() => setBodyOpen((current) => !current)}
           onLongPress={onLongPress}
           style={({ pressed }) => [pressed && pressedStyle]}
+          {...READABLE_TEXT_PROPS}
         >
           {rowContent}
         </Pressable>

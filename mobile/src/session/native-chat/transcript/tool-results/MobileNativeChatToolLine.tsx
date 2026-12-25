@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { memo, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
@@ -245,6 +246,7 @@ export const MobileNativeChatToolLine = memo(function MobileNativeChatToolLine({
       <View style={styles.line}>
         <Pressable
           style={({ pressed }) => [styles.line, styles.cardToggle, pressed && pressedStyle]}
+          {...READABLE_TEXT_PROPS}
           // A step's command and output open in a sheet: one scroll per gesture, none in the chat.
           onPress={() => (canOpenDetail ? setSheet('open') : openFile ? openFile() : undefined)}
           disabled={!canOpenDetail && !openFile}

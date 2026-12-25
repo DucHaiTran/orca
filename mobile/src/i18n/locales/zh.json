@@ -484,7 +484,6 @@
       "clipboardRejected": "剪贴板拒绝接收该文本",
       "copyFailed": "复制失败",
       "copyMessage": "复制消息",
-      "selectText": "选择文本",
       "rewind": "回溯到此处",
       "title": "消息"
     },

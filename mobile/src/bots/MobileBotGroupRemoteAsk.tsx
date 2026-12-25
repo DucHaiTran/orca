@@ -80,7 +80,6 @@ export function MobileBotGroupRemoteAsk({
               source: 'transcript'
             }}
             fontScale={fontScale}
-            withoutMeta
           />
         </MobileNativeChatRowOverlaysHost>
         {shortened ? (

@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Platform, type LayoutChangeEvent } from 'react-native'
+import {
+  clearMessageTextSelection,
+  messageTextIsSelected
+} from '../../../../platform/text-selection/pressed-text-selection'
 import { forgetMobileNativeChatPlace } from './use-mobile-native-chat-place-keeper'
 import {
   createMobileNativeChatTailViewport,
@@ -123,7 +127,7 @@ export function useMobileNativeChatTailFollow(args: {
       if (event) {
         viewport.laidOut(event.nativeEvent.layout.height)
       }
-      if (followingRef.current && hasItems) {
+      if (followingRef.current && hasItems && !messageTextIsSelected()) {
         listRef.current?.scrollToEnd({ animated: false })
       }
     },
@@ -133,7 +137,7 @@ export function useMobileNativeChatTailFollow(args: {
   const pinToTailAfterContentResize = useCallback(
     (_width: number, height: number) => {
       viewport.contentResized(height)
-      if (followingRef.current && hasItems) {
+      if (followingRef.current && hasItems && !messageTextIsSelected()) {
         listRef.current?.scrollToOffset({ animated: false, offset: height })
       }
     },
@@ -178,6 +182,7 @@ export function useMobileNativeChatTailFollow(args: {
 
   // The reader chose the tail (send, jump to latest), even while the chat's rows are still loading.
   const jumpToTail = useCallback(() => {
+    clearMessageTextSelection()
     forgetMobileNativeChatPlace(scopeKeyRef.current)
     followTail()
   }, [followTail])

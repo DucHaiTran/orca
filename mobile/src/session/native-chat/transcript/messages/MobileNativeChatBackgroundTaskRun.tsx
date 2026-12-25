@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { NativeChatBackgroundTaskBlock } from '../../../../../../src/shared/native-chat/native-chat-types'
@@ -65,6 +66,7 @@ export function MobileNativeChatBackgroundTaskRun({
     <View testID="background-task-run">
       <Pressable
         style={({ pressed }) => [styles.header, opens && pressed && pressedStyle]}
+        {...READABLE_TEXT_PROPS}
         onPress={opensLive ? openLive : hasDetail ? () => setSheet('open') : undefined}
         disabled={!opens}
         accessibilityRole={opens ? 'button' : undefined}
@@ -85,7 +87,7 @@ export function MobileNativeChatBackgroundTaskRun({
           )}
         </View>
         <Text
-          selectable={!opens && INLINE_TEXT_SELECTION}
+          selectable={(!opens && INLINE_TEXT_SELECTION) || undefined}
           style={[styles.label, chatRowType(fontScale), command && styles.command]}
           numberOfLines={1}
         >
@@ -93,7 +95,7 @@ export function MobileNativeChatBackgroundTaskRun({
         </Text>
         <View style={styles.trailing}>
           <Text
-            selectable={!opens && INLINE_TEXT_SELECTION}
+            selectable={(!opens && INLINE_TEXT_SELECTION) || undefined}
             style={[styles.status, meta, failed && styles.failed]}
             numberOfLines={1}
           >
@@ -115,6 +117,7 @@ export function MobileNativeChatBackgroundTaskRun({
       ) : null}
       {hasDetail && sheet !== 'closed' ? (
         <BottomDrawer
+          readableText
           visible={sheet === 'open'}
           onClose={() => setSheet('closing')}
           onAfterClose={() => setSheet((current) => (current === 'closing' ? 'closed' : current))}

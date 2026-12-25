@@ -9,6 +9,10 @@ import {
   connectMobileNativeChatScrollContact,
   type MobileNativeChatScrollEventTarget
 } from './mobile-native-chat-scroll-gesture'
+import {
+  messageTextIsSelected,
+  subscribeMessageTextSelection
+} from '../../../../platform/text-selection/pressed-text-selection'
 import type { MobileNativeChatScrollNode } from './mobile-native-chat-reading-place'
 
 // Wait for scroll and touch rest before corrections so iOS momentum is not interrupted.
@@ -58,7 +62,8 @@ export function useMobileNativeChatScrollHold<RenderItem, ResolveRow, Footer>(ar
 
   const unhold = useCallback(() => {
     const was = heldRef.current
-    if (was) {
+    // A redraw would take the reader's selection; it settles once they are done.
+    if (was && !messageTextIsSelected()) {
       heldRef.current = null
       growth.set(false)
       clearTimeout(settleTimer.current)
@@ -69,7 +74,7 @@ export function useMobileNativeChatScrollHold<RenderItem, ResolveRow, Footer>(ar
   }, [growth, redraw])
 
   const hold = useCallback(() => {
-    if (touching.current || !isFollowing()) {
+    if (touching.current || !isFollowing() || messageTextIsSelected()) {
       heldRef.current ??= live.current
       growth.set(true)
       clearTimeout(settleTimer.current)
@@ -83,7 +88,7 @@ export function useMobileNativeChatScrollHold<RenderItem, ResolveRow, Footer>(ar
       heldRef.current = live.current
     }
     settle.current = () => {
-      if (resting() || (!touching.current && isFollowing())) {
+      if (!messageTextIsSelected() && (resting() || (!touching.current && isFollowing()))) {
         unhold()
         const s = scroller()
         if (s) {
@@ -129,6 +134,9 @@ export function useMobileNativeChatScrollHold<RenderItem, ResolveRow, Footer>(ar
       touching.current = false
     }
   }, [scroller, hold])
+
+  // Also the way in for a selection made without a touch.
+  useEffect(() => subscribeMessageTextSelection(hold), [hold])
 
   // react-doctor-disable-next-line react-doctor/no-ref-current-in-render
   const held = heldRef.current?.layoutKey === layoutKey ? heldRef.current : null

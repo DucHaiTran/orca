@@ -44,5 +44,5 @@ export function MobileNativeChatQuestionTokens({
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  words: { color: colors.textMuted, fontVariant: ['tabular-nums'], marginTop: spacing.xs }
+  words: { color: colors.textMuted, fontVariant: ['tabular-nums'], marginTop: spacing.md }
 }))

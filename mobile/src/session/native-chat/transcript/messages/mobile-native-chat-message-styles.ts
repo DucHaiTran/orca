@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { CHAT_ACTION_GAP } from '../../../../components/code-presentation/MobileSourceCopyButton'
 import { chatReadingSize } from '../../../../theme/chat-reading-size'
 import { feedback, radii, spacing, type, typography } from '../../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../../theme/themed-styles'
@@ -136,8 +137,17 @@ export const stylesSheet = themedStyleSheet((colors) => ({
   metaActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    marginTop: spacing.sm
+    gap: CHAT_ACTION_GAP,
+    marginTop: spacing.md
+  },
+  // The estimate and the actions share a line; long words push the actions under them.
+  ownMeta: {
+    maxWidth: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    columnGap: spacing.lg
   },
   unsentNotice: {
     maxWidth: '88%',

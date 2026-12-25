@@ -28,6 +28,8 @@ export const groupStylesSheet = themedStyleSheet((colors) => ({
   turnMeta: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   // Under a reply it sits in the row's own bottom padding, right under the words as a chat's does.
   turnMetaUnderRow: { marginTop: -spacing.sm },
+  // Keeps Copy's touch area off Reply's.
+  turnActions: { marginTop: 0, marginLeft: spacing.xl },
   metaButton: {
     width: 24,
     height: 24,

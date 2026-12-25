@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { pressedStyle, spacing, typography } from '../../../../theme/mobile-theme'
@@ -32,6 +33,7 @@ export function MobileNativeChatNoticeDisclosure({
       onPress={onPress}
       onLongPress={onLongPress}
       style={({ pressed }) => [styles.disclosure, pressed && pressedStyle]}
+      {...READABLE_TEXT_PROPS}
     >
       <Text
         selectable={INLINE_TEXT_SELECTION}

@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../platform/text-selection/pressed-text-selection'
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import type {
@@ -72,6 +73,7 @@ export function MobileNativeChatTurnFoot({
       <Pressable
         testID="turn-token-line"
         style={({ pressed }) => [styles.line, pressed && styles.pressed]}
+        {...READABLE_TEXT_PROPS}
         disabled={!tokens}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
@@ -88,7 +90,7 @@ export function MobileNativeChatTurnFoot({
         </Text>
       </Pressable>
       {tokens ? (
-        <BottomDrawer visible={open} onClose={() => setOpen(false)}>
+        <BottomDrawer readableText visible={open} onClose={() => setOpen(false)}>
           <SheetHeader
             title={t('chat.tokens.turnTitle', 'Tokens of this turn')}
             subtitle={wokenBy ? wokenByWords(wokenBy, t) : (worked ?? undefined)}

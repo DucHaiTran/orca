@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { useNativeChatProseText } from '../../preferences/native-chat-text-settings'
 import { mobileNativeChatMemberId } from '../viewport/mobile-native-chat-reading-place'
 import { useState } from 'react'
@@ -74,6 +75,7 @@ export function MobileNativeChatReasoningRow({
     <View testID={mobileNativeChatMemberId(`thought:${message.id}`)}>
       <Pressable
         style={({ pressed }) => [styles.reasoningToggle, pressed && styles.reasoningPressed]}
+        {...READABLE_TEXT_PROPS}
         onPress={toggle}
         accessibilityRole="button"
         accessibilityState={{ expanded }}

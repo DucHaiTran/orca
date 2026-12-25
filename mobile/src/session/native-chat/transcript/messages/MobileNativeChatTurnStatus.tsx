@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { MobileBotAvatar } from '../../../../bots/MobileBotAvatar'
 import { MobileNativeChatBotIdentityContext } from '../../mobile-native-chat-bot-identity'
 import { useContext, useState } from 'react'
@@ -152,6 +153,7 @@ export function MobileNativeChatTurnStatus({
     return (
       <Pressable
         style={({ pressed }) => [styles.row, styles.hit, pressed && styles.pressed]}
+        {...READABLE_TEXT_PROPS}
         onPress={onToggleExpanded}
         accessibilityRole="button"
         accessibilityState={{ expanded }}

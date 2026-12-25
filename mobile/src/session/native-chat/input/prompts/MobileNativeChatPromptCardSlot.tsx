@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import {
   useMobileNativeChatLowerGeometry,
@@ -25,6 +26,7 @@ export function MobileNativeChatPromptCardSlot({
   const { allocationHeight } = useMobileNativeChatLowerGeometry()
   return (
     <View
+      {...READABLE_TEXT_PROPS}
       style={
         collapsed
           ? styles.collapsed

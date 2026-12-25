@@ -4504,14 +4504,14 @@
     "message": {
       "copyMessage": "Copy message",
       "forkFromResponse": "Fork from this response",
-      "moreActions": "More actions"
+      "moreActions": "More actions",
+      "forkFromHere": "Fork from here"
     },
     "messageActionsSheet": {
       "title": "Message",
       "copyMessage": "Copy message",
       "copyFailed": "Copy failed",
       "clipboardRejected": "The clipboard rejected the text.",
-      "selectText": "Select text",
       "selectRawText": "Select raw text",
       "rewind": "Rewind to here",
       "copyAndStartNewChat": "Copy & start new chat"

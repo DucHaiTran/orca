@@ -50,7 +50,7 @@ export function MobileNativeChatAccountUsageSheet({
   onClose: () => void
 }): React.JSX.Element {
   return (
-    <BottomDrawer visible={open} onClose={onClose}>
+    <BottomDrawer readableText visible={open} onClose={onClose}>
       <AccountUsageBody
         provider={getProviderDisplayName(agent ?? 'codex')}
         usage={usage}

@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { useContext } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
@@ -105,6 +106,7 @@ export function MobileNativeChatLiveLine({
       {/* One element for every state of the line, so TalkBack hears each new label; the body
           sits outside it. Hidden, it stays mounted and empty, so the first step it fills is heard. */}
       <Pressable
+        {...READABLE_TEXT_PROPS}
         style={({ pressed }) =>
           hidden ? styles.hidden : [styles.row, reasoning && pressed && styles.pressed]
         }

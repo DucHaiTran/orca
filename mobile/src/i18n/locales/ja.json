@@ -484,7 +484,6 @@
       "clipboardRejected": "クリップボードがテキストを受け付けませんでした。",
       "copyFailed": "コピーに失敗しました",
       "copyMessage": "メッセージをコピーする",
-      "selectText": "テキストを選択",
       "rewind": "ここに巻き戻す",
       "title": "メッセージ"
     },

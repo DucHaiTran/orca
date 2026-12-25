@@ -34,6 +34,8 @@ type Props = {
   fillAvailable?: boolean
   // Pin outer sheet under fill picker without extra touches, backdrop or keyboard lift.
   interactive?: boolean
+  /** Holding the sheet's text selects it. */
+  readableText?: boolean
   zIndex?: number
   scrollResetKey?: string | null
   /** Docked edge to edge under the content, at the sheet's bottom; it pads the safe area itself. */

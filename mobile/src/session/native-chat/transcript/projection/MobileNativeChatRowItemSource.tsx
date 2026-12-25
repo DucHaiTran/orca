@@ -1,3 +1,4 @@
+import { READABLE_TEXT_PROPS } from '../../../../platform/text-selection/pressed-text-selection'
 import { MobileNativeChatImageRowContext } from '../message-actions/mobile-native-chat-row-overlays'
 import {
   sameNativeChatTurnDiff,
@@ -120,6 +121,7 @@ export const MobileNativeChatRowContent = memo(function MobileNativeChatRowConte
             : WEB_ROW_CONTAIN_STYLE
         }
         testID={mobileNativeChatRowId(props.rowKey ?? props.message.id)}
+        {...READABLE_TEXT_PROPS}
       >
         <MobileNativeChatQuietTurnContext.Provider value={quietTurn}>
           <MobileNativeChatImageRowContext.Provider value={props.rowKey ?? props.message.id}>

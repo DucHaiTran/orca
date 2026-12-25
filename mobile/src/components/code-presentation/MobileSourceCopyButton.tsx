@@ -23,23 +23,18 @@ export const paddedIconButton = {
 const MIRRORED = { transform: [{ scaleX: -1 }] } as const
 
 export const CHAT_ACTION_GLYPH = 16
-export const CHAT_ACTION_GAP = spacing.lg
 export const chatActionIcon = {
   size: CHAT_ACTION_GLYPH,
   strokeWidth: 1.5,
   absoluteStrokeWidth: true
 } as const
-const targetOutset = (44 - CHAT_ACTION_GLYPH) / 2
-/** A message action: 44 pt tall and one pitch wide, laid out at its glyph so neighbours never overlap. */
+/** Between two glyphs, so each action's 44 pt target meets its neighbour's. */
+export const CHAT_ACTION_GAP = 44 - CHAT_ACTION_GLYPH
+/** A message action: a 44 pt target, laid out at its glyph. */
 export const chatActionButton = {
-  paddingVertical: targetOutset,
-  marginVertical: -targetOutset,
-  paddingHorizontal: CHAT_ACTION_GAP / 2,
-  marginHorizontal: -CHAT_ACTION_GAP / 2
+  padding: CHAT_ACTION_GAP / 2,
+  margin: -CHAT_ACTION_GAP / 2
 } as const
-/** The row's first and last actions reach outward for the rest of their 44 pt. */
-export const chatActionStart = { paddingLeft: targetOutset, marginLeft: -targetOutset } as const
-export const chatActionEnd = { paddingRight: targetOutset, marginRight: -targetOutset } as const
 
 export function MobileSourceCopyButton({
   text,
@@ -151,7 +146,7 @@ export function MobileSourceCopyButton({
     <Pressable
       style={({ pressed }) =>
         chatAction
-          ? [chatActionButton, chatActionStart, pressed && pressedStyle]
+          ? [chatActionButton, pressed && pressedStyle]
           : padded
             ? [paddedIconButton, pressed && pressedStyle]
             : [styles.button, partial && styles.partial, pressed && styles.pressed]

@@ -25,7 +25,7 @@ export function MobileNativeChatEventSheet({
   const styles = useThemedStyles(stylesSheet)
   return (
     <MobileNativeChatSheetLinks onClose={onClose}>
-      <BottomDrawer visible={visible} onClose={onClose} onAfterClose={onAfterClose}>
+      <BottomDrawer visible={visible} onClose={onClose} onAfterClose={onAfterClose} readableText>
         <SheetHeader title={title} subtitle={subtitle || undefined} onClose={onClose} />
         <ScrollView style={styles.scroll} contentContainerStyle={styles.body}>
           {children}

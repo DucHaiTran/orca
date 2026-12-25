@@ -8,7 +8,7 @@ import type { NativeChatMessage } from '../../../src/shared/native-chat/native-c
 import { stripSentImagePromptMarkers } from '../../../src/shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import { MobileNativeChatMessage } from '../session/native-chat/transcript/messages/MobileNativeChatMessage'
 import { MobileNativeChatMessageTime } from '../session/native-chat/transcript/messages/MobileNativeChatMessageTime'
-import { stylesSheet as messageStylesSheet } from '../session/native-chat/transcript/messages/mobile-native-chat-message-styles'
+import { READABLE_TEXT_PROPS } from '../platform/text-selection/pressed-text-selection'
 import { spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
@@ -37,7 +37,6 @@ export function MobileBotGroupPost({
   onStop: (botId: string) => void
   onReply: (botId: string) => void
 }) {
-  const messageStyles = useThemedStyles(messageStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   // Memoized on message alone so pinch-zoom fontScale steps never rescan text or rebuild blocks.
   const ownerMessage = useMemo<NativeChatMessage | null>(() => {
@@ -58,14 +57,19 @@ export function MobileBotGroupPost({
     }
   }, [message])
   return (
-    <View>
+    <View {...READABLE_TEXT_PROPS}>
       {message.detached ? null : ownerMessage ? (
         <View style={styles.owner}>
-          <MobileNativeChatMessage message={ownerMessage} fontScale={fontScale} withoutMeta />
-          {/* A room is read later, so your own posts keep their time, as the bots' turns do. */}
-          <View style={[messageStyles.meta, styles.ownerTime]}>
-            <MobileNativeChatMessageTime timestamp={message.createdAt} fontScale={fontScale} />
-          </View>
+          <MobileNativeChatMessage
+            message={ownerMessage}
+            fontScale={fontScale}
+            // A room is read later, so your own posts keep their time, as the bots' turns do.
+            ownMetaLead={
+              <View style={styles.ownerTime}>
+                <MobileNativeChatMessageTime timestamp={message.createdAt} fontScale={fontScale} />
+              </View>
+            }
+          />
         </View>
       ) : message.fromItems && message.turns.length === 1 ? null : (
         <MobileBotGroupPeerRequestLine message={message} fontScale={fontScale} />
@@ -97,9 +101,5 @@ export function MobileBotGroupPost({
 
 const stylesSheet = themedStyleSheet(() => ({
   owner: { paddingTop: spacing.lg },
-  ownerTime: {
-    alignSelf: 'flex-end',
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.md
-  }
+  ownerTime: { marginTop: spacing.md }
 }))
