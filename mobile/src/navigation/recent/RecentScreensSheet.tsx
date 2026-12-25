@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { spacing, typography } from '../../theme/mobile-theme'
+import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useNow } from '../../hooks/use-now'
 import {
@@ -16,10 +16,11 @@ import {
 import { useRecentItems } from './use-recent-items'
 import { RecentScreenRow, type RecentItem } from './RecentScreenRow'
 import { recentBotHomeName, type RecentComputer, type RecentGroup } from './recent-repos'
-import { recentGroupLabel, RecentRows } from './RecentRows'
+import { RecentEmpty, recentGroupLabel, RecentRows } from './RecentRows'
 import { RecentHostReads } from './RecentHostReads'
 import { recentHostsToRead } from './recent-hosts-to-read'
 import { recentRowStatus } from './recent-row-status'
+import { isRecentItemPinned, recentItemEntries } from './recent-session-merge'
 import { arrangeRecentPins, recentRepoEntries } from './recent-pin-arrange'
 import { recentPinKey, useRecentPins } from './recent-pins'
 import { useRecentRowChanges } from './use-recent-row-changes'
@@ -29,7 +30,6 @@ import { requestHostCheck, useOfflineHosts } from './host-offline-status'
 import { RecentHostOfflineLine } from './RecentHostOfflineLine'
 import {
   busiestAgentState,
-  recentAgentClosed,
   recentRowTurn,
   recentTargetGone,
   useRecentAgentReads
@@ -47,12 +47,13 @@ import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
 import { useOpenRecentScreen } from './use-open-recent-screen'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import { requestHomeTab } from '../../home/home-tab-request'
+import { ClearRecentConfirm, ForgetRecentConfirm } from './RecentConfirms'
 import { hasGitGraph } from './recent-git-graph'
 import { RecentQuickButtons } from './RecentQuickButtons'
 import { RecentRepoHeader } from './RecentRepoHeader'
 import { RecentComputerHeader } from './RecentComputerHeader'
 import { recentAfterClose, type RecentPending } from './recent-pending'
-import { recentRepoTarget, type RecentRepoTarget } from './recent-repo-target'
+import { recentRepoScreen, recentRepoTarget, type RecentRepoTarget } from './recent-repo-target'
 import { useSessionMenuActions } from '../../session/menu/use-session-menu-actions'
 import { recentSessionMayBeOpen, sessionTargetOf } from './recent-session-target'
 
@@ -66,15 +67,16 @@ export function RecentScreensSheet({
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const pins = useRecentPins()
-  const items = useRecentItems(pins)
   const open = useOpenRecentScreen()
   const [menuKey, setMenuKey] = useState<string | null>(null)
   const [pending, setPending] = useState<RecentPending | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
+  const [forgetting, setForgetting] = useState<RecentItem | null>(null)
   const router = useRouter()
   const nowMs = useNow(30_000, visible)
   const offlineHosts = useOfflineHosts()
   const agentReads = useRecentAgentReads(visible)
+  const items = useRecentItems(pins, agentReads, offlineHosts, nowMs)
   useEffect(() => {
     if (visible) {
       requestHostCheck()
@@ -101,20 +103,22 @@ export function RecentScreensSheet({
   const sessionMenu = useSessionMenuActions()
   const hasRecorded = items.some((item) => item.recorded)
   const pinKeys = new Set(pins.map(recentPinKey))
-  const { togglePin, removeWithUndo } = useRecentRowChanges(() => setMenuKey(null))
+  const { togglePin, removeWithUndo, forget } = useRecentRowChanges(() => setMenuKey(null))
   const renderRow = (item: RecentItem) => {
     if (item.entry.kind === 'repo') {
       return null
     }
     const key = recentScreenKey(item.entry)
     const status = recentRowStatus(agentReads, item.entry, nowMs)
-    const isPinned = pinKeys.has(recentPinKey(item.entry))
+    const isPinned = isRecentItemPinned(item, pinKeys)
+    const session = item.entry.hostId in offlineHosts ? undefined : status.session
     const target = sessionTargetOf(item)
     const closable =
       target !== undefined &&
       !(target.hostId in offlineHosts) &&
       sessionMenu.reaches(target.hostId) &&
-      recentSessionMayBeOpen(item, recentAgentClosed(agentReads, item.entry))
+      session !== 'closed' &&
+      (session !== undefined || recentSessionMayBeOpen(item))
     return (
       <RecentScreenRow
         key={key}
@@ -123,6 +127,7 @@ export function RecentScreensSheet({
         turn={recentRowTurn(agentReads, item.entry)}
         pinned={isPinned}
         gone={isPinned && (item.entry.deleted ?? recentTargetGone(agentReads, item.entry))}
+        session={session}
         offline={item.entry.hostId in offlineHosts}
         nowMs={nowMs}
         expanded={menuKey === key}
@@ -134,7 +139,7 @@ export function RecentScreensSheet({
             : undefined
         }
         onRemove={() => removeWithUndo(item)}
-        onTogglePin={() => togglePin([item.entry], isPinned)}
+        onTogglePin={() => togglePin(isPinned ? recentItemEntries(item) : [item.entry], isPinned)}
         sessionTarget={target}
         onSwipeClose={
           closable
@@ -149,6 +154,7 @@ export function RecentScreensSheet({
               }
             : undefined
         }
+        onSwipeForget={session === 'closed' ? () => setForgetting(item) : undefined}
         sessionItems={(target, ownerName) =>
           sessionMenu.itemsFor(target, ownerName).map((menuItem) => ({
             ...menuItem,
@@ -172,15 +178,7 @@ export function RecentScreensSheet({
       group.items.map((item) => item.entry)
     )
     const openRepo = (kind: 'gitGraph' | 'agentHistory', at: RecentRepoTarget) =>
-      openLater({
-        kind,
-        title: at.repo,
-        subtitle: at.repo,
-        hostId: at.hostId,
-        targetId: at.worktreeId,
-        ...(at.executionHost ? { executionHost: at.executionHost } : {}),
-        at: Date.now()
-      })
+      openLater(recentRepoScreen(kind, at))
     return (
       <RecentRepoHeader
         key={group.key}
@@ -263,6 +261,7 @@ export function RecentScreensSheet({
       onClose={onClose}
       onAfterClose={() => {
         setConfirmClear(false)
+        setForgetting(null)
         sessionMenu.confirm?.onCancel()
         // Navigate once the sheet is gone, so the next screen is not pushed under it.
         if (!pending) {
@@ -287,24 +286,29 @@ export function RecentScreensSheet({
         </View>
       }
       scrollResetKey={
-        confirmClear ? 'confirm' : sessionMenu.confirm ? sessionMenu.confirm.title : null
+        confirmClear || forgetting
+          ? 'confirm'
+          : sessionMenu.confirm
+            ? sessionMenu.confirm.title
+            : null
       }
     >
       <RecentHostReads {...reads} />
       {sessionMenu.confirm ? (
         <ConfirmContent {...sessionMenu.confirm} />
+      ) : forgetting ? (
+        <ForgetRecentConfirm
+          title={forgetting.entry.title}
+          pinned={isRecentItemPinned(forgetting, pinKeys)}
+          onCancel={() => setForgetting(null)}
+          onConfirm={() => {
+            setForgetting(null)
+            forget(forgetting)
+          }}
+        />
       ) : confirmClear ? (
-        <ConfirmContent
-          title={t('recent.clearTitle', 'Clear Recent?')}
-          message={[
-            t(
-              'recent.clearMessage',
-              'Forgets the screens this phone opened. Sessions still open on your computers stay listed.'
-            ),
-            ...(pins.length > 0 ? [t('recent.clearKeepsPins', 'Pinned rows are kept.')] : [])
-          ].join(' ')}
-          confirmLabel={t('recent.clear', 'Clear')}
-          destructive
+        <ClearRecentConfirm
+          keepsPins={pins.length > 0}
           onCancel={() => setConfirmClear(false)}
           onConfirm={() => {
             setConfirmClear(false)
@@ -319,11 +323,7 @@ export function RecentScreensSheet({
             onClear={hasRecorded ? () => setConfirmClear(true) : undefined}
           />
           {items.length === 0 && pins.length === 0 ? (
-            <View style={styles.empty}>
-              <Text style={styles.emptyText}>
-                {t('recent.empty', 'Screens you open show up here.')}
-              </Text>
-            </View>
+            <RecentEmpty />
           ) : (
             <View style={styles.list}>
               <MobileSegmentedControl
@@ -392,9 +392,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderLeftWidth: 1,
     borderLeftColor: colors.borderSubtle
   },
-  empty: { paddingVertical: spacing.xl, alignItems: 'center' },
-  list: { paddingHorizontal: spacing.sm, paddingBottom: spacing.lg },
-  emptyText: { color: colors.textSecondary, fontSize: typography.bodySize }
+  list: { paddingHorizontal: spacing.sm, paddingBottom: spacing.lg }
 }))
 
 /** The app's one Recent list, mounted at the root once it is first opened. */

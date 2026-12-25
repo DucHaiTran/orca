@@ -20,7 +20,7 @@ export type RecentRowMenuAction = {
 export function RecentRowMenu({
   hostId,
   sized,
-  botId,
+  bot,
   notes,
   facts,
   actions
@@ -28,7 +28,7 @@ export function RecentRowMenu({
   hostId: string
   /** Its session or bot, where the computer stores something for it. */
   sized: SizeTarget | null
-  botId?: string
+  bot?: { id: string; name: string }
   notes: readonly SessionMenuItem[]
   /** Its folder, and its pane's id where nothing else names it. */
   facts: readonly [path: string | undefined, sessionId: string | null]
@@ -41,7 +41,11 @@ export function RecentRowMenu({
     <View style={styles.menu}>
       <View style={styles.computer}>
         <HostCaption hostId={hostId} />
-        {botId ? <BotSizeCaption target={sized} botId={botId} /> : <SizeCaption target={sized} />}
+        {bot ? (
+          <BotSizeCaption target={sized} botId={bot.id} name={bot.name} />
+        ) : (
+          <SizeCaption target={sized} />
+        )}
       </View>
       {notes.map((note) => (
         <View key={note.id} style={styles.note}>

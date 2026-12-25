@@ -11,6 +11,7 @@ import {
   type LucideIcon
 } from 'lucide-react-native'
 import type { Translate } from '../../i18n/mobile-i18n'
+import type { RecentSessionState } from './recent-open-panes'
 import type { RecentScreenKind } from './recent-screens'
 
 export const KIND_ICON: Record<RecentScreenKind, LucideIcon> = {
@@ -46,4 +47,23 @@ export function kindLabel(kind: RecentScreenKind, t: Translate): string {
     case 'repo':
       return t('recent.kind.repo', 'Repository')
   }
+}
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+export function stampText(at: number): string {
+  const d = new Date(at)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+}
+
+/** What a row says of a session that is not simply open. */
+export function recentSessionLabel(
+  session: RecentSessionState | undefined,
+  t: Translate
+): string | undefined {
+  return session === 'closed'
+    ? t('recent.sessionClosed', 'Closed')
+    : session === 'ended'
+      ? t('recent.agentEnded', 'Agent ended')
+      : undefined
 }

@@ -42,3 +42,19 @@ export function recentRepoTarget(
       parseWorkspaceKey(worktreeId)?.type !== 'folder'
   }
 }
+
+/** A repo's Git Graph or Agent history, as Recent opens it. */
+export function recentRepoScreen(
+  kind: 'gitGraph' | 'agentHistory',
+  at: RecentRepoTarget
+): RecentScreen {
+  return {
+    kind,
+    title: at.repo,
+    subtitle: at.repo,
+    hostId: at.hostId,
+    targetId: at.worktreeId,
+    ...(at.executionHost ? { executionHost: at.executionHost } : {}),
+    at: Date.now()
+  }
+}

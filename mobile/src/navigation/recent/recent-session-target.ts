@@ -29,10 +29,9 @@ export function sessionTargetOf(item: RecentItem): SessionMenuTarget | undefined
 }
 
 /** Not known to have closed: listed open now, or on a computer whose open sessions were never read here. */
-export function recentSessionMayBeOpen(item: RecentItem, closedInList: boolean): boolean {
+export function recentSessionMayBeOpen(item: RecentItem): boolean {
   const { entry, live } = item
   return (
-    live !== undefined ||
-    (!closedInList && (Boolean(entry.executionHost) || !knowsRecentLiveSessions(entry.hostId)))
+    live !== undefined || Boolean(entry.executionHost) || !knowsRecentLiveSessions(entry.hostId)
   )
 }

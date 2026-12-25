@@ -45,7 +45,25 @@ function Relay() {
   const rows = Object.fromEntries(
     entries.flatMap((entry): [string, RecentRowStatus][] => {
       const status = readRecentRowStatus(reads, entry, nowMs)
-      return Object.keys(status).length > 0 ? [[recentStatusKey(entry), status]] : []
+      // The page shows the row at the pane its session runs in, so that one's status goes along.
+      const moved = status.runsIn && {
+        ...entry,
+        targetId: status.runsIn[0],
+        paneKey: status.runsIn[1]
+      }
+      return [
+        ...(Object.keys(status).length > 0
+          ? [[recentStatusKey(entry), status] as [string, RecentRowStatus]]
+          : []),
+        ...(moved
+          ? [
+              [recentStatusKey(moved), readRecentRowStatus(reads, moved, nowMs)] as [
+                string,
+                RecentRowStatus
+              ]
+            ]
+          : [])
+      ]
     })
   )
   // Kept under a key the page is pushed, so its rows show them too.

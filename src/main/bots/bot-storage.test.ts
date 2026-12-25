@@ -29,7 +29,10 @@ it('counts each transcript once, as a worker’s or as the bot’s chat', async 
       [
         { filePath: '/t/a', sizeBytes: 100 },
         { filePath: '/t/c', sizeBytes: 7 },
-        { filePath: '/t/c', sizeBytes: 7 }
+        { filePath: '/t/c', sizeBytes: 7 },
+        // The same chat again from Orca's database, and one with no transcript left.
+        { filePath: '/o/agent-session-domain.db#orca-journal:c' },
+        { filePath: '/o/agent-session-domain.db#orca-journal:d' }
       ],
       paths
     )

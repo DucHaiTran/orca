@@ -29,9 +29,10 @@ import { closeActionLabel, closingKindOfLine } from '../../session/menu/close-wo
 import { showToast } from '../../ui/components/Toast'
 import { useSizeText, useStoredSize } from '../../session-sizes/use-session-size'
 import { recentSizeTarget } from './recent-size-target'
+import type { RecentSessionState } from './recent-open-panes'
 import type { RecentRowStatus } from './recent-relayed-status'
 import type { RecentLiveSession } from './recent-live-sessions'
-import { KIND_ICON, kindLabel } from './recent-screen-kind'
+import { KIND_ICON, kindLabel, recentSessionLabel, stampText } from './recent-screen-kind'
 import type { RecentScreen } from './recent-screens'
 import { recentBotOwnerOf } from './recent-repos'
 import { SwipeRowActions, type SwipeRowAction } from '../../components/list/SwipeRowActions'
@@ -48,13 +49,8 @@ export type RecentItem = {
   /** Opened on this device, so it can be removed from the list. */
   recorded: boolean
   live?: RecentLiveSession
-}
-
-const pad = (value: number) => String(value).padStart(2, '0')
-
-function stampText(at: number): string {
-  const d = new Date(at)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+  /** The rows of the same session this one stands for, itself included. */
+  merged?: readonly { entry: RecentScreen; recorded: boolean }[]
 }
 
 // The dot stays on the time's line; the size itself never splits.
@@ -74,6 +70,7 @@ export function RecentScreenRow({
   turn,
   pinned,
   gone,
+  session,
   offline,
   nowMs,
   expanded,
@@ -83,6 +80,7 @@ export function RecentScreenRow({
   onRemove,
   onTogglePin,
   onSwipeClose,
+  onSwipeForget,
   sessionTarget,
   sessionItems
 }: {
@@ -93,6 +91,8 @@ export function RecentScreenRow({
   pinned: boolean
   /** Its workspace was deleted: a pin stays to say so, and only to be unpinned. */
   gone: boolean
+  /** Whether its session is still open; absent while unknown. */
+  session: RecentSessionState | undefined
   /** Its computer can't be reached: dimmed, and nothing that needs the computer is offered. */
   offline: boolean
   nowMs: number
@@ -105,6 +105,8 @@ export function RecentScreenRow({
   onTogglePin: () => void
   /** Asks to close the session on this computer; absent where a swipe has nothing to close. */
   onSwipeClose?: (computer: string) => void
+  /** Asks to take a closed session's row out of the list; the session's history stays. */
+  onSwipeForget?: () => void
   /** A session line's own menu items: resume, close and delete. */
   sessionTarget?: SessionMenuTarget
   sessionItems?: (target: SessionMenuTarget, ownerName: string | null) => SessionMenuItem[]
@@ -127,9 +129,11 @@ export function RecentScreenRow({
   const botOwnerId =
     live?.botOwnerId ?? entry.botOwnerId ?? recentBotOwnerOf(entry.hostId, entry.targetId)
   const ownerName = useSessionBotOwnerName(entry.kind === 'bot' ? undefined : botOwnerId)
+  const sessionLabel = unreachable ? undefined : recentSessionLabel(session, t)
   const spoken = [
     `${kindLabel(entry.kind, t)}: ${entry.title}`,
     place,
+    sessionLabel ?? '',
     pinned ? t('recent.group.pinned', 'Pinned') : '',
     status.state && !unreachable ? agentStateLabel(status.state, t) : '',
     status.needsYou && !unreachable ? t('recent.itemsNeedYou', 'Items need you') : ''
@@ -238,10 +242,21 @@ export function RecentScreenRow({
           onPress: onRemove
         }
       : undefined
-  const slides = closeAction || removeAction
+  const forgetAction: SwipeRowAction | undefined = onSwipeForget
+    ? {
+        label: t('recent.removeShort', 'Remove'),
+        accessibilityLabel: t('recent.remove', 'Remove from recent'),
+        icon: EyeOff,
+        background: colors.textMuted,
+        foreground: colors.onAccent,
+        onPress: onSwipeForget
+      }
+    : undefined
+  const leftAction = closeAction ?? forgetAction
+  const slides = leftAction || removeAction
   return (
     <View style={[styles.card, expanded && styles.cardExpanded]}>
-      <SwipeRowActions leading={removeAction} trailing={closeAction} runsOnRelease>
+      <SwipeRowActions leading={removeAction} trailing={leftAction} runsOnRelease>
         {(guardPress, guardDragRelease) => (
           <View style={slides && (expanded ? styles.rowOverExpanded : styles.rowOver)}>
             <Pressable
@@ -287,6 +302,7 @@ export function RecentScreenRow({
                   <Text style={styles.title} numberOfLines={1}>
                     {entry.title}
                   </Text>
+                  {sessionLabel ? <Text style={styles.sessionTag}>{sessionLabel}</Text> : null}
                   {status.needsYou && !unreachable ? <View style={styles.needsYou} /> : null}
                   {pinned ? <Pin size={12} color={colors.textMuted} strokeWidth={2.2} /> : null}
                   <SessionBotBadge botId={entry.kind === 'bot' ? undefined : botOwnerId} />
@@ -334,7 +350,9 @@ export function RecentScreenRow({
           hostId={entry.hostId}
           notes={notes}
           sized={sized}
-          botId={entry.kind === 'bot' ? entry.botId : undefined}
+          bot={
+            entry.kind === 'bot' && entry.botId ? { id: entry.botId, name: entry.title } : undefined
+          }
           facts={[path, sized?.kind === 'session' ? null : sessionId]}
           actions={actions}
         />
@@ -369,6 +387,16 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderRadius: 4,
     flexShrink: 0,
     backgroundColor: colors.agentQuestion
+  },
+  sessionTag: {
+    flexShrink: 0,
+    fontSize: typography.metaSize,
+    color: colors.textSecondary,
+    backgroundColor: colors.bgRaised,
+    borderRadius: 4,
+    overflow: 'hidden',
+    paddingHorizontal: 5,
+    paddingVertical: 1
   },
   subtitle: { fontSize: 13, color: colors.textSecondary, marginTop: 1 },
   hostName: { fontWeight: '600' },

@@ -17,35 +17,57 @@ const NOT_READ = '—'
 
 export type BotSizeRow = { key: string; label: string; value: string }
 
+type ShownSize = ReturnType<typeof useStoredSize>
+
 /** What a bot keeps, a row each: the open chat where there is one, its chats, its workers, its files. */
-export function useBotSizeRows(target: SizeTarget | null, chat?: SizeTarget | null): BotSizeRow[] {
+export function useBotSizeRows(
+  target: SizeTarget | null,
+  name: string,
+  chat?: SizeTarget | null,
+  chatIsHome = false
+): BotSizeRow[] {
   const t = useMobileTranslation()
   const wanted = [target, chat ?? null].flatMap((each) => (each ? [{ target: each }] : []))
   useSizeReads(wanted, MENU_SIZE_MS)
   const { size, reading } = useStoredSize(target)
   const open = useStoredSize(chat ?? null)
-  if (!target) {
-    return []
-  }
+  return target ? botSizeRows(t, name, size, reading, chat ? open : null, chatIsHome) : []
+}
+
+// Apart from the hook, so React Compiler adds no caching code for each row to a chunk every route loads.
+function botSizeRows(
+  t: ReturnType<typeof useMobileTranslation>,
+  name: string,
+  size: ShownSize['size'],
+  reading: boolean,
+  chat: ShownSize | null,
+  chatIsHome: boolean
+): BotSizeRow[] {
   const shown = (bytes: number | undefined, isRead: boolean) =>
     sessionLineSize(bytes) || (bytes === 0 ? '0 KB' : isRead ? '…' : NOT_READ)
   const parts = size?.bot
   const workers = parts?.workers
+  const counts = { name, total: workers?.count ?? 0, unsized: workers?.unsized ?? 0 }
   return [
     ...(chat
       ? [
           {
             key: 'chat',
-            label: t('session.size.thisChat', 'This chat'),
-            value: shown(open.size?.sizeBytes, open.reading)
+            label: chatIsHome
+              ? t('session.size.homeChat', 'This chat (Home)')
+              : t('session.size.thisChat', 'This chat'),
+            value: shown(chat.size?.sizeBytes, chat.reading)
           }
         ]
       : []),
     {
       key: 'chats',
       label: parts?.chats
-        ? t('session.size.allChatsCount', 'Bot’s chats ({{total}})', { total: parts.chats.count })
-        : t('session.size.allChats', 'Bot’s chats'),
+        ? t('session.size.allChatsCount', 'All {{name}} chats ({{total}})', {
+            name,
+            total: parts.chats.count
+          })
+        : t('session.size.allChats', 'All {{name}} chats', { name }),
       value: shown(parts?.chats ? parts.chats.bytes : size?.sizeBytes, reading)
     },
     // An older computer tells only the chats' size.
@@ -54,13 +76,14 @@ export function useBotSizeRows(target: SizeTarget | null, chat?: SizeTarget | nu
           {
             key: 'workers',
             label: !workers
-              ? t('session.size.workers', 'Workers')
+              ? t('session.size.workers', '{{name}}’s workers', counts)
               : workers.unsized > 0
-                ? t('session.size.workersUnsized', 'Workers ({{total}}, {{unsized}} not sized)', {
-                    total: workers.count,
-                    unsized: workers.unsized
-                  })
-                : t('session.size.workersCount', 'Workers ({{total}})', { total: workers.count }),
+                ? t(
+                    'session.size.workersUnsized',
+                    '{{name}}’s workers ({{total}}, {{unsized}} not sized)',
+                    counts
+                  )
+                : t('session.size.workersCount', '{{name}}’s workers ({{total}})', counts),
             value:
               workers && workers.unsized > 0 && workers.unsized === workers.count
                 ? NOT_READ
@@ -68,7 +91,7 @@ export function useBotSizeRows(target: SizeTarget | null, chat?: SizeTarget | nu
           },
           {
             key: 'files',
-            label: t('session.size.files', 'Memory and files'),
+            label: t('session.size.files', '{{name}}’s memory and files', counts),
             value: shown(parts.files?.bytes, reading)
           }
         ]
@@ -80,15 +103,20 @@ export function useBotSizeRows(target: SizeTarget | null, chat?: SizeTarget | nu
 export function BotSizeCaption({
   target,
   botId,
-  chat
+  name,
+  chat,
+  chatIsHome
 }: {
   target: SizeTarget | null
   botId: string | undefined
+  name: string
   chat?: SizeTarget | null
+  /** `chat` is the bot's own Home rather than a side chat. */
+  chatIsHome?: boolean
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  const rows = useBotSizeRows(target, chat)
+  const rows = useBotSizeRows(target, name, chat, chatIsHome)
   const offlineHosts = useOfflineHosts()
   const offline = target !== null && target.hostId in offlineHosts
   return (

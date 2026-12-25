@@ -4220,12 +4220,13 @@
       "copyId": "Copy full ID",
       "idCopied": "Full ID copied",
       "thisChat": "This chat",
-      "allChatsCount": "Bot’s chats ({{total}})",
-      "allChats": "Bot’s chats",
-      "workers": "Workers",
-      "workersUnsized": "Workers ({{total}}, {{unsized}} not sized)",
-      "workersCount": "Workers ({{total}})",
-      "files": "Memory and files",
+      "homeChat": "This chat (Home)",
+      "allChatsCount": "All {{name}} chats ({{total}})",
+      "allChats": "All {{name}} chats",
+      "workers": "{{name}}’s workers",
+      "workersUnsized": "{{name}}’s workers ({{total}}, {{unsized}} not sized)",
+      "workersCount": "{{name}}’s workers ({{total}})",
+      "files": "{{name}}’s memory and files",
       "botChats": "{{size}} chats"
     },
     "tokens": {
@@ -10752,7 +10753,12 @@
     "pinsFull": "No room for more pins. Unpin one first.",
     "pinFailed": "Could not save the pin",
     "clearKeepsPins": "Pinned rows are kept.",
-    "itemsNeedYou": "Items need you"
+    "itemsNeedYou": "Items need you",
+    "sessionClosed": "Closed",
+    "agentEnded": "Agent ended",
+    "forgetTitle": "Remove from Recent?",
+    "forgetMessage": "“{{title}}” is closed. This removes its row only; its history stays on the computer.",
+    "forgetUnpins": "Its pin goes too."
   },
   "agent": {
     "codeMode": "Code mode"

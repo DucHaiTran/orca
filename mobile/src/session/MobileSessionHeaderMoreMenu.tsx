@@ -366,7 +366,12 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, align }: Pr
                 <BotSizeCaption
                   target={botSizeTarget(hostId, worktreeId, controller.worktreePath, server)}
                   botId={routeBot.bot.id}
+                  name={routeBot.bot.name}
                   chat={menuChatSize}
+                  chatIsHome={
+                    menuTab?.type === 'agent-session' &&
+                    isOwnBotHome(routeBot.bot, menuTab.sessionId)
+                  }
                 />
               ) : null}
             </>

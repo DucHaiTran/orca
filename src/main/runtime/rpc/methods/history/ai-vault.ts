@@ -49,6 +49,7 @@ import {
   AiVaultPrepareSessionHandoffParams,
   AiVaultPrepareSessionHandoffPromptParams,
   AiVaultPrepareSessionResumeParams,
+  AiVaultRunningPanesParams,
   AiVaultSessionDetailsParams,
   AiVaultSessionTitlesParams,
   AiVaultTurnTokensParams
@@ -130,6 +131,15 @@ export const AI_VAULT_METHODS = [
       }
       return readAiVaultSessionDetails(params, getStructuredAgentSessionHost())
     }
+  }),
+  defineMethod({
+    name: 'aiVault.runningPanes',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: AiVaultRunningPanesParams,
+    handler: async (params, { runtime }) => ({
+      paneKeys: await runtime.runningAgentSessionPanes(params)
+    })
   }),
   defineMethod({
     name: 'aiVault.turnTokens',

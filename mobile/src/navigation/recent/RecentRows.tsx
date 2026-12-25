@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { spacing } from '../../theme/mobile-theme'
+import { spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { RecentItem } from './RecentScreenRow'
 import type { RecentScreensView } from './recent-screens-view'
@@ -89,6 +89,16 @@ export function RecentRows({
   )
 }
 
+export function RecentEmpty() {
+  const t = useMobileTranslation()
+  const styles = useThemedStyles(stylesSheet)
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.emptyText}>{t('recent.empty', 'Screens you open show up here.')}</Text>
+    </View>
+  )
+}
+
 export function recentGroupLabel(group: RecentGroup<RecentItem>, t: Translate): string {
   switch (group.kind) {
     case 'repo':
@@ -101,6 +111,8 @@ export function recentGroupLabel(group: RecentGroup<RecentItem>, t: Translate): 
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  empty: { paddingVertical: spacing.xl, alignItems: 'center' },
+  emptyText: { color: colors.textSecondary, fontSize: typography.bodySize },
   groupHeader: {
     color: colors.textSecondary,
     fontSize: 13,

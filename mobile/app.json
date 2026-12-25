@@ -2,7 +2,7 @@
   "expo": {
     "name": "Orca Harry",
     "slug": "orca-mobile",
-    "version": "0.0.81+8",
+    "version": "0.0.81+9",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -91,7 +91,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.stably.orca.mobile.four",
-      "versionCode": 60,
+      "versionCode": 61,
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [

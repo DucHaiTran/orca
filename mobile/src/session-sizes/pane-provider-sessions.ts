@@ -27,10 +27,12 @@ const text = (value: unknown): string | undefined =>
 
 type Fields = Record<string, unknown> | null | undefined
 
-/** Reads which agent session each open pane holds now, for `paneProviderSession`. */
-export async function readPaneProviderSessions(client: RpcClient): Promise<void> {
-  const response = await client.sendRequest('session.tabs.listAll')
-  const snapshots = response.ok ? (response.result as Fields)?.snapshots : null
+/** What a computer answered for its open tabs, and when it was asked. */
+export type OpenTabsRead = { at: number; result: unknown }
+
+/** Remembers which agent session each open pane holds, for `paneProviderSession`. */
+function rememberProviders(result: unknown): void {
+  const snapshots = (result as Fields)?.snapshots
   for (const snapshot of Array.isArray(snapshots) ? (snapshots as Fields[]) : []) {
     for (const tab of Array.isArray(snapshot?.tabs) ? (snapshot.tabs as Fields[]) : []) {
       const status = tab?.agentStatus as Fields
@@ -41,14 +43,37 @@ export async function readPaneProviderSessions(client: RpcClient): Promise<void>
         continue
       }
       try {
-        const transcriptPath = text(provider?.transcriptPath)
         rememberPaneProviderSession(makePaneKey(tabId, leafId), agent, {
           id,
-          ...(transcriptPath ? { transcriptPath } : {})
+          transcriptPath: text(provider?.transcriptPath)
         })
       } catch {
         // A leaf id that is not a UUID names no pane.
       }
     }
   }
+}
+
+const READ_EVERY_MS = 15_000
+const reads = new WeakMap<RpcClient, { at: number; read: Promise<OpenTabsRead | null> }>()
+
+/** Reads a computer's open tabs, at most once per 15 s; null where it did not say. */
+export function readOpenTabs(client: RpcClient): Promise<OpenTabsRead | null> {
+  const known = reads.get(client)
+  if (known && Date.now() - known.at < READ_EVERY_MS) {
+    return known.read
+  }
+  const at = Date.now()
+  const read = client.sendRequest('session.tabs.listAll').then(
+    (response) => {
+      if (!response.ok) {
+        return null
+      }
+      rememberProviders(response.result)
+      return { at, result: response.result }
+    },
+    () => null
+  )
+  reads.set(client, { at, read })
+  return read
 }

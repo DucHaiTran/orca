@@ -3,6 +3,8 @@ import { useHostUpdateToast } from '../host-update-notice/HostUpdateNotice'
 import { openMobileAgentHistoryChat } from './open-mobile-agent-history-chat'
 import { mobileStructuredSessionOpenMessage } from '../session/native-chat/agent-session/mobile-structured-session-open-message'
 import { prepareMobileHistoryResumeTarget } from './mobile-history-resume-target-preparation'
+import { findRunningHistoryTerminal, noteResumedHistorySession } from './running-history-session'
+import { activateMobileSessionTab } from '../session/tabs/mobile-session-tab-activation'
 import { useResumedHistoryTerminalOpener } from './open-resumed-history-terminal'
 import { useWorkspaceRouteHandoff } from '../navigation/workspace-route-handoff'
 import {
@@ -27,7 +29,7 @@ import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
 
-/** History's Resume: the session's own chat when one holds it, else a terminal the host prepared. */
+/** History's Resume: the session's own chat when one holds it, the terminal it runs in, else a new one. */
 export function useAgentHistorySessionResume({
   hostId,
   worktreeId,
@@ -115,6 +117,25 @@ export function useAgentHistorySessionResume({
           triggerError()
           return
         }
+        const running = await findRunningHistoryTerminal(client, hostId, session)
+        assertCurrentOwner()
+        if (running) {
+          // An older app opens the workspace on its selected tab, so the tab is selected first.
+          await activateMobileSessionTab(client, {
+            worktree: `id:${running.worktreeId}`,
+            tabId: running.resumed.id,
+            ...(running.resumed.leafId ? { leafId: running.resumed.leafId } : {}),
+            notifyClients: false,
+            navigation: 'caller',
+            intent: 'user'
+          }).catch(() => undefined)
+          assertCurrentOwner()
+          openResumedTerminal({
+            ...running,
+            fromSession: origin === 'session' && running.worktreeId === worktreeId
+          })
+          return
+        }
         // Read at resume, not on open: the Windows shell setting can change while connected.
         const statusReply = await agentHistoryHostStatusRead.request(client)
         assertCurrentOwner()
@@ -160,6 +181,7 @@ export function useAgentHistorySessionResume({
           assertCurrentOwner
         )
         resumeMutationRegistryRef.current.releaseOnSuccess(session.id)
+        noteResumedHistorySession(hostId, session, resumed)
         // The host accepted the resume; a cutover now only stops navigation.
         try {
           assertCurrentOwner()
