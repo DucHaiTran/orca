@@ -1,8 +1,10 @@
 import { recentPinKey } from './recent-pins'
+import { isRecentItemPinned, recentItemEntries } from './recent-session-merge'
+import type { RecentItem } from './RecentScreenRow'
 import { recentRepoOf, type RecentGroup } from './recent-repos'
 import { repoMarker, type RecentScreen } from './recent-screen-rows'
 
-type Item = { entry: RecentScreen; recorded: boolean }
+type Item = Pick<RecentItem, 'entry' | 'recorded' | 'merged'>
 
 /** A pinned row, or a pinned repo with the rows filed under it. */
 export type PinnedRecent<T> = { key: string; item: T; repo: RecentGroup<T> | null }
@@ -22,14 +24,24 @@ export function arrangeRecentPins<T extends Item>(
   if (pins.length === 0) {
     return { pinned: [], rest: [...items] }
   }
-  const byKey = new Map(items.map((item) => [recentPinKey(item.entry), item]))
+  const byKey = new Map(
+    items.flatMap((item) =>
+      recentItemEntries(item).map((entry): [string, T] => [recentPinKey(entry), item])
+    )
+  )
   const pinKeys = new Set(pins.map(recentPinKey))
   const pinnedRepos = new Set(pins.filter((pin) => pin.kind === 'repo').map(repoKey))
-  const unpinned = items.filter((item) => !pinKeys.has(recentPinKey(item.entry)))
+  const unpinned = items.filter((item) => !isRecentItemPinned(item, pinKeys))
+  // Two pins of one session show as its one row.
+  const shown = new Set<Item>()
   return {
-    pinned: pins.map((pin) => {
+    pinned: pins.flatMap((pin) => {
       const key = recentPinKey(pin)
       const item: T | Item = byKey.get(key) ?? { entry: pin, recorded: false }
+      if (shown.has(item)) {
+        return []
+      }
+      shown.add(item)
       const repo = pin.kind === 'repo' ? repoKey(pin) : null
       return {
         key,

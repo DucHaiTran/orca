@@ -158,6 +158,7 @@ import {
   AiVaultPrepareSessionHandoffParams,
   AiVaultPrepareSessionHandoffPromptParams,
   AiVaultPrepareSessionResumeParams,
+  AiVaultRunningPanesParams,
   AiVaultSessionDetailsParams,
   AiVaultSessionTitlesParams,
   AiVaultTurnTokensParams
@@ -1469,6 +1470,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'aiVault.prepareSessionHandoffPrompt': AiVaultPrepareSessionHandoffPromptParams,
   'aiVault.prepareSessionResume': AiVaultPrepareSessionResumeParams,
   'aiVault.resolveSessionTitles': AiVaultSessionTitlesParams,
+  'aiVault.runningPanes': AiVaultRunningPanesParams,
   'aiVault.searchSessions': AiVaultSearchRequestSchema,
   'aiVault.searchStatus': AiVaultSearchStatusRequestSchema,
   'aiVault.sessionDetails': AiVaultSessionDetailsParams,

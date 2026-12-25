@@ -6,6 +6,8 @@ import { activateAndRevealWorkspaceWithOutcome } from '@/lib/workspace/activatio
 import { workspaceNavigationRequested } from '@/lib/workspace/activation/worktree-activation-outcome'
 import { findFolderWorkspaceOwner } from '@/lib/workspace/ownership/folder-workspace-runtime-owner'
 import { useAppStore } from '@/store/index'
+import { tryRuntimeTargetForWorktreeOwner } from '@/store/slices/worktrees/listing/worktree-owner-target'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
   selectWorktreesByRepo,
   selectDetectedWorktreesByRepo,
@@ -20,7 +22,11 @@ import { findStructuredAgentSessionTab } from '@/lib/agent-session/structured-ag
 import { flashChatPaneRim } from '@/components/terminal-pane/input/focus/focused-pane-rim-flash'
 import { translate } from '@/i18n/i18n'
 import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
-import { findOriginalAiVaultSessionPane } from './ai-vault-original-pane'
+import {
+  findOriginalAiVaultSessionPane,
+  resolveOriginalPaneTarget,
+  type AiVaultOriginalPaneTarget
+} from './ai-vault-original-pane'
 import {
   createLazyAiVaultOriginalPaneIndex,
   findAiVaultSessionLiveStateInIndex,
@@ -132,16 +138,7 @@ export function useAiVaultOriginalPaneActions(): {
         return false
       }
 
-      if (!revealSessionWorkspace(target.worktreeId)) {
-        return false
-      }
-      const state = useAppStore.getState()
-      state.setActiveTabType('terminal', target.worktreeId)
-      activateTabAndFocusPane(target.tabId, target.leafId, {
-        flashFocusedPane: true,
-        scrollToBottomIfOutputSinceLastView: true
-      })
-      return true
+      return showOriginalPane(target)
     },
     [isStructuredSessionOpen]
   )
@@ -158,6 +155,42 @@ export function useAiVaultOriginalPaneActions(): {
     jumpToOriginalPane,
     jumpToWorktree
   }
+}
+
+function showOriginalPane(target: AiVaultOriginalPaneTarget): boolean {
+  if (!revealSessionWorkspace(target.worktreeId)) {
+    return false
+  }
+  useAppStore.getState().setActiveTabType('terminal', target.worktreeId)
+  activateTabAndFocusPane(target.tabId, target.leafId, {
+    flashFocusedPane: true,
+    scrollToBottomIfOutputSinceLastView: true
+  })
+  return true
+}
+
+/** Goes to the pane this session's agent runs in; false when its host proves none, or can't say. */
+export async function showRunningAiVaultSessionPane(
+  session: AiVaultSession,
+  worktreeId: string
+): Promise<boolean> {
+  const host = tryRuntimeTargetForWorktreeOwner(useAppStore.getState(), worktreeId)
+  if (!host || !session.sessionId) {
+    return false
+  }
+  const { paneKeys } = await callRuntimeRpc<{ paneKeys: string[] }>(host, 'aiVault.runningPanes', {
+    agent: session.agent,
+    sessionId: session.sessionId,
+    transcriptPath: session.filePath
+  }).catch(() => ({ paneKeys: [] }))
+  const state = useAppStore.getState()
+  for (const paneKey of paneKeys) {
+    const target = resolveOriginalPaneTarget({ state, paneKey })
+    if (target) {
+      return showOriginalPane(target)
+    }
+  }
+  return false
 }
 
 function revealSessionWorkspace(workspaceId: string): boolean {

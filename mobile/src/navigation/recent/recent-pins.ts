@@ -81,9 +81,11 @@ export function pinRecentScreens(entries: readonly RecentScreen[]) {
   })
 }
 
-export function unpinRecentScreen(entry: RecentScreen) {
-  return change((held) => held.filter((pin) => !same(entry)(pin)))
+export function unpinRecentScreens(entries: readonly RecentScreen[]) {
+  return change((held) => held.filter((pin) => !entries.some((entry) => same(entry)(pin))))
 }
+
+export const unpinRecentScreen = (entry: RecentScreen) => unpinRecentScreens([entry])
 
 /** Keeps the pin of a session whose history was deleted, to say so. */
 export function markRecentPinDeleted(entry: RecentScreen) {

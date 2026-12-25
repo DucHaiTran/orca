@@ -39,6 +39,8 @@ export const MOBILE_AGENT_SESSION_RPC_METHODS = [
   'agentSession.accountUsage',
   'agentSession.history',
   'aiVault.sessionDetails',
+  // Where a session already runs, so Agent history goes there; an older host refuses it and it is resumed.
+  'aiVault.runningPanes',
   // What each turn spent; an older host refuses it and the phone shows no figures.
   'aiVault.turnTokens',
   // Delete history, asked twice on the phone; gated on aiVault.delete-session.phone.v1.

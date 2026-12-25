@@ -1,6 +1,6 @@
 # Orca Harry và Orca Dev: các tính năng đã tùy biến
 
-Cập nhật: 24/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+8** (versionCode 60, gói `com.stably.orca.mobile.four`).
+Cập nhật: 25/12/2026. Nhánh `mobile-git-graph-screen` (workspace coffinfish), chưa push. Dựa trên Orca gốc **1.4.318**, giao thức daemon v75. Bản app mới nhất: **Orca Harry 0.0.81+9** (versionCode 61, gói `com.stably.orca.mobile.four`).
 
 Tài liệu này giúp khi gộp code mới từ remote `origin-author`: biết mình đã sửa gì, nằm ở đâu, chỗ nào dễ xung đột.
 
@@ -50,7 +50,11 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
   - Trang tính màu computer từ mọi computer đã ghép, như app; trước đây nó chỉ biết một computer nên hai máy có thể trùng màu.
 - **Ghim (Pin)**: chỉ trong menu ⋯ của dòng và của repo. Dòng ghim nằm ở nhóm **Pinned** trên cùng của cả ba tab, có dấu ghim, theo thứ tự ghim, không lặp lại bên dưới. Repo ghim thì các dòng của nó đi theo.
   - Lưu ở khóa riêng `orca:recentPins` (`recent-pins.ts`) nên xóa lịch sử, giới hạn 50 dòng và trang của host cũ không làm mất. Tối đa 16.000 ký tự, đầy thì báo.
-  - Workspace đã bị xóa thì dòng mờ đi, ghi "No longer on this computer", chỉ còn bỏ ghim và chép. Chat được mở tiếp vẫn là dòng ghim cũ; agent trong terminal mở tiếp thì là dòng mới vì terminal đổi mã.
+  - Workspace đã bị xóa thì dòng mờ đi, ghi "No longer on this computer", chỉ còn bỏ ghim và chép. Chat được mở tiếp vẫn là dòng ghim cũ; agent trong terminal mở tiếp cũng vậy khi biết ID phiên của nó (xem gộp dòng).
+- **Một phiên chỉ có một dòng trên mỗi computer** (`recent-session-merge.ts`). Tab đang mở, dòng điện thoại từng mở và phiên mở lại từ Agent history gộp lại theo **ID phiên của agent**, không theo tên, nên hai phiên trùng tên vẫn là hai dòng. Chưa biết ID thì không gộp. Cùng phiên trên hai computer là hai dòng.
+  - Dòng gộp mở tab đang chạy; nhiều tab cùng chạy một phiên thì mở tab hoạt động gần nhất, các tab khác vào từ màn hình repo. Một dòng được ghim thì dòng gộp vẫn ghim. Bỏ ghim, Remove và Undo áp dụng cho mọi dòng đã gộp.
+- **Nhãn trạng thái phiên** (`recent-open-panes.ts`): **Closed** khi danh sách tab vừa đọc của computer không còn phiên đó; **Agent ended** khi terminal còn mở nhưng agent đã thoát. Computer mất kết nối, chưa đọc được hoặc dữ liệu quá 1 phút thì không ghi nhãn. Agent bị kill bằng tín hiệu thì host không báo, dòng vẫn như đang mở.
+  - Vuốt phải sang trái trên dòng Closed thì hỏi "Remove from Recent?". Chỉ bỏ dòng, không xóa transcript. Dòng ghim thì bỏ luôn ghim.
 - **Vuốt trái sang phải: Remove from recent**, nền xám, không hỏi, có **Undo** 10 giây trả dòng về chỗ cũ. Không đóng phiên. Phiên còn mở thì dòng vẫn được liệt kê và app báo "Still listed: its session is open". Dòng ghim và dòng chưa được ghi vào Recent không vuốt được hướng này.
 
 ### Phần app vẽ bù cho Orca cũ hoặc bản gốc
@@ -106,9 +110,10 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - **Quy tắc lâu dài của Harry: "tất cả những chỗ nào có dung lượng thì đều phải hiển thị".** Màn hình mới nào liệt kê phiên, bot hoặc transcript thì phải hiện dung lượng, và đầu menu của nó phải có dòng ID và dung lượng.
 - **Đầu menu**, dòng riêng dưới tên computer và phiên bản: "ID 9d50d42d · 119 MB" (`SizeCaption.tsx`). Chạm để sao chép ID đầy đủ. ID của phiên là ID của chính agent, dùng được với `claude --resume`. Bot có dòng "Bot b380814a", bên dưới là các dòng dung lượng.
 - **Trên dòng**, sau giờ: Recent, danh sách workspace, tab Agents và Feed, dòng bot ở Bots và ở màn hình computer, danh sách chat của bot, thanh bên các tab, Agent history. Dưới 0,1 MB thì ghi KB.
-- **Dung lượng của bot tách thành nhiều dòng**, ở menu tiêu đề của chat bot, menu dòng bot, cài đặt bot (Storage) và Session details: "This chat" (chỉ khi đang mở một chat), "Bot’s chats (số lượng)", "Workers (số lượng)", "Memory and files". Dòng gọn ở Feed và Bots chỉ ghi phần chat, ví dụ "1.9 MB chats".
+- **Dung lượng của bot tách thành nhiều dòng**, ở menu tiêu đề của chat bot, menu dòng bot, cài đặt bot (Storage) và Session details: "This chat (Home)" hoặc "This chat" với side chat (chỉ khi đang mở một chat), "All Orca Dev chats (số lượng)", "Orca Dev’s workers (số lượng)", "Orca Dev’s memory and files", với tên thật của bot. Dòng gọn ở Feed và Bots chỉ ghi phần chat, ví dụ "1.9 MB chats".
   - Host tính qua lệnh `bots.storage` (`src/main/bots/bot-storage.ts`), giữ kết quả 30 giây. Worker lấy từ sổ giao việc của Orca, không đoán theo thư mục. Worker chạy trong terminal, ở máy khác hoặc đã mất transcript thì ghi "not sized". Mỗi file chỉ tính một lần, là của worker hoặc của chat.
-  - Phần không đọc được ghi "—". Host cũ chỉ có dòng "Bot’s chats".
+  - Phần không đọc được ghi "—". Host cũ chỉ có dòng "All … chats".
+  - Số chat là số file transcript. Trước bản +9 host đếm cả các chat chỉ nằm trong cơ sở dữ liệu của Orca, nên cao hơn số file thật; dung lượng thì vẫn đúng.
 - Mỗi phiên chỉ đọc lại khi agent bắt đầu hoặc xong một lượt, menu thì đọc lại nếu số cũ quá 1 phút. App giữ số đã đọc trong khóa `orca:sessionSizes`, gửi cả cho trang của host để hiện dung lượng của computer khác (`mobile/src/session-sizes/`). Computer mất kết nối thì hiện số cuối, mờ đi.
 - Không biết thì để trống, không ghi 0 MB. Không có dung lượng: terminal thường, file, phòng nhóm, phiên trên server mà computer nối tới, và thư mục workspace (tính được thì phải quét cả ổ đĩa).
 - Code dùng chung cho màn hình mới: `useSizeText` cho dòng, `SizeCaption` cho đầu menu.
@@ -124,6 +129,10 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - **Lịch sử có trước khi mở bằng Orca** không có giờ chạy, nên dòng cuối không có "Worked for"; mốc của lượt là giờ của câu hỏi (`turn-token-keys.ts`).
 - Để trống khi không biết: host cũ, Pi, agent ACP, terminal. Desktop chưa có.
 - Code điện thoại: `mobile/src/session/native-chat/tokens/`, `mobile/src/session/details/SessionTokenGroups.tsx`.
+
+### Agent history: mở lại phiên đang chạy
+- Bấm vào một phiên mà agent còn chạy trong terminal thì chuyển tới tab đó, kể cả ở workspace khác, thay vì tạo tab mới. Desktop cũng vậy khi bấm Resume.
+- App hỏi host bằng lệnh `aiVault.runningPanes` (so ID phiên; chỉ tính agent mà host thấy còn sống). Tab chỉ còn dòng lệnh, host cũ hoặc không đọc được thì mở lại như trước. Hai lần bấm liền nhau trên điện thoại vào cùng một tab (`running-history-session.ts`).
 
 ### Menu session (ở Recent, màn hình computer và danh sách session)
 - Mở Git Graph ở nhánh của session.

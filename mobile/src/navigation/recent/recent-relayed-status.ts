@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { hostColorHash } from '../../../../src/shared/host-colors/host-color-palette'
 import type { AgentDotState } from '../../worktree/agent-lineage/agent-row-display'
+import type { RecentSessionState } from './recent-open-panes'
 import { recentPinKey } from './recent-pins'
 import type { RecentScreen } from './recent-screen-rows'
 
@@ -14,6 +15,10 @@ export type RecentRowStatus = {
   /** Its bot has items waiting for you, which is apart from what its session is doing. */
   needsYou?: true
   look?: RecentBotLook
+  /** Whether its session is still open; absent while its computer does not prove it. */
+  session?: RecentSessionState
+  /** Where the session runs, as workspace and pane, when that is not the row's own. */
+  runsIn?: [targetId: string, paneKey: string]
 }
 
 /** Rows' status by `recentStatusKey`, which the app reads for a page: a page reaches only its own computer. */

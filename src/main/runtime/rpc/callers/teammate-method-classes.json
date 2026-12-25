@@ -734,6 +734,7 @@
     "aiVault.prepareSessionHandoffPrompt",
     "aiVault.prepareSessionResume",
     "aiVault.resolveSessionTitles",
+    "aiVault.runningPanes",
     "aiVault.searchSessions",
     "aiVault.searchStatus",
     "aiVault.sessionDetails",

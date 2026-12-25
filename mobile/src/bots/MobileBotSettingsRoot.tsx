@@ -129,7 +129,7 @@ export function MobileBotSettingsRoot(props: {
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const sizes = useBotSizeRows(props.sized)
+  const sizes = useBotSizeRows(props.sized, props.bot.name)
   const { bot } = props
   const agent = botAgentLabel(bot.agent)
   const state = bot.paused

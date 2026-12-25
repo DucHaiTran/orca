@@ -25,7 +25,8 @@ export function MobileSessionDetailsSheet({ controller }: { controller: MobileSe
   const botSizes = useBotSizeRows(
     request && routeBot
       ? botHomeSizeTarget(routeBot.hostKey, routeBot.bot, controller.worktreePath)
-      : null
+      : null,
+    routeBot?.bot.name ?? ''
   )
   // Kept through the close so the rows don't blank while the sheet slides away.
   const [shown, setShown] = useState(request)

@@ -12,7 +12,10 @@ import { paneHoldsSession } from '../../terminal/surface/main-terminal-surfaces'
 import { OrcaRuntimeWithApplyMobileSessionTabNavigation } from './apply-mobile-session-tab-navigation'
 import type { RuntimeMobileSessionTerminalTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import type { SleepingAgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
-import { agentProviderSessionsEqual } from '../../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
+import {
+  agentProviderSessionsEqual,
+  providerSessionLocatorIdentifies
+} from '../../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
 import type {
   MobileTerminalResumeCommand,
   OrcaRuntimeWithResolveMobileSessionTerminalCommand as MobileTerminalStartup
@@ -243,6 +246,37 @@ export abstract class OrcaRuntimeWithAgentSessionResumeOwnership extends OrcaRun
       )
     )
     return verdicts.some((verdict) => verdict !== 'exited')
+  }
+
+  /** The panes whose agent process is proven to run this conversation now, latest activity first.
+   *  A leftover shell, a stopped job and a process this host cannot see are all left out. */
+  async runningAgentSessionPanes(session: {
+    agent: string
+    sessionId: string
+    transcriptPath?: string
+  }): Promise<string[]> {
+    const lastSeenAt = new Map<string, number>()
+    for (const row of this.getAgentProviderSessionRows()) {
+      if (
+        row.agentType === session.agent &&
+        row.providerSession?.id === session.sessionId &&
+        (!providerSessionLocatorIdentifies(session.agent) ||
+          row.providerSession.transcriptPath === session.transcriptPath) &&
+        !row.paneSleep &&
+        row.executionHost !== 'shared'
+      ) {
+        const seenAt = row.evidenceObservedAt ?? row.receivedAt
+        lastSeenAt.set(row.paneKey, Math.max(lastSeenAt.get(row.paneKey) ?? 0, seenAt))
+      }
+    }
+    const paneKeys = [...lastSeenAt].sort(([, a], [, b]) => b - a).map(([paneKey]) => paneKey)
+    const verdicts = await Promise.all(
+      paneKeys.map(async (paneKey) => this.checkHookAgentPresenceFn?.(paneKey).catch(() => null))
+    )
+    return paneKeys.filter(
+      (paneKey, index) =>
+        verdicts[index] === 'live' && this.readPaneAgentIdentity(paneKey)?.suspended !== true
+    )
   }
 
   /** The pane moved on to another conversation after the record was saved; the hook store is authoritative. */

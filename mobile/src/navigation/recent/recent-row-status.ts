@@ -4,7 +4,14 @@ import { agentDotState } from '../../worktree/agent-lineage/agent-row-display'
 import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import { relayedStatusOf, type RecentRowStatus } from './recent-relayed-status'
 import type { RecentScreen } from './recent-screen-rows'
-import { recentBotResting, recentRowAgent, type RecentReads } from './use-recent-agent-reads'
+import { recentSessionId, runningSessionPane } from './recent-open-panes'
+import type { RecentSessionFacts } from './recent-session-merge'
+import {
+  ownRecentSessionState,
+  recentBotResting,
+  recentRowAgent,
+  type RecentReads
+} from './use-recent-agent-reads'
 
 /** A row's status from what this app or page read itself. */
 export function readRecentRowStatus(
@@ -18,7 +25,13 @@ export function readRecentRowStatus(
     entry.kind === 'bot' && entry.botId
       ? readListedHostBots(key).find((listed) => listed.id === entry.botId)
       : undefined
+  const session = ownRecentSessionState(reads, entry, nowMs)
+  const runsAt = runningSessionPane(entry, recentSessionId(entry, nowMs), nowMs)
   return {
+    ...(session ? { session } : {}),
+    ...(runsAt && runsAt.paneKey !== entry.paneKey
+      ? { runsIn: [runsAt.targetId, runsAt.paneKey] as [string, string] }
+      : {}),
     ...(agent
       ? { state: agentDotState(agent, nowMs) }
       : recentBotResting(reads, entry)
@@ -46,5 +59,25 @@ export function recentRowStatus(
   return {
     ...relayedStatusOf(entry),
     ...readRecentRowStatus(reads, entry, nowMs)
+  }
+}
+
+/** What tells one session's rows apart from another's, and which of its panes to open. */
+export function recentSessionFacts(
+  reads: RecentReads,
+  entry: RecentScreen,
+  nowMs: number
+): RecentSessionFacts {
+  const sessionId = recentSessionId(entry, nowMs)
+  const { session, runsIn } = recentRowStatus(reads, entry, nowMs)
+  const own = runningSessionPane(entry, sessionId, nowMs)
+  return {
+    ...(sessionId ? { sessionId } : {}),
+    ...(session ? { state: session } : {}),
+    ...(own
+      ? { runsAt: own }
+      : runsIn
+        ? { runsAt: { targetId: runsIn[0], paneKey: runsIn[1] } }
+        : {})
   }
 }

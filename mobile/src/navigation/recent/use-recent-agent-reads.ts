@@ -10,6 +10,12 @@ import type { WorktreeCatalogSnapshot } from '../../worktree/catalog/worktree-ca
 import { agentDotState, type AgentDotState } from '../../worktree/agent-lineage/agent-row-display'
 import { isFloatingWorkspaceWorktreeId } from '../../session/floating-workspace'
 import { useRelayedStatuses } from './recent-relayed-status'
+import {
+  readRecentSessionState,
+  subscribeHostPanes,
+  type RecentPane,
+  type RecentSessionState
+} from './recent-open-panes'
 import type { RecentScreen } from './recent-screen-rows'
 
 // A list nobody keeps reading says what an agent was doing, not what it is doing.
@@ -48,9 +54,11 @@ function subscribeReads(queryClient: QueryClient, onRead: () => void): () => voi
     }
   })
   const stopBots = subscribeHostBots(onRead)
+  const stopPanes = subscribeHostPanes(onRead)
   return () => {
     stopLists()
     stopBots()
+    stopPanes()
   }
 }
 
@@ -95,13 +103,44 @@ export function recentRowTurn(reads: RecentReads, entry: RecentScreen): number {
     .reduce((newest, agent) => Math.max(newest, agent.stateStartedAt), 0)
 }
 
-/** An agent a current list read no longer has in its workspace: it closed since this phone opened it. */
-export function recentAgentClosed(reads: RecentReads, entry: RecentScreen): boolean {
-  if (entry.kind !== 'agent' || !entry.paneKey || entry.executionHost) {
-    return false
+/** Whether the row's session is open, closed or only a terminal its agent left, where its computer proves it. */
+export function ownRecentSessionState(
+  reads: RecentReads,
+  entry: RecentScreen,
+  nowMs: number
+): RecentSessionState | undefined {
+  const rows = listedRows(reads, entry.hostId)
+  const row = rows?.find((each) => each.worktreeId === entry.targetId)
+  return readRecentSessionState(
+    entry,
+    {
+      agentListed: rows && Boolean(row?.agents?.some((agent) => agent.paneKey === entry.paneKey)),
+      // A workspace its computer no longer has holds no terminal.
+      liveTerminals: rows && (row?.liveTerminalCount ?? 0)
+    },
+    nowMs
+  )
+}
+
+/** A row's session where its agent runs now, named after that workspace. */
+export function recentEntryAt(
+  reads: RecentReads,
+  entry: RecentScreen,
+  { targetId, paneKey }: RecentPane
+): RecentScreen {
+  if (targetId === entry.targetId) {
+    return { ...entry, paneKey }
   }
-  const agents = listedAgents(reads, entry)
-  return agents !== undefined && !agents.some((agent) => agent.paneKey === entry.paneKey)
+  const { subtitle: _subtitle, path: _path, repo: _repo, botOwnerId: _owner, ...kept } = entry
+  const row = listedRows(reads, entry.hostId)?.find((each) => each.worktreeId === targetId)
+  const name = row?.displayName || row?.repo
+  return {
+    ...kept,
+    targetId,
+    paneKey,
+    ...(name ? { subtitle: name } : {}),
+    ...(row?.path ? { path: row.path } : {})
+  }
 }
 
 /** The agents of the entry's workspace in the newest current read; undefined where none lists it. */

@@ -212,6 +212,7 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
                       <BotSizeCaption
                         target={botHomeSizeTarget(actionBotsKey, actionBot, actionTarget.path)}
                         botId={actionBot.id}
+                        name={actionBot.name}
                       />
                     ) : null}
                   </>

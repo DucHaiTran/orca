@@ -125,6 +125,8 @@ export const AiVaultSessionDetailsParams = lazyZodSchema(() =>
   z.union([chatSessionRef(), transcriptSessionRef()])
 )
 
+export const AiVaultRunningPanesParams = lazyZodSchema(() => transcriptSessionRef())
+
 export const AiVaultTurnTokensParams = lazyZodSchema(() => {
   const turns = z
     .array(z.object({ id: z.string().min(1).max(4096), startedAt: z.number().nonnegative() }))

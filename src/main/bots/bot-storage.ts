@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises'
 import type { AiVaultSession } from '../../shared/ai-vault/contracts/ai-vault-types'
 import type { Bot } from '../../shared/bot-types'
 import type { BotStorage } from '../../shared/bots/bot-storage'
+import { isOrcaJournalSessionPath } from '../../shared/ai-vault/session-display/orca-journal-session-path'
 import { chatTranscriptRefs } from '../ai-vault/session-details/chat-transcript-refs'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { resolveSessionFilePath } from '../native-chat/session-file-resolver'
@@ -81,14 +82,17 @@ export async function measureBotWorkers(
   return { workers: { count: sessions.size + elsewhere, bytes, unsized }, paths }
 }
 
-/** The home's conversations but its workers', each transcript once. */
+/** The home's transcript files but its workers', each once. The list also names every chat Orca's own
+ *  database holds, whether or not it has a file, and those keep nothing in the bot's transcripts. */
 export function measureBotChats(
   listed: readonly Pick<AiVaultSession, 'filePath' | 'sizeBytes'>[],
   workerPaths: ReadonlySet<string>
 ): NonNullable<BotStorage['chats']> {
   const sizes = new Map(
     listed.flatMap(({ filePath, sizeBytes }) =>
-      workerPaths.has(filePath) ? [] : [[filePath, sizeBytes ?? 0] as const]
+      workerPaths.has(filePath) || isOrcaJournalSessionPath(filePath)
+        ? []
+        : [[filePath, sizeBytes ?? 0] as const]
     )
   )
   return { count: sizes.size, bytes: [...sizes.values()].reduce((sum, size) => sum + size, 0) }

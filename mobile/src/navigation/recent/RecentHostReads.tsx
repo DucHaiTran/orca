@@ -8,10 +8,13 @@ import {
 } from '../../host-screen/catalog/host-list-queries'
 import { peekHosts } from '../../host-catalog/host-store'
 import { useHostQuery } from '../../query/host-query'
+import { readOpenTabs } from '../../session-sizes/pane-provider-sessions'
 import { useHostClient } from '../../transport/connection/host-client-hooks'
+import { noteHostPanes, parseOpenPanes } from './recent-open-panes'
 
 // Change events bring most updates sooner; this catches hosts that send none.
 const LIST_READ_MS = 10_000
+const PANES_READ_MS = 15_000
 const BOTS_READ_MS = 20_000
 
 /** Keeps the rows' computers read while mounted, whatever screen Recent was opened from. */
@@ -42,6 +45,26 @@ function HostRead({ hostId, bots }: { hostId: string; bots: boolean }) {
     NO_HOST_LIST_INPUT,
     { refetchInterval: LIST_READ_MS, notifyOnChangeProps: [] }
   )
+  useEffect(() => {
+    if (!connected) {
+      noteHostPanes(hostId, null)
+      return
+    }
+    let current = true
+    const read = () =>
+      void readOpenTabs(connected).then((tabs) => {
+        const panes = tabs && parseOpenPanes(tabs)
+        if (current && panes) {
+          noteHostPanes(hostId, panes)
+        }
+      })
+    read()
+    const timer = setInterval(read, PANES_READ_MS)
+    return () => {
+      current = false
+      clearInterval(timer)
+    }
+  }, [connected, hostId])
   useEffect(() => {
     if (!bots || !connected) {
       return

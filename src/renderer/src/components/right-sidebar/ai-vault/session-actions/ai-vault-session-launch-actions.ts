@@ -28,6 +28,7 @@ import { adoptsCliConversations } from '../../../../../../shared/agent-session/v
 
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { describeAiVaultResumeFailure } from '@/lib/agent-session/resume/history/ai-vault-resume-refusal'
+import { showRunningAiVaultSessionPane } from './ai-vault-original-pane-actions'
 import { resumeAiVaultSessionInNewChat } from './ai-vault-session-resume-in-chat-launch'
 import { resolveAiVaultTargetWorkspacePath } from './ai-vault-session-launch-target'
 import type {
@@ -120,7 +121,8 @@ export function useAiVaultSessionLaunchActions({
       session: AiVaultSession,
       targetWorktreeId: string | undefined,
       prepareStartup: (worktreeId: string) => Promise<AiVaultTerminalLaunchStartup>,
-      describeFailure: (message: string) => string = (message) => message
+      describeFailure: (message: string) => string = (message) => message,
+      showRunning?: (worktreeId: string) => Promise<boolean>
     ): void => {
       const targetId = resolveAiVaultSessionLaunchTargetOrNotify({
         sessionFilePath: session.filePath,
@@ -144,13 +146,17 @@ export function useAiVaultSessionLaunchActions({
         return
       }
       pending?.add(key)
-      void prepareStartup(targetId.worktreeId)
-        .then((startup) =>
-          launchAiVaultSessionAndReveal(
-            { agent: session.agent, worktreeId: targetId.worktreeId, ...startup },
-            describeFailure
-          )
+      const launch = async (): Promise<unknown> => {
+        if (await showRunning?.(targetId.worktreeId)) {
+          return
+        }
+        const startup = await prepareStartup(targetId.worktreeId)
+        return launchAiVaultSessionAndReveal(
+          { agent: session.agent, worktreeId: targetId.worktreeId, ...startup },
+          describeFailure
         )
+      }
+      void launch()
         .catch((error: unknown) =>
           notifyAiVaultSessionPreparationFailure(error, session.agent, describeFailure)
         )
@@ -178,7 +184,8 @@ export function useAiVaultSessionLaunchActions({
                 ...(session.titleKind ? { kind: session.titleKind } : {})
               }
             })),
-        (message) => describeAiVaultResumeFailure(new Error(message), session.agent)
+        (message) => describeAiVaultResumeFailure(new Error(message), session.agent),
+        (worktreeId) => showRunningAiVaultSessionPane(session, worktreeId)
       )
     },
     [buildResumeStartup, launchInTerminal]

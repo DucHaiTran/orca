@@ -3,7 +3,7 @@ import { chatPaneKeySessionId } from '../../../src/shared/agent-session/view/cha
 import type { BotStorage } from '../../../src/shared/bots/bot-storage'
 import { isAiVaultAgent } from '../../../src/shared/ai-vault/contracts/ai-vault-types'
 import { sessionDetailsRead } from '../session/details/mobile-session-sheet-reads'
-import { paneProviderSession, readPaneProviderSessions } from './pane-provider-sessions'
+import { paneProviderSession, readOpenTabs } from './pane-provider-sessions'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import {
   notifySizes,
@@ -20,34 +20,22 @@ const UNKNOWN_TURN_MS = 10 * 60_000
 /** A menu's size is this fresh at most: a long turn grows its transcript too. */
 export const MENU_SIZE_MS = 60_000
 const AT_ONCE = 3
-const TABS_READ_MS = 15_000
 const BOT_SCAN_LIMIT = 500
 
 const reading = new Set<string>()
 /** Failed reads, by when: an older host refuses each one, and is not asked again on every redraw. */
 const failedAt = new Map<string, number>()
 const queues = new WeakMap<RpcClient, { running: number; waiting: (() => Promise<void>)[] }>()
-const tabReads = new WeakMap<RpcClient, { at: number; read: Promise<void> }>()
 
 export const isReadingSize = (key: string): boolean => reading.has(key)
 
 type Read = Pick<StoredSize, 'sizeBytes' | 'sessionId' | 'bot'>
 
-function readTabs(client: RpcClient): Promise<void> {
-  const known = tabReads.get(client)
-  if (known && Date.now() - known.at < TABS_READ_MS) {
-    return known.read
-  }
-  const read = readPaneProviderSessions(client).catch(() => {})
-  tabReads.set(client, { at: Date.now(), read })
-  return read
-}
-
 async function readSession(client: RpcClient, paneKey: string): Promise<Read | null> {
   const chatSessionId = chatPaneKeySessionId(paneKey)
   if (!chatSessionId) {
     // A pane can hold another session than the last time, after /clear or a new start.
-    await readTabs(client)
+    await readOpenTabs(client)
   }
   const provider = chatSessionId ? undefined : paneProviderSession(paneKey)
   const args = chatSessionId
