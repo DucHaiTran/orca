@@ -72,8 +72,27 @@ export function createRefusalReporter(): (reason: RouteHandoffRefusal, target: s
   }
 }
 
+function hostSegmentOf(href: string | undefined): string | undefined {
+  const segment = /^\/h\/([^/?#]+)/.exec(href ?? '')?.[1]
+  try {
+    return segment === undefined ? undefined : decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
+// The document's one client answers for any host id as its own computer, so another host's route is never opened in it.
+export function namesOtherHost(client: BridgeRpcClient, target: string): boolean {
+  const own = hostSegmentOf(client.getShellSession()?.route?.pathname)
+  const named = hostSegmentOf(target)
+  return own !== undefined && named !== undefined && own !== named
+}
+
 // Require listed patterns and grant coverage because local targets retain the opener’s authority. Missing pairs preserve older shells; a present list lacking this target cannot justify a local hop.
 export function servedHere(client: BridgeRpcClient, target: string): boolean {
+  if (namesOtherHost(client, target)) {
+    return false
+  }
   const pathname = pathnameOf(target)
   const session = client.getShellSession()
   const pattern = (session?.pageRoutes ?? []).find((candidate) =>

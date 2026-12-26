@@ -1396,6 +1396,9 @@
       "automations": "Automations",
       "mcpServers": "MCP servers",
       "editComputer": "Edit computer"
+    },
+    "unknownRoute": {
+      "title": "This screen could not be opened"
     }
   },
   "notifications": {

@@ -46,6 +46,7 @@ import {
 } from './diagnostics/shell-page-fault-record'
 import { usePeerBoundPageRoute } from './routing/use-peer-bound-page-route'
 import { isStandaloneSessionHref } from '../navigation/host-stack-navigation'
+import { takeHomeTab } from '../home/home-tab-request'
 import { nativeSessionReturn, nativeStackReturn } from './routing/native-stack-return'
 import { useResponsiveLayout } from '../layout/responsive-layout'
 import {
@@ -222,10 +223,9 @@ export function MobileWebShellScreen({
       })
       return
     }
-    // Host exits preserve notice params and replace cold deep links at either width.
-    if (isHostRouteOf(href, hostId)) {
-      router.dismissTo(href)
-      return
+    // Host exits preserve notice params and replace cold deep links at either width; Home never opens a second copy.
+    if (href === '/' || isHostRouteOf(href, hostId)) {
+      return void router.dismissTo(href)
     }
     // A standalone session takes the host list's place, so Back leaves the host.
     return void (replace || isStandaloneSessionHref(href)
@@ -310,7 +310,7 @@ export function MobileWebShellScreen({
         documentFailed: (detail) => reportShellFailure('document-load-failed', false, detail)
       })
     },
-    onNavigate: (href, replace) => openPageRoute(keepPairConfirmServerName(href), replace),
+    onNavigate: (to, replace) => openPageRoute(takeHomeTab(keepPairConfirmServerName(to)), replace),
     serveNativeVerb,
     onExternalLink: openUrlForPage,
     // Reuse the app’s platform haptics mapping; device failures are already swallowed there.

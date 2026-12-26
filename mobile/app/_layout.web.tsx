@@ -7,7 +7,11 @@ import { SideSafeArea } from '../src/layout/side-safe-area'
 import { usePageBridgeClient } from '../src/transport/connection/client-context.web'
 import { themedStyleSheet, useThemedStyles } from '../src/theme/themed-styles'
 import { isOverlayPageRoute } from '../src/new-workspace/overlay-page-route'
+import { PageUnknownRoute } from '../src/navigation/PageUnknownRoute'
 import { RecentScreensHost } from '../src/navigation/recent/RecentScreensSheet'
+
+// The page holds only the app's `h` screens; Home and the rest are the app's own.
+const isPageRoute = (pathname: string) => /^\/h\/[^/]/.test(pathname)
 
 // Provide shell insets below ExpoRoot (WebView CSS env insets are zero); pad only sides to avoid DefaultNavigator’s duplicate all-edge SafeAreaView.
 export default function PageRootLayout() {
@@ -18,15 +22,14 @@ export default function PageRootLayout() {
     () => client.getShellSession()?.safeAreaInsets ?? ZERO_SAFE_AREA_INSETS
   )
   const { width, height } = useWindowDimensions()
-  const transparent = isOverlayPageRoute(usePathname())
+  const pathname = usePathname()
+  const transparent = isOverlayPageRoute(pathname)
   const frame = useMemo(() => ({ x: 0, y: 0, width, height }), [width, height])
   return (
     <SafeAreaFrameContext.Provider value={frame}>
       <SafeAreaInsetsContext.Provider value={insets}>
         <View style={[styles.root, transparent && styles.transparent]}>
-          <SideSafeArea>
-            <Slot />
-          </SideSafeArea>
+          <SideSafeArea>{isPageRoute(pathname) ? <Slot /> : <PageUnknownRoute />}</SideSafeArea>
           <RecentScreensHost />
         </View>
       </SafeAreaInsetsContext.Provider>

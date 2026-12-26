@@ -59,6 +59,9 @@ export const BRIDGE_CONNECTOR_RETURN_GRANT = 'connectorReturn'
 // This shell draws Recent over chat bars and the image viewer, so pages leave theirs out there.
 export const BRIDGE_SHELL_RECENT_GRANT = 'shellRecent'
 
+// This shell opens Home on the tab a `/?homeTab=` hand-off names; older shells know only `/`.
+export const BRIDGE_HOME_TAB_GRANT = 'homeTab'
+
 // Granted to every page this shell opens, whatever its route declares.
 export const BRIDGE_SHELL_GRANTS: readonly string[] = [
   BRIDGE_FAULT_GRANT,
@@ -70,5 +73,6 @@ export const BRIDGE_SHELL_GRANTS: readonly string[] = [
   BRIDGE_RELAYED_GROUP_ROUTE_GRANT,
   BRIDGE_CONNECTOR_RETURN_GRANT,
   BRIDGE_WORKSPACE_PEER_ROUTES_GRANT,
-  BRIDGE_SHELL_RECENT_GRANT
+  BRIDGE_SHELL_RECENT_GRANT,
+  BRIDGE_HOME_TAB_GRANT
 ]

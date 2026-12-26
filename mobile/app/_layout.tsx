@@ -294,6 +294,7 @@ export default function RootLayout() {
                         headerTitle: () => <OrcaLogo size={22} />
                       }}
                     />
+                    <Stack.Screen name="+not-found" options={{ headerShown: false }} />
                     <Stack.Screen name="pair-scan" options={{ headerShown: false }} />
                     <Stack.Screen name="pair" options={{ headerShown: false }} />
                     <Stack.Screen name="pair-confirm" options={{ headerShown: false }} />

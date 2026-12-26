@@ -1,15 +1,13 @@
 import { useCallback } from 'react'
-import { useRouter } from 'expo-router'
-import { useOpenMobileSession } from '../../session/use-open-mobile-session'
 import { botGroupRouteHref } from '../../bots/bot-group-room-host'
 import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import { workspaceRouteHref } from '../workspace-execution-host'
 import type { RecentScreen } from './recent-screens'
+import { useRecentNavigation } from './use-recent-navigation'
 
 /** Opens a Recent row where it was: a session pane, a bot group, or a workspace screen. */
 export function useOpenRecentScreen(): (entry: RecentScreen) => void {
-  const router = useRouter()
-  const openMobileSession = useOpenMobileSession()
+  const { push, openSession } = useRecentNavigation()
   return useCallback(
     (entry: RecentScreen) => {
       const executionHost = entry.executionHost as ExecutionHostId | undefined
@@ -22,7 +20,7 @@ export function useOpenRecentScreen(): (entry: RecentScreen) => void {
         case 'terminal':
         case 'bot':
         case 'workspace':
-          openMobileSession({
+          openSession({
             hostId: entry.hostId,
             worktreeId: entry.targetId,
             ...(entry.subtitle ? { name: entry.subtitle } : {}),
@@ -32,22 +30,20 @@ export function useOpenRecentScreen(): (entry: RecentScreen) => void {
           })
           return
         case 'group':
-          router.push(botGroupRouteHref(entry.hostId, entry.targetId, executionHost))
+          push(botGroupRouteHref(entry.hostId, entry.targetId, executionHost))
           return
         case 'files':
-          router.push(workspaceRouteHref(`/h/${host}/files/${target}${query}`, executionHost))
+          push(workspaceRouteHref(`/h/${host}/files/${target}${query}`, executionHost))
           return
         case 'agentHistory':
-          router.push(
-            workspaceRouteHref(`/h/${host}/agent-history/${target}${query}`, executionHost)
-          )
+          push(workspaceRouteHref(`/h/${host}/agent-history/${target}${query}`, executionHost))
           return
         case 'gitGraph': {
           const params = new URLSearchParams({
             ...(entry.subtitle ? { name: entry.subtitle } : {}),
             tab: 'graph'
           })
-          router.push(
+          push(
             workspaceRouteHref(
               `/h/${host}/source-control/${target}?${params.toString()}`,
               executionHost
@@ -56,6 +52,6 @@ export function useOpenRecentScreen(): (entry: RecentScreen) => void {
         }
       }
     },
-    [openMobileSession, router]
+    [openSession, push]
   )
 }

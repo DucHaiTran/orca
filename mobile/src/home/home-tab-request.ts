@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { homeTabOfHref } from './home-tab-href'
 import type { HomeTabId } from './tabs/home-tabs'
 
 // Home keeps its tab in its own state; a jump from elsewhere (Recent) asks it to switch once it is shown.
@@ -10,6 +11,16 @@ export function requestHomeTab(tab: HomeTabId): void {
   for (const listener of listeners) {
     listener(tab)
   }
+}
+
+/** The route a page asked for, once the Home tab it named is requested. */
+export function takeHomeTab(href: string): string {
+  const tab = homeTabOfHref(href)
+  if (!tab) {
+    return href
+  }
+  requestHomeTab(tab)
+  return '/'
 }
 
 export function useHomeTabRequest(select: (tab: HomeTabId) => void): void {

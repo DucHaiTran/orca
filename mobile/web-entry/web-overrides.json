@@ -26,6 +26,14 @@
       "reason": "The page is one document standing in for one screen, so a route it does not render has to be handed to the app that does. The native file is the router; this one posts a navigate notify for a target outside the page's routes and pushes locally for one inside them."
     },
     {
+      "file": "src/navigation/recent/use-recent-navigation.web.ts",
+      "reason": "Recent is mounted in the page too, but Home and other computers are not: the router opened its error page for `/`, and another computer's route with this computer's client. This one asks the shell for both."
+    },
+    {
+      "file": "src/navigation/recent/recent-screens-split.web.ts",
+      "reason": "Recent's list is stored as its newest rows and the rest, since a page is not given a value over 16 KB. Only the app moves rows between the two: a page from an app that does not send the rest would otherwise move rows where nobody reads them."
+    },
+    {
       "file": "src/host-catalog/host-store.web.ts",
       "reason": "expo-secure-store resolves to {} on web, so the real store answers loadHosts() with an empty array and every screen that looks this host up paints \"Host not found\" over the host the shell just opened. This one serves the profile init carried, without the credential the bridge already holds."
     },

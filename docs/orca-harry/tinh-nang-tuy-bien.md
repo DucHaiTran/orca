@@ -41,6 +41,8 @@ Phần shell chèn vào trang gốc là phần **dễ vỡ nhất** khi Orca g�
 - Repo vẫn được giữ trong danh sách cho đến khi người dùng xóa khỏi Recent.
 - Các nút **Home** (về Feed), **Agents**, **Bots**, **Xóa lịch sử Recent** (có xác nhận).
 - Sửa lỗi: mở session từ Recent rồi bấm Back thì về đúng danh sách.
+- Trang của host không có màn hình Home, nên các nút này và dòng của computer khác phải nhờ app mở (`use-recent-navigation.web.ts`). Đường dẫn lạ hiện "This screen could not be opened" với nút về Home.
+- App chỉ giao cho trang mỗi giá trị tối đa 16 KB. Danh sách dài hơn được app chia sang khóa thứ hai `orca:recentScreensMore` (`recent-screens-split.ts`); trang không tự chia, và mọi thay đổi đều sửa trên bản đang lưu để không ghi đè danh sách đầy đủ.
 - **Computer offline** (Harry gọi bảng này là "màn hình gần đây"):
   - Dòng "Offline since …" kèm nút Reconnect; mọi dòng của computer đó mờ đi, không mở được, và tự sáng lại khi kết nối lại. Menu ⋯ của dòng mờ chỉ còn Copy và Remove.
   - Chỉ coi là offline sau 5 giây mất kết nối (10 giây nếu từ lúc mở app chưa kết nối được lần nào). Giờ điện thoại ngủ không tính (`host-offline-track.ts`).

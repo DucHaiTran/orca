@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
-import { useRouter } from 'expo-router'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -45,8 +44,8 @@ import {
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
 import { closeRecentScreens, useRecentScreensOpen } from './recent-screens-open'
 import { useOpenRecentScreen } from './use-open-recent-screen'
+import { useRecentNavigation } from './use-recent-navigation'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
-import { requestHomeTab } from '../../home/home-tab-request'
 import { ClearRecentConfirm, ForgetRecentConfirm } from './RecentConfirms'
 import { hasGitGraph } from './recent-git-graph'
 import { RecentQuickButtons } from './RecentQuickButtons'
@@ -72,7 +71,7 @@ export function RecentScreensSheet({
   const [pending, setPending] = useState<RecentPending | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
   const [forgetting, setForgetting] = useState<RecentItem | null>(null)
-  const router = useRouter()
+  const navigation = useRecentNavigation()
   const nowMs = useNow(30_000, visible)
   const offlineHosts = useOfflineHosts()
   const agentReads = useRecentAgentReads(visible)
@@ -270,11 +269,9 @@ export function RecentScreensSheet({
         setPending(null)
         const next = recentAfterClose(pending)
         if (next.kind === 'home') {
-          // Home is the root: every screen above it closes, as a home button does.
-          router.dismissTo('/')
-          requestHomeTab(next.tab)
+          navigation.goHome(next.tab)
         } else if (next.kind === 'host') {
-          router.push(next.href)
+          navigation.push(next.href)
         } else {
           open(next.screen)
         }

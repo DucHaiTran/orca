@@ -1,14 +1,19 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import {
-  persistMirrored,
-  readMirroredKeyOrStore,
-  subscribeMirroredKey
-} from '../../storage/mirrored-storage-keys'
+  RECENT_SCREENS_MORE_STORAGE_KEY,
+  RECENT_SCREENS_STORAGE_KEY
+} from '../../mobile-web-shell/page-storage/page-storage-keys'
+import { useShellStorage } from '../../platform/shell-storage/shell-storage'
+import { subscribeMirroredKey } from '../../storage/mirrored-storage-keys'
 import { recentRepoOf } from './recent-repos'
 import { refreshRecentPin } from './recent-pins'
 import {
+  editStoredRecentScreens,
+  readStoredRecentScreens,
+  type RecentScreensEdit
+} from './recent-screens-storage'
+import {
   mergeRecentScreens,
-  parseRecentScreens,
   recentScreenKey,
   repoMarker,
   REPO_SCREEN_KINDS,
@@ -17,7 +22,7 @@ import {
 } from './recent-screen-rows'
 
 // Screens opened on this device, newest first, for the top bar's Recent list.
-export const RECENT_SCREENS_STORAGE_KEY = 'orca:recentScreens'
+export { RECENT_SCREENS_STORAGE_KEY }
 export {
   mergeRecentScreens,
   parseRecentScreens,
@@ -30,38 +35,67 @@ const EMPTY: readonly RecentScreen[] = []
 
 let recent: readonly RecentScreen[] = EMPTY
 let loading: Promise<void> | null = null
+let saving = 0
 const listeners = new Set<() => void>()
 
-function notify(): void {
+function show(next: readonly RecentScreen[]): void {
+  recent = next
   for (const listener of listeners) {
     listener()
   }
 }
 
 function load(): Promise<void> {
-  return (loading ??= readMirroredKeyOrStore(RECENT_SCREENS_STORAGE_KEY)
-    .then((raw) => {
-      const merged = mergeRecentScreens(recent, parseRecentScreens(raw))
-      recent = merged
-      notify()
+  return (loading ??= readStoredRecentScreens()
+    .then((stored) => {
+      if (stored) {
+        show(mergeRecentScreens(recent, stored))
+      }
+      // An app that outgrew one value before the list was split splits it here.
+      save((held) => held)
     })
     .catch(() => {}))
 }
 
-// A write before the stored list is read would replace it, so every write waits for that read.
-function persistRecent(): void {
-  void load().then(() =>
-    persistMirrored(RECENT_SCREENS_STORAGE_KEY, JSON.stringify(recent)).catch(() => {
-      // Storage full or blocked: the list still holds in memory for this session.
-    })
+/** Edits the stored list, not this copy of it: the app and each page hold one, and any may be old or short. */
+function save(edit: RecentScreensEdit): void {
+  saving += 1
+  void editStoredRecentScreens(edit).then((stored) => {
+    saving -= 1
+    if (stored && saving === 0) {
+      show(stored)
+    }
+  })
+}
+
+function change(edit: RecentScreensEdit): void {
+  const next = edit(recent)
+  if (next !== recent) {
+    show(next)
+  }
+  void load().then(() => save(edit))
+}
+
+/** Takes the other side's list, removals included. */
+function adoptStored(): void {
+  void readStoredRecentScreens().then(
+    (stored) => {
+      if (stored && saving === 0) {
+        show(stored)
+      }
+    },
+    () => {}
   )
 }
 
-// The page and the app write the same key; adopt the other side's list, removals included.
-subscribeMirroredKey(RECENT_SCREENS_STORAGE_KEY, (raw) => {
-  recent = parseRecentScreens(raw)
-  notify()
-})
+for (const key of [RECENT_SCREENS_STORAGE_KEY, RECENT_SCREENS_MORE_STORAGE_KEY]) {
+  subscribeMirroredKey(key, (_raw, source) => {
+    if (source === 'page') {
+      // Adopts the page's change, and splits the list again if that made its newest part too long.
+      save((held) => held)
+    }
+  })
+}
 
 function subscribe(listener: () => void): () => void {
   void load()
@@ -85,14 +119,15 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
     return
   }
   const key = recentScreenKey(entry)
-  const known = recent.find((row) => recentScreenKey(row) === key)
+  const at = entry.at ?? Date.now()
   // A thinner record of the same screen (the shell's, beside the page's) keeps what the fuller one knew.
-  const stamped: RecentScreen = {
-    ...known,
+  const stamp = (held: readonly RecentScreen[]): RecentScreen => ({
+    ...held.find((row) => recentScreenKey(row) === key),
     ...entry,
     ...(repo ? { repo } : {}),
-    at: entry.at ?? Date.now()
-  }
+    at
+  })
+  const stamped = stamp(recent)
   refreshRecentPin(stamped)
   const top = recent[0]
   // Re-opening what is already on top only refreshes its time; a renamed tab takes its new facts.
@@ -101,18 +136,25 @@ export function recordRecentScreen(entry: Omit<RecentScreen, 'at'> & { at?: numb
       return
     }
   }
-  const marker =
-    stamped.repo && stamped.kind !== 'bot' && stamped.kind !== 'group'
-      ? [repoMarkerFor(stamped.hostId, stamped.repo, stamped.targetId, stamped.at)]
-      : []
-  recent = mergeRecentScreens([stamped, ...marker], recent)
-  notify()
-  persistRecent()
+  change((held) => {
+    const row = stamp(held)
+    const marker =
+      row.repo && row.kind !== 'bot' && row.kind !== 'group'
+        ? [repoMarkerFor(held, row.hostId, row.repo, row.targetId, at)]
+        : []
+    return mergeRecentScreens([row, ...marker], held)
+  })
 }
 
-function repoMarkerFor(hostId: string, repo: string, targetId: string, at: number): RecentScreen {
+function repoMarkerFor(
+  held: readonly RecentScreen[],
+  hostId: string,
+  repo: string,
+  targetId: string,
+  at: number
+): RecentScreen {
   const key = recentScreenKey({ kind: 'repo', hostId, targetId, repo })
-  const known = recent.find((row) => recentScreenKey(row) === key)
+  const known = held.find((row) => recentScreenKey(row) === key)
   // The first worktree it was seen in stays its own; the menu looks the main checkout up anyway.
   return repoMarker({ hostId, targetId: known?.targetId ?? targetId, repo, path: known?.path, at })
 }
@@ -124,29 +166,28 @@ export function keepRecentRepo(entry: {
   repo: string
   at?: number
 }): void {
-  recent = mergeRecentScreens(
-    [repoMarkerFor(entry.hostId, entry.repo, entry.targetId, entry.at ?? Date.now())],
-    recent
+  const at = entry.at ?? Date.now()
+  change((held) =>
+    mergeRecentScreens([repoMarkerFor(held, entry.hostId, entry.repo, entry.targetId, at)], held)
   )
-  notify()
-  persistRecent()
 }
 
 /** Forgets a repo and every row filed under it; a null host forgets it on every computer. */
 export function removeRecentRepo(hostId: string | null, repo: string): void {
   const name = repo.toLowerCase()
-  const next = recent.filter(
-    (row) =>
-      (hostId !== null && row.hostId !== hostId) ||
-      row.kind === 'bot' ||
-      row.kind === 'group' ||
-      (row.repo ?? recentRepoOf(row.hostId, row.targetId))?.toLowerCase() !== name
+  change(
+    keeping(
+      (row) =>
+        (hostId !== null && row.hostId !== hostId) ||
+        row.kind === 'bot' ||
+        row.kind === 'group' ||
+        (row.repo ?? recentRepoOf(row.hostId, row.targetId))?.toLowerCase() !== name
+    )
   )
-  if (next.length !== recent.length) {
-    recent = next
-    notify()
-    persistRecent()
-  }
+}
+
+function keeping(keep: (row: RecentScreen) => boolean): RecentScreensEdit {
+  return (held) => (held.every(keep) ? held : held.filter(keep))
 }
 
 function sameFacts(a: RecentScreen, b: RecentScreen): boolean {
@@ -157,76 +198,66 @@ function sameFacts(a: RecentScreen, b: RecentScreen): boolean {
 
 /** Drops a workspace's rows of other kinds, e.g. a bot's tabs once its chat is known as the bot's. */
 export function forgetRecentScreensOf(hostId: string, targetId: string, keep: RecentScreenKind) {
-  const next = recent.filter(
-    (row) => row.hostId !== hostId || row.targetId !== targetId || row.kind === keep
-  )
-  if (next.length !== recent.length) {
-    recent = next
-    notify()
-    persistRecent()
-  }
+  change(keeping((row) => row.hostId !== hostId || row.targetId !== targetId || row.kind === keep))
 }
 
 /** Names the repo of a host's rows recorded without one, once the host's list says it. */
 export function fileRecentScreensUnderRepos(hostId: string): void {
-  let changed = false
-  const next = recent.map((row) => {
-    const repo =
-      row.hostId === hostId && !row.repo && row.kind !== 'bot' && row.kind !== 'group'
-        ? recentRepoOf(hostId, row.targetId)
-        : undefined
-    if (!repo) {
-      return row
-    }
-    changed = true
-    return { ...row, repo }
-  })
-  if (changed) {
-    recent = next
-    notify()
-    persistRecent()
+  const repoFor = (row: RecentScreen) =>
+    row.hostId === hostId && !row.repo && row.kind !== 'bot' && row.kind !== 'group'
+      ? recentRepoOf(hostId, row.targetId)
+      : undefined
+  if (recent.some(repoFor)) {
+    change((held) =>
+      held.some(repoFor)
+        ? held.map((row) => {
+            const repo = repoFor(row)
+            return repo ? { ...row, repo } : row
+          })
+        : held
+    )
   }
 }
 
 export function removeRecentScreen(entry: RecentScreen): void {
   const key = recentScreenKey(entry)
-  recent = recent.filter((row) => recentScreenKey(row) !== key)
-  notify()
-  persistRecent()
+  change(keeping((row) => recentScreenKey(row) !== key))
 }
 
 /** Drops a session's rows, whether it was recorded as an agent or as a terminal. */
 export function forgetRecentSession(
   session: Pick<RecentScreen, 'hostId' | 'targetId' | 'paneKey'>
 ) {
-  recent = recent.filter(
-    (row) =>
-      row.hostId !== session.hostId ||
-      row.targetId !== session.targetId ||
-      row.paneKey !== session.paneKey
+  change(
+    keeping(
+      (row) =>
+        row.hostId !== session.hostId ||
+        row.targetId !== session.targetId ||
+        row.paneKey !== session.paneKey
+    )
   )
-  notify()
-  persistRecent()
 }
 
 /** Puts a removed row back at its own time, so in its old place. */
 export function restoreRecentScreen(entry: RecentScreen): void {
-  recent = mergeRecentScreens([entry], recent)
-  notify()
-  persistRecent()
+  change((held) => mergeRecentScreens([entry], held))
 }
 
 /** Forgets what this device opened; the computers' open sessions still list themselves. */
 export function clearRecentScreens(): void {
-  // After the stored list is read, or the read would merge it back.
-  void load().then(() => {
-    recent = EMPTY
-    notify()
-    persistRecent()
-  })
+  change(() => EMPTY)
 }
 
 export function useRecentScreens(): readonly RecentScreen[] {
+  // In a page: the app or another page may have changed the list while this one was open.
+  const pushed = useShellStorage()
+  const main = pushed?.[RECENT_SCREENS_STORAGE_KEY]
+  const more = pushed?.[RECENT_SCREENS_MORE_STORAGE_KEY]
+  useEffect(() => {
+    if (main !== undefined || more !== undefined) {
+      adoptStored()
+    }
+  }, [main, more])
   return useSyncExternalStore(subscribe, readSnapshot, () => EMPTY)
 }
 

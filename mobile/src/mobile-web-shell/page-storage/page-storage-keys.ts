@@ -24,6 +24,12 @@ export const HOST_OFFLINE_STORAGE_KEY = 'orca:hostOffline'
 /** Every computer's last known Orca version, for a page that is told only its own; the app alone writes it. */
 export const HOST_VERSIONS_STORAGE_KEY = 'orca:hostVersions'
 
+/** Recent's list, newest rows first, for every page. */
+export const RECENT_SCREENS_STORAGE_KEY = 'orca:recentScreens'
+
+/** Recent's older rows, once the list outgrows one value; an older host's page never sees them. */
+export const RECENT_SCREENS_MORE_STORAGE_KEY = 'orca:recentScreensMore'
+
 export const TERMINAL_SHORTCUT_STORAGE_KEYS = [
   'orca:terminal-accessory-layout',
   'orca:custom-accessory-keys',
@@ -58,6 +64,8 @@ export const SHELL_PUSHED_STORAGE_KEYS = [
   ...TERMINAL_SETTINGS_STORAGE_KEYS,
   /** So a page left open under the app's own Recent does not write an old list back. */
   'orca:recentPins',
+  RECENT_SCREENS_STORAGE_KEY,
+  RECENT_SCREENS_MORE_STORAGE_KEY,
   HOST_OFFLINE_STORAGE_KEY,
   HOST_VERSIONS_STORAGE_KEY,
   /** Other computers' session sizes, which only the app can read. */
@@ -102,7 +110,7 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   /** Recently `@`-mentioned bots on this device, shared by chat and item comment boxes. */
   'orca:nativeChat:recentMentions',
   /** The top bar's Recent list: screens opened on this device, newest first. */
-  'orca:recentScreens',
+  RECENT_SCREENS_STORAGE_KEY,
   /** Recent's pinned rows; apart from the list, which an older host's page rewrites without them. */
   'orca:recentPins',
   /** Whether Recent files its rows under their repos or lists one timeline. */
@@ -113,6 +121,7 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   'orca:gitGraphOptions',
   /** The workspace list's phone-only choices, like grouping a repo's worktrees. */
   'orca:workspaceListPhoneOptions',
+  RECENT_SCREENS_MORE_STORAGE_KEY,
   /** Session and bot sizes, as last read from their computers. */
   'orca:sessionSizes'
 ] as const
@@ -136,7 +145,8 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   'orca:terminalPredictiveEchoStyle',
   'orca:browserViewModes',
   'orca:nativeChat:recentMentions',
-  'orca:recentScreens',
+  RECENT_SCREENS_STORAGE_KEY,
+  RECENT_SCREENS_MORE_STORAGE_KEY,
   'orca:recentPins',
   'orca:recentScreensView',
   HOST_OFFLINE_STORAGE_KEY,
@@ -266,13 +276,13 @@ export function pageStorageKeysForRoute(hostId: string, routePathname: string): 
       ? []
       : [closedBotGroupThreadsStorageKey(hostId, group.id)])
   ]
-  // Last: past the entry cap the sizes go first, never a workspace's drafts.
-  const sizes = 'orca:sessionSizes'
+  // Last: past the entry cap the sizes go first, then Recent's older rows, never a workspace's drafts.
+  const last = [RECENT_SCREENS_MORE_STORAGE_KEY, 'orca:sessionSizes'] as const
   return [
-    ...PAGE_STORAGE_EXACT_KEYS.filter((key) => key !== sizes),
+    ...PAGE_STORAGE_EXACT_KEYS.filter((key) => !last.some((late) => late === key)),
     `orca:pins:${hostId}`,
     ...scoped,
-    sizes
+    ...last
   ].filter(isPageStorageKey)
 }
 
